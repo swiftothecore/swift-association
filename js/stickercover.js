@@ -329,19 +329,17 @@ function ensureDieCut() {
    module is loaded on every page that shows a sticker, before anything renders one. */
 const HOLO_ID = "stickHolo";
 const holoUri = (svg) => "data:image/svg+xml;charset=utf-8," + encodeURIComponent(svg);
+// The two pictures the finish is made of, as gradients over a sticker's filter region. The picture of the cover lays the same
+// two (js/coverpicture.js). `more` makes the light stronger, where a filter would have to.
 // The strip of light: one broad soft band and one narrow bright one beside it.
-const HOLO_BAND = holoUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">` +
-  `<linearGradient id="g" x1="0" y1="0" x2="1" y2="1">` +
-  `<stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset="0.34" stop-color="#fff" stop-opacity="0"/>` +
-  `<stop offset="0.41" stop-color="#fff" stop-opacity="0.40"/><stop offset="0.47" stop-color="#fff" stop-opacity="0.06"/>` +
-  `<stop offset="0.495" stop-color="#fff" stop-opacity="0.62"/><stop offset="0.515" stop-color="#fff" stop-opacity="0"/>` +
-  `<stop offset="1" stop-color="#fff" stop-opacity="0"/></linearGradient><rect width="100" height="100" fill="url(#g)"/></svg>`);
+export const holoBand = (id, more = 1) => `<linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1">` +
+  [[0, 0], [0.34, 0], [0.41, 0.4], [0.47, 0.06], [0.495, 0.62], [0.515, 0], [1, 0]].map(([at, op]) => `<stop offset="${at}" stop-color="#fff" stop-opacity="${Math.min(1, op * more)}"/>`).join("") + `</linearGradient>`;
 // The foil, reflected so its bands never meet at a hard seam.
-const HOLO_PRISM = holoUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">` +
-  `<linearGradient id="g" x1="0" y1="0" x2="0.34" y2="0.26" spreadMethod="reflect">` +
+export const holoPrism = (id) => `<linearGradient id="${id}" x1="0" y1="0" x2="0.34" y2="0.26" spreadMethod="reflect">` +
   `<stop offset="0" stop-color="#eab4bc"/><stop offset="0.24" stop-color="#efd78c"/><stop offset="0.5" stop-color="#b5d6ad"/>` +
-  `<stop offset="0.75" stop-color="#a9c6e3"/><stop offset="1" stop-color="#cbb6e3"/>` +
-  `</linearGradient><rect width="100" height="100" fill="url(#g)"/></svg>`);
+  `<stop offset="0.75" stop-color="#a9c6e3"/><stop offset="1" stop-color="#cbb6e3"/></linearGradient>`;
+const holoTile = (gradient) => holoUri(`<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 100 100" preserveAspectRatio="none">${gradient}<rect width="100" height="100" fill="url(#g)"/></svg>`);
+const HOLO_BAND = holoTile(holoBand("g")), HOLO_PRISM = holoTile(holoPrism("g"));
 // Where the light rests: t across, u down, both 0..1 of the sticker's filter region.
 const HOLO_REST = 0.3;
 

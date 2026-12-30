@@ -16337,6 +16337,18 @@
   .loading.is-admiring:hover .nb-open-tab, .nb-open-tab:focus-visible { transform: rotate(-3deg); }
   .loading.is-admiring .nb-open-tab:active { transform: rotate(-3deg) scale(0.97); }
   .nb-open-tab:focus-visible { outline: 1.5px dashed #4a3a20; outline-offset: 3px; }
+  /* The tag that takes a picture of the cover, tied on above it and swung the other way. It stirs only for itself: the rest of
+     the book opens. Its one word changes to say how the copy went, so it is set close enough for the longest of them. */
+  .nb-picture-tab { bottom: 152px; transform: rotate(-3deg); }
+  .nb-picture-tab .nb-open-tab-word { letter-spacing: 0.3px; font-size: min(calc(9px + var(--text-size-adjust)), calc((var(--w) - 2px) / 3.6)); }
+  .loading.is-admiring:hover .nb-picture-tab { transform: rotate(-3deg); }
+  .loading.is-admiring .nb-picture-tab:is(:hover, :focus-visible) { transform: rotate(3deg); }
+  .loading.is-admiring .nb-picture-tab:active { transform: rotate(3deg) scale(0.97); }
+  .nb-picture-tab[aria-disabled="true"] { cursor: default; }
+  @media (max-width: 700px) {
+    .nb-picture-tab { bottom: auto; top: calc(50% - 96px); }
+    .nb-picture-tab .nb-open-tab-word { letter-spacing: 0; }
+  }
   :root[data-theme="dark"] .nb-open-tab {
     filter: brightness(0.74) drop-shadow(0 1px 1px rgba(20, 10, 2, 0.5)) drop-shadow(1px 4px 4px rgba(20, 10, 2, 0.4));
   }
@@ -16344,6 +16356,7 @@
   body[data-reduce-motion="on"] .loading.is-admiring:hover .nb-open-tab,
   body[data-reduce-motion="on"] .nb-open-tab:focus-visible,
   body[data-reduce-motion="on"] .loading.is-admiring .nb-open-tab:active { transform: rotate(4deg); }
+  body[data-reduce-motion="on"] .loading.is-admiring .nb-picture-tab { transform: rotate(-3deg); }
 
   /* The whole closed notebook is a second, unlabelled way out while it is being admired, so
      a click anywhere lands somewhere sensible. The tag is what says so. */

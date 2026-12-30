@@ -51,7 +51,7 @@ let fontCssPromise = null;
 // Fetched once. A failed fetch is forgotten, so a later picture can try again.
 export function fontFaceCss() {
   return fontCssPromise ||= Promise.all(FONT_FILES.map(async (f) => {
-    const res = await fetch(f.file);
+    const res = await fetch(new URL("../" + f.file, import.meta.url));   // from this file, since the searcher is a folder down
     if (!res.ok) throw new Error("font fetch failed: " + f.file);
     return `@font-face{font-family:"${f.family}";font-style:normal;font-weight:${f.weight};` +
       `src:url(data:font/woff2;base64,${bytesToBase64(await res.arrayBuffer())}) format("woff2");}`;
@@ -172,18 +172,19 @@ export const castOf = (shadows) => `<feMerge result="cast"><feMergeNode in="Sour
 const TORN_TAPE = [[5,0],[96,0],[91,20],[97,40],[88,60],[96,80],[90,100],[8,100],[4,80],[10,60],[3,40],[7,20]];
 const TAPE_TINT = { plain: "rgba(201,178,122,0.42)", dark: "rgba(122,75,176,0.34)", gold: "rgba(214,154,20,0.62)" };
 let strips = 0;
-// `tint` overrides the kind's color, for a strip in some other game's.
-export function washiTape(look, x, y, w, h, turn, { kind = "plain", tint = "" } = {}) {
+// `tint` overrides the kind's color, for a strip in some other game's. `tear` is the outline of one that is torn its own way, and
+// `flat` is a strip that belongs to something drawn as the page has it: clear, with no grain and nothing cast.
+export function washiTape(look, x, y, w, h, turn, { kind = "plain", tint = "", tear = TORN_TAPE, flat = false } = {}) {
   const print = kind !== "dark" && TAPE_PRINTS[look.tape], dim = look.night && kind !== "dark" && !tint;
   const layer = print && (dim ? print.nightLayers : print.layers)?.[0];
-  const poly = TORN_TAPE.map(([px, py]) => `${(px / 100 * w).toFixed(1)},${(py / 100 * h).toFixed(1)}`).join(" "), id = `strip${++strips}`;
+  const poly = tear.map(([px, py]) => `${(px / 100 * w).toFixed(1)},${(py / 100 * h).toFixed(1)}`).join(" "), id = `strip${++strips}`;
   const color = tint || (kind === "plain" && print?.ground ? `rgba(201,178,122,${print.ground.day[0] / 100})` : TAPE_TINT[kind]);
   const lay = (fill, more = "") => `<rect width="${w}" height="${h}" fill="${fill}"${more} clip-path="url(#${id})"/>`;
   return `<g transform="translate(${x} ${y}) rotate(${turn})">` +
     `<clipPath id="${id}"><polygon points="${poly}"/></clipPath>` + (layer ? tapePattern(layer, id + "print", h / 2) : "") +
-    `<polygon points="${poly}" fill-opacity="0.83" filter="url(#tapeShadow)"/>` +
-    `<polygon points="${poly}" fill="${dim ? "rgba(236,229,214,0.3)" : "rgba(252,248,238,0.72)"}"/><polygon points="${poly}" fill="${color}"/>` +
-    lay("url(#tapeFibre)") + (layer ? lay(`url(#${id}print)`, print.ink === "dark" && !dim ? ' style="mix-blend-mode:multiply"' : "") : "") +
+    (flat ? "" : `<polygon points="${poly}" fill-opacity="0.83" filter="url(#tapeShadow)"/>`) +
+    `<polygon points="${poly}" fill="${dim ? "rgba(236,229,214,0.3)" : `rgba(252,248,238,${flat ? 0.62 : 0.72})`}"/><polygon points="${poly}" fill="${color}"/>` +
+    (flat ? "" : lay("url(#tapeFibre)")) + (layer ? lay(`url(#${id}print)`, print.ink === "dark" && !dim ? ' style="mix-blend-mode:multiply"' : "") : "") +
     lay("url(#tapeSheen)", dim ? ' opacity="0.4"' : "") + `</g>`;
 }
 // A print's tile. Sheet music is one staff, so its middle goes on the strip's.
@@ -192,7 +193,7 @@ function tapePattern({ w, h, svg, repeat }, id, mid) {
   return `<pattern id="${id}" patternUnits="userSpaceOnUse" width="${w}" height="${staff ? mid * 2 : h}">` +
     `<g transform="translate(0 ${staff ? (mid - h / 2).toFixed(1) : 0})">${svg}</g></pattern>`;
 }
-const TAPE_DEFS =
+export const TAPE_DEFS =
   `<filter id="tapeShadow" x="-25%" y="-45%" width="150%" height="190%">${castOf([{ dx: 0, dy: 1, blur: 1.1, ink: "#2b2722", op: 0.3 }])}</filter>` +
   `<linearGradient id="tapeSheen" x1="0" y1="0" x2="1" y2="0.18">` +
     `<stop offset="26%" stop-color="#fff" stop-opacity="0"/><stop offset="40%" stop-color="#fff" stop-opacity="0.30"/>` +
@@ -368,7 +369,7 @@ function ruling(h, typed, stroke) {
 const SCALE = 2;
 let oak = null;   // the phone's picture of the desk (styles.css), fetched the first time a picture is made
 async function deskUnder(night) {
-  oak ||= fetch("textures/oak-phone.webp").then((r) => r.ok ? r.blob() : Promise.reject()).then((b) => createImageBitmap(b)).catch(() => { oak = null; return null; });
+  oak ||= fetch(new URL("../textures/oak-phone.webp", import.meta.url)).then((r) => r.ok ? r.blob() : Promise.reject()).then((b) => createImageBitmap(b)).catch(() => { oak = null; return null; });
   const wood = await oak;
   return (ctx, w, h) => {
     ctx.fillStyle = "#d9c6a1";   // the oak's own color, if it never came

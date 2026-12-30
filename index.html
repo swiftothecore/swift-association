@@ -2526,6 +2526,16 @@ if (location.pathname.endsWith('/index.html')) {
            strap, in the strip outboard of it where no sticker is ever dealt, so no placement has to
            move to make room for it. Hidden while the cover is only the loading state, which opens
            on its own. -->
+      <button id="coverPictureTab" class="nb-open-tab nb-picture-tab" type="button" hidden
+              aria-label="Copy a picture of the cover">
+        <svg class="nb-open-tab-art" viewBox="0 0 24 18" aria-hidden="true" focusable="false">
+          <path class="ink" d="M8.3 4.3 L8.5 2.4 Q8.6 1.1 10 1 L19.1 1.1 Q20.5 1.1 20.5 2.5 L20.4 10.9 Q20.4 12.3 19 12.4 L17.2 12.5"/>
+          <path class="ink" d="M3.6 5.8 L15.5 5.7 L15.6 17 L3.5 17.1 Z"/>
+          <path class="ink" d="M5.9 14.5 L8.3 11.2 L10.2 13.3 L11.5 11.9 L13.3 14.4"/>
+        </svg>
+        <span class="nb-open-tab-word" data-keepsake-label>copy</span>
+        <svg class="nb-open-string" viewBox="0 0 60 30" preserveAspectRatio="none" aria-hidden="true" focusable="false"><path d="M59 25.5 C48 26 27 19 13 12.5 M59 25.5 C47 22.8 27 13.2 13 8.6"/><path d="M13.4 8.4 C8.4 7.6 4.2 8 0.8 9.2 M13.4 12.7 C8.8 11.6 4.4 11.8 0.8 12.8"/></svg>
+      </button>
       <button id="coverOpenTab" class="nb-open-tab" type="button" hidden
               aria-label="Open the notebook">
         <svg class="nb-open-tab-art" viewBox="0 0 24 18" aria-hidden="true" focusable="false">
@@ -3852,6 +3862,7 @@ if (location.pathname.endsWith('/index.html')) {
   import "./js/stickerselection.js"; import "./js/bracelet.js"; import "./js/wordbeads.js"; import "./js/trinkets.js"; import "./js/trinketart.js";
   import "./js/pictureframe.js"; import "./js/braceletcard.js"; import "./js/songswipe.js"; import "./js/backcard.js"; import "./js/cluecard.js"; import "./js/sound.js";
   import "./js/clipcard.js"; import "./js/passcard.js"; import "./js/sealcard.js"; import "./js/shelfcard.js";
+  import "./js/coverpicture.js"; import "./js/hearthands.js";
   import "./js/soundbank.js"; import "./js/favicon.js"; import "./js/inkedge.js"; import "./js/match.js";
   import "./js/lyric-reveal.mjs"; import "./js/verdictmark.js"; import "./js/songwave.js";
   import "./js/countdots.js"; import "./js/penfill.js"; import "./js/form13.js"; import "./js/postmark.js";

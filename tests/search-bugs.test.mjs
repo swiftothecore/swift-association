@@ -79,7 +79,7 @@ function renderHarness() {
   const context = vm.createContext({ displayText: (text) => util.censorText(text, false), albumColor: () => "#a00", ...util, ...match, $: get, getRecent: () => [], pushRecent() {}, setTimeout() {},
     state: { grouped: true, section: 'any', pos: 'any', mode: 'stem' },
     SONGS: [], ALBUM_COLORS: { Red: '#a00' }, ALBUM_INDEX: new Map([['Red', 0]]), UNRELEASED_ALBUM,
-    FAMILY: new Map(), PROMPT_WORDS: new Set(), SHARE_TITLE: '', SHARE_LABEL: '', albumTabInk: () => '#000',
+    FAMILY: new Map(), PROMPT_WORDS: new Set(), SHARE_TITLE: '', SHARE_LABEL: '', printable: () => true, pictureKeys: () => '', albumTabInk: () => '#000',
     document: { body: get('body'), querySelectorAll: () => [] },
   });
   vm.runInContext(slice('const plural =', '/* ---------- deep links'), context);

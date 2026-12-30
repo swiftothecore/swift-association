@@ -14,7 +14,10 @@ import {
   variantBody,
 } from "../js/match.js";
 import { ALBUM_COLORS, CB_ALBUM_COLORS, FOUND_KEY, SEARCH_KEY, SETTINGS_KEY, UNRELEASED_ALBUM } from "../js/config.js";
-import { canShare, shareOrCopy, SITE_URL } from "../js/share.js";
+import { canShare, canSharePictures, shareOrCopy, sharePicture, SITE_URL } from "../js/share.js";
+import { HEART_HANDS_SVG } from "../js/hearthands.js";
+import { copyPng, downloadPng, fontFaceCss } from "../js/pictureframe.js";
+import { mayPrint, wordPng, wordRows, wordSays } from "./wordpicture.js";
 import { dealDay, dayKeyIn, tagSVG } from "../js/lyricday.js";
 import { initSnow } from "./snow.js";
 
@@ -872,7 +875,8 @@ function render(terms, groups) {
     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">` +
     `<path d="M9 15l6-6"/><path d="M11 6l1-1a4 4 0 0 1 6 6l-1 1"/><path d="M13 18l-1 1a4 4 0 0 1-6-6l1-1"/></svg>` +
     `<span class="sx-copy-label">${SHARE_LABEL}</span></button>`;
-  $("counter").innerHTML = `<span>found in <b>${plural(songs, "song")}</b> &middot; <b>${plural(lines, "line")}</b></span><span class="sx-result-actions">${play}${share}</span>`;
+  wordFound = printable(terms) ? { terms, groups } : null;
+  $("counter").innerHTML = `<span>found in <b>${plural(songs, "song")}</b> &middot; <b>${plural(lines, "line")}</b></span><span class="sx-result-actions">${play}${share}${wordFound ? pictureKeys() : ""}</span>`;
   const counts = albumLineCounts(groups);
   LAST_COUNTS = counts;
   $("bar").innerHTML = albumBar(counts);
@@ -972,6 +976,87 @@ function shareBlurb() {
   if (!terms.length) return "Search Taylor Swift's lyrics";
   // Each chip is its own term (lines holding all of them), not one phrase.
   return `${terms.map((t) => `"${t}"`).join(" + ")} in Taylor Swift's lyrics`;
+}
+
+/* ---------- A picture of the count ----------
+   Copy picture and Save picture beside the link, and on a phone that can hand one over, Share picture in place of the
+   first: the game's pair (offerPicture in js/app.js), which this page cannot import, doing the same things in the same
+   order. search/wordpicture.js draws it. */
+let wordFound = null;      // the search on the page, where it has a picture to give
+let pictureAtWork = null;  // the last press still drawing
+let allLines = null, allTitles = null;
+function printable(terms) {
+  allTitles ||= new Set(SONGS.map((s) => plainWords(s.title).toLowerCase()));
+  return mayPrint(terms, allTitles, () => allLines ||= new Set(SONGS.flatMap((s) => s.sections.flatMap((sec) => (sec.lines || []).map((l) => plainWords(l).toLowerCase())))));
+}
+const PICTURE_MARKS = {   // the game's own (COPY_MARK and the rest in js/app.js)
+  copy: `<path d="M9.7 7V4.3a1.8 1.8 0 0 1 1.8-1.8h7.7A1.8 1.8 0 0 1 21 4.3v10.4a1.8 1.8 0 0 1-1.8 1.8h-2.6"/><rect x="3" y="7" width="13.5" height="14" rx="1.9"/>`,
+  share: `<path d="M2.8 11L21.2 3L15.6 20.6L10.6 14Z"/><path d="M10.6 14L21.2 3"/>`,
+  save: `<path d="M12 3.2v12M7.6 11l4.4 4.4 4.4-4.4"/><path d="M4.2 14.8v4.6a1.4 1.4 0 0 0 1.4 1.4h12.8a1.4 1.4 0 0 0 1.4-1.4v-4.6"/>`,
+};
+// Out of the counter's live region: a button changing its word three times would be read out three times. #pictureSr says it once.
+function pictureKeys() {
+  const key = (how) => `<button type="button" class="sx-copy" data-picture="${how}">` +
+    `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PICTURE_MARKS[how]}</svg>` +
+    `<span class="sx-copy-label">${how}<span${how === "save" ? ' class="sx-said-only"' : ""}> picture</span></span></button>`;   // a phone's row has room for the one word of the last
+  return `<span class="sx-picture-keys" role="group" aria-label="Save or share a picture of this count" aria-live="off">${key(canSharePictures() ? "share" : "copy")}${key("save")}</span>`;
+}
+// What the picture is drawn with (pictureLook in js/app.js), read off this page's own colors.
+function searchLook() {
+  const root = document.documentElement, css = getComputedStyle(root), night = root.dataset.theme === "dark", highContrast = root.dataset.contrast === "high";
+  const token = (name) => css.getPropertyValue(name).trim();
+  return { night, highContrast, highlighter: token("--highlighter"), tape: notebookSettings.masteryTape, signature: String(notebookSettings.playerName || "").trim(), heartHands: HEART_HANDS_SVG,
+    vars: { ink: token("--ink"), inkSoft: token("--ink-soft"), paper: token("--paper"), paperEdge: token("--paper-edge"), bead: token("--ink-accent"), margin: token("--margin"), rule: token("--rule") },
+    mark: { ink: highContrast ? (night ? "#fffdf6" : "#2b1a06") : night ? "#ece5d6" : "#5a3f1e", trim: token("--ink-accent") } };
+}
+function wordPicture({ terms, groups }) {
+  const { mode, section, pos } = state, look = searchLook(), shown = terms.map((t) => displayText(t).replace(/\bi\b/g, "I"));   // typed small and printed large
+  const said = wordSays({ terms: shown, mode, section, pos, songs: groups.length, lines: groups.reduce((n, g) => n + g.hits.length, 0) });
+  const { bar, rows, more } = wordRows(groups.map((g) => ({ title: displayText(g.song.title), album: g.song.album, n: g.hits.length })), (al) => ALBUM_INDEX.get(al));
+  const facts = { ...said, shown: shown.join(" + "), more, bar: bar.map((a) => ({ ...a, color: albumColor(a.name) })), rows: rows.map((r) => ({ ...r, color: albumColor(r.album) })) };
+  const name = shown.join(" ").normalize("NFD").toLowerCase().replace(/[\u0300-\u036f’']/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
+  return { draw: () => wordPng(look, facts), filename: `swift-to-the-lyric${name && "-" + name}.png`, words: `${said.words} See where: ${buildShareURL()}` };
+}
+function sayPicture(words) {
+  const sr = $("pictureSr");
+  sr.textContent = "";
+  setTimeout(() => { sr.textContent = words; }, 60);   // written afresh, or the same words twice are only read once
+}
+async function takePicture(btn, how) {
+  // Never `disabled`, which drops a keyboard's focus to the page.
+  if (!wordFound || btn.getAttribute("aria-disabled") === "true") return;
+  const label = btn.querySelector(".sx-copy-label"), rest = label.innerHTML, before = pictureAtWork;
+  const free = () => { btn.setAttribute("aria-disabled", "false"); label.innerHTML = rest; };
+  let done, png = null, went = "", picture;
+  const drawn = () => (png ||= picture.draw());
+  btn.setAttribute("aria-disabled", "true");
+  label.textContent = how === "copy" ? "copying…" : how === "save" ? "saving…" : "drawing…";
+  pictureAtWork = new Promise((resolve) => { done = resolve; });
+  try {
+    picture = wordPicture(wordFound);   // the search there was at the press, whatever is typed while it waits
+    if (before) await before;
+    // NOT drawn before the clipboard is asked: the write has to start inside the press.
+    if (how === "copy") went = await copyPng(drawn).then(() => "copied", (e) => { console.warn("picture would not copy:", e); return ""; });
+    if (how === "share") {
+      const file = await drawn();
+      free();   // itself again as the sheet comes up: a phone may never say how the sheet was left
+      done();
+      went = await sharePicture(file, picture.filename, picture.words);
+      if (went === "cancelled") return;
+      btn.setAttribute("aria-disabled", "true");
+    }
+    if (went !== "copied" && went !== "shared") { await downloadPng(drawn, picture.filename); went = how === "save" ? "saved" : "instead"; }
+  } catch (e) { console.warn("picture would not save:", e); went = ""; }
+  done();
+  setTimeout(free, went === "instead" || !went ? 4000 : 1800);
+  // A phone asks its owner about a download after this, and never says what they answered, so nothing is claimed there.
+  const quiet = onTouch() && (went === "saved" || went === "instead");
+  const says = { copied: "picture copied!", shared: "picture shared!", saved: quiet ? "" : "picture saved!", instead: quiet ? "saving it instead" : "saved it instead" }[went] ?? "couldn’t save it";
+  if (says) label.textContent = says;
+  else label.innerHTML = rest;
+  sayPicture({ copied: "Picture copied.", shared: "Picture shared.", saved: quiet ? "Your phone is saving the picture." : "Picture saved.",
+    instead: how === "share" ? "The share sheet wouldn’t open. Saving the picture instead. Look in your downloads." : "This browser wouldn’t copy the picture, so it was saved instead. Look in your downloads." }[went]
+    || "The picture wouldn’t save. Press it once more, or take a screenshot.");
 }
 
 // The search in hand, kept on this page's own history entry: with every search, since a page on its
@@ -1151,6 +1236,9 @@ function init() {
   // Share/copy link: mints a shareable deep link on demand (the URL is otherwise kept
   // clean). Delegated since #counter is re-rendered on every search.
   $("counter").addEventListener("click", async (e) => {
+    const key = e.target.closest("[data-picture]");
+    // Shift, or the key a link is opened in a new tab with, saves a file from the copy button too.
+    if (key) { takePicture(key, key.dataset.picture === "copy" && (e.shiftKey || e.metaKey || e.ctrlKey) ? "save" : key.dataset.picture); return; }
     const btn = e.target.closest("#copyLink");
     if (!btn) return;
     const label = btn.querySelector(".sx-copy-label") || btn;
@@ -1167,6 +1255,10 @@ function init() {
       : outcome === "copied" ? "link copied!" : "copy failed";
     setTimeout(() => { label.textContent = SHARE_LABEL; }, 1600);
   });
+
+  // A phone opens its sheet only for a moment after the press, and the letters are the slow part of a picture, so they are
+  // fetched as the finger lands.
+  $("counter").addEventListener("pointerdown", (e) => { if (e.target.closest('[data-picture="share"]')) fontFaceCss().catch(() => {}); });
 
   // Recent-search list (rendered in the initial state) is wired via delegation since
   // #results is re-rendered on every search.

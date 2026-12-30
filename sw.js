@@ -148,8 +148,10 @@ const ASSETS = [
   "js/trinketart.js",       // The drawings behind trinkets.js, printed.
   "js/trinkets.js",
   "js/tapeprints.js",
+  "js/hearthands.js",
   "js/pictureframe.js",
   "js/braceletcard.js",
+  "js/coverpicture.js",
   "js/songswipe.js",
   "js/backcard.js",
   "js/cluecard.js",
@@ -244,6 +246,7 @@ const ASSETS = [
   "search/index.html",
   "search/search.css",
   "search/search.js",
+  "search/wordpicture.js",
   "search/snow.js",
   "search/snowlines.js",
   "search/manifest.webmanifest",
