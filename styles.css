@@ -13081,10 +13081,10 @@
     padding: 0 7px 0 6px; font-weight: 700; color: var(--ink);
     background: linear-gradient(104deg, transparent 0 3px, var(--highlighter) 3px calc(100% - 3px), transparent calc(100% - 3px)) 0 72% / 100% 60% no-repeat;
   }
-  .recap-ask .bracelet-action { margin-left: auto; min-width: 11.5em; }
-  /* The word and "another" keep together: where the label leaves no room for both, they go under it as a pair. */
-  .recap-ask-pick { display: flex; align-items: center; gap: 14px; }
-  @media (max-width: 560px) { .recap-ask-pick { flex: 1 1 auto; justify-content: space-between; } .recap-ask .bracelet-action { flex: 1 1 100%; } }
+  /* The word and "another" keep together: where the label leaves no room for both, they go under it as a pair. The key has a line to
+     itself at every width, because the list is a narrow column on a computer too and most words would have pushed it off. */
+  .recap-ask-pick { display: flex; flex: 1 1 auto; align-items: center; justify-content: space-between; gap: 14px; }
+  .recap-ask .bracelet-action { flex: 1 1 100%; }
   /* The list's last strip, folded back up behind it: the crease and the flap of the slip of lines (.va-fold), with
      the opening button's own arrow turned up. */
   .recap-fold {
