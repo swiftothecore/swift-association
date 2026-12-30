@@ -3245,7 +3245,7 @@ export const TS_MILESTONES = [
   // Shake It Off in Times Square on 31 December 2014. Its mark is a toast, and its ink is the sky at
   // midnight rather than an era's colour or a gold, which is the champagne's.
   { md: "12-31", kind: "songday", title: "New Year's Eve", album: null, ink: MIDNIGHT_INK, inkNight: MIDNIGHT_INK_NIGHT, day: "New Year's Eve",
-    line: "she sang 2014 out in Times Square", icon: "toast", mark: "toast", caption: "new year's eve" },
+    line: "she played Times Square in 2014", icon: "toast", mark: "toast", caption: "new year's eve" },
 ];
 
 // The two days the kit on the desk is laid for the day itself and not for a song the date deals:
