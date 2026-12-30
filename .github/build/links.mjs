@@ -56,6 +56,7 @@ export function wearWord(html, word, name = "index.html") {
   };
   swap("/icons/og-image-play.png", `/links/word/${word}.jpg`, 2);
   swap("song with midnight,", `song with ${word},`, 1);
+  swap("song with “midnight” in it", `song with “${word}” in it`, name === "index.html" ? 2 : 0);   // its title asks for the same word
   return html;
 }
 
@@ -66,28 +67,38 @@ function homeCard(html) {
     if (!found) throw new Error(`index.html has no og:${name}`);
     return unesc(found[1]);
   };
-  return { desc: tag("description"), image: tag("image").replace(HOME, ""), alt: tag("image:alt") };
+  return { title: tag("title"), desc: tag("description"), image: tag("image").replace(HOME, ""), alt: tag("image:alt") };
 }
 
-/* What a card says about each page with an address. PRIVATE is a page about whoever is reading it: a friend
-   opens an empty one, so its card is the front page's. */
+/* What a card says about each page with an address: its name in a browser's tab, the card's title, and the line under that. Some
+   apps print the title and no line, so it has to say what the page is by itself. PRIVATE is a page about whoever is reading it: a
+   friend opens an empty one, so its card is the front page's. */
 const PRIVATE = {};
 function panelWords(C) {
   const guests = C.GUESTS.map((g) => g.name), named = ["Sabrina Carpenter", "Olivia Rodrigo", "Beyoncé"];
   for (const name of named) if (!guests.includes(name)) throw new Error(`the Guests card names ${name}, who isn't on the shelf`);
   const more = guests.length - named.length;
   return {
-    challenges: ["Challenges", `${C.CHALLENGES.length} ways to make a Taylor Swift lyric game harder.`],
-    bonus: ["Bonus games", `${readyGames(C).length} small Taylor Swift games: spot the wrong word, name the song from pictures, and more.`],
-    guests: ["Guests", `The same game with somebody else's songs: ${named.join(", ")}, and ${NUMBERS[more] || more} more.`],
-    "album-focus": ["Album Focus", "13 words, all from one Taylor Swift album. Pick yours."],
-    ruthless: ["The Ruthless Game", "A Taylor Swift song writes itself out, a word a second. How soon can you name it?"],
-    "how-to-play": ["How to play", "One word a page. Name a Taylor Swift song that sings it."],
-    glossary: ["Glossary", "The words this Taylor Swift game made up, and what they mean."],
-    graveyard: ["Graveyard", "Things this Taylor Swift game used to have, and why I took them out."],
-    credits: ["Credits", "Who made this Taylor Swift game, what it borrows, and who it's for."],
+    challenges: ["Challenges", `${C.CHALLENGES.length} ways to make a Taylor Swift lyric game harder`, "Pick one and see how far you get. Free, no sign-up."],
+    bonus: ["Bonus games", `${readyGames(C).length} small Taylor Swift games`, "Spot the wrong word, name the song from pictures, and more. Free, no sign-up."],
+    guests: ["Guests", `Name a ${named.slice(0, -1).join(", ")}, or ${named.at(-1)} song`, `One word a page: name a song of theirs that sings it. ${capital(NUMBERS[more] || String(more))} more guests inside.`],
+    "album-focus": ["Album Focus", "13 words, one Taylor Swift album. Pick yours.", "Name a song from that album for each word. Free, no sign-up."],
+    ruthless: ["The Ruthless Game", "How soon can you name a Taylor Swift song?", "It writes itself out, a word a second. Free, no sign-up."],
+    "how-to-play": ["How to play", "How to play this Taylor Swift lyric game", "One word a page. Name a Taylor Swift song that sings it."],
+    glossary: ["Glossary", "The words this Taylor Swift game made up", "And what they mean."],
+    graveyard: ["Graveyard", "Things this Taylor Swift game used to have", "And why I took them out."],
+    credits: ["Credits", "Who made this Taylor Swift game", "What it borrows, and who it’s for."],
     records: PRIVATE, charms: PRIVATE, stats: PRIVATE, mastery: PRIVATE, songbook: PRIVATE,
   };
+}
+const capital = (said) => said.replace(/^./, (letter) => letter.toUpperCase());
+/* What a dare is, for somebody who has never seen the game: what you do, and then what is in the way. It is the line on the
+   challenge's own picture (CHALLENGE_SAID), because the shelf's words count on a reader who plays. The six that are not about naming
+   a song for a word have nothing to put before it. */
+const ALONE = new Set(["lyric-lover", "lyric-ink", "sea-of-songs", "common-thread", "odd-one-out", "whose-line"]);
+function dareLine(c, said) {
+  if (!said) throw new Error(`${c.name} has no line for its card. Add it to CHALLENGE_SAID in js/config.js.`);
+  return `${ALONE.has(c.id) ? capital(said) : `Name a song for each word. The twist: ${said}`}.`;
 }
 const readyGames = (C) => C.BONUS_GAMES.filter((g) => g.ready);
 
@@ -110,14 +121,15 @@ export function linkPages(C, indexHTML, dealt) {
   for (const slug of Object.keys(C.PANEL_ROUTES)) {
     const said = words[slug];
     if (!said) throw new Error(`/${slug} has no words for its card. Add them to panelWords in links.mjs.`);
-    const [title, desc] = said === PRIVATE ? [NAME, home.desc] : [`${said[0]} · ${NAME}`, said[1]];
-    pages.push({ path: slug, title, desc, image: home.image, alt: home.alt, to: `/?/${slug}`, carries: slug === "ruthless" });
+    const [tab, title, desc] = said === PRIVATE ? [NAME, home.title, home.desc] : [`${said[0]} · ${NAME}`, said[1], said[2]];
+    pages.push({ path: slug, tab, title, desc, image: home.image, alt: home.alt, to: `/?/${slug}`, carries: slug === "ruthless" });
   }
   // A challenge that Mastery opens can't be taken on a dare, so its card says that before anybody presses it.
   for (const c of C.CHALLENGES) {
-    const title = `${c.mastery ? "One to earn" : "I dare you"}: ${c.name}`;
-    pages.push({ path: `dare/${c.id}`, title, desc: c.desc + (c.mastery ? ` It opens at Mastery level ${c.mastery}.` : ""), image: `/links/dare/${c.id}.jpg`,
-      alt: `${title}, in pen on notebook paper beside a red wax seal.`, to: `/?challenge=${c.id}`, carries: true });
+    const drawn = `${c.mastery ? "One to earn" : "I dare you"}: ${c.name.replaceAll("'", "’")}`;   // what its picture says
+    pages.push({ path: `dare/${c.id}`, title: `${drawn}${/[?!.]$/.test(drawn) ? " A" : ", a"} Taylor Swift game`, image: `/links/dare/${c.id}.jpg`,
+      desc: dareLine(c, C.CHALLENGE_SAID[c.id]) + (c.mastery ? ` It opens at Mastery level ${c.mastery}.` : ""),
+      alt: `${drawn}, in pen on notebook paper beside a red wax seal.`, to: `/?challenge=${c.id}`, carries: true });
   }
   for (const g of readyGames(C)) pages.push({
     path: `play/${g.id}`, title: `${g.name}: a small Taylor Swift game`, desc: g.blurb, image: `/links/play/${g.id}.jpg`,
@@ -142,12 +154,12 @@ export function linkPages(C, indexHTML, dealt) {
     alt: "How far can you get? Infinite, in pen on notebook paper beside three red hearts.",
   });
   pages.push({
-    path: "same", title: `The same 13 words · ${NAME}`, image: home.image, alt: home.alt, to: "/?same", carries: true,
-    desc: "A friend sent you the 13 words they just played. Name a Taylor Swift song for each one, then see their bracelet beside yours.",
+    path: "same", tab: `The same 13 words · ${NAME}`, title: "Your turn: the same 13 words", image: home.image, alt: home.alt, to: "/?same", carries: true,
+    desc: "A friend played these. Name a Taylor Swift song for each of the 13 words.",
   });
   pages.push({
-    path: "daily", title: `Today's 13 words · ${NAME}`, image: "/links/daily.jpg", to: "/", carries: true,
-    desc: "A friend has played today's. Name a Taylor Swift song for each word, then see their bracelet beside yours.",
+    path: "daily", tab: `Today's 13 words · ${NAME}`, title: "Your turn: today’s 13 words", image: "/links/daily.jpg", to: "/", carries: true,
+    desc: "A friend played today’s. Name a Taylor Swift song for each of the 13 words.",
     alt: "A friend's finished bracelet on notebook paper, with a leather tag that says your turn. A friend has played today's. Everyone gets the same 13 words. Name a Taylor Swift song for each.",
   });
   for (const p of pages) {
@@ -173,7 +185,7 @@ export function pageHTML(p) {
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>${esc(p.title)}</title>
+<title>${esc(p.tab || p.title)}</title>
 <meta name="description" content="${esc(p.desc)}">
 ${p.carries ? `<meta name="robots" content="noindex">` : `<link rel="canonical" href="${HOME}/">
 <meta property="og:url" content="${HOME}/${p.path}">`}

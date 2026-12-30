@@ -635,6 +635,10 @@ function albumColor(name) { return albumPalette()[name] || null; }
 function albumInWords(album) {
   return album === "Taylor Swift" ? "her debut album" : album;
 }
+// And at the head of what a friend reads, who may not know whose it is.
+function herAlbum(album) {
+  return `Taylor Swift’s ${albumInWords(album).replace(/^her /, "")}`;
+}
 // An album's chip: its colour, and the lettering that reads on it. Cream, as the chip has always
 // been printed, unless the stock is too pale to hold it (the holiday ice, or the colour-blind palette's sand).
 function albumChipStyle(name) {
@@ -3103,7 +3107,7 @@ function dressCoverPicture() {
   offerPicture("coverPictureTab", null, () => {
     const seen = readCover(cover), look = pictureLook();
     return { noun: "notebook", filename: pictureFile("notebook cover", todayKey()), draw: () => coverPng(look, seen),
-      words: yourTurn("This is the cover of my notebook in Swift to the Song Association.") };
+      words: `My Taylor Swift notebook, stickers and all. Start yours: ${SITE_URL}` };
   });
 }
 
@@ -5475,18 +5479,38 @@ function superHardTierOpen() {
    Nothing on the bonus shelf is ever locked, so there is no lending. A bonus game's link opens its ten-page side, whatever side
    was played, or the album for Track by Track. */
 let sentRaw = "", lentChallenge = null;
-// A Mastery challenge can't be lent, so its dare says so before the link does.
-const dareEnd = (c, got, gap = " ") => (c.mastery ? `\nYou have to earn this one. It opens at Mastery level ${c.mastery}.\n` : gap) + dareLink(c.id, got);
-// What a challenge's tag copies. `run` is the run just finished (challengeCard), or nothing from the Challenges page.
+/* What a dare sends, by the tag and with a picture: one line, the way a friend would say it, and the link. The rule is on the link's
+   own card. `run` is the run just finished (challengeCard), or nothing from the Challenges page. A Mastery challenge can't be lent, so
+   its dare says so before the link does. */
 function challengeInvite(c, run = null) {
-  if (!run?.got) return `${c.name} · Swift to the Song Association\n${c.desc}` + dareEnd(c, 0, "\n");
-  return (run.won ? `I beat ${c.name} with ${outOf(run.got, dareMost(c))} pages right. I dare you:`
-    : `${c.name} beat me. I got ${run.got} of ${dareMost(c)} pages right. I dare you to do better:`) + dareEnd(c, run.got);
+  return sentenceEnd(dareSaid(c, run), c.mastery ? "." : ":") + (c.mastery ? `\nYou have to earn this one. It opens at Mastery level ${c.mastery}.\n` : " ") + dareLink(c.id, run?.got);
 }
-// A bonus game's link, off the open zine, or off a finished run (bonusBackRun) with its score.
+// A few challenges' names end in a mark of their own.
+function sentenceEnd(said, mark) {
+  return said + (/[?!.]$/.test(said) ? "" : mark);
+}
+function dareSaid(c, run) {
+  const name = c.name.replaceAll("'", "’");
+  if (!run) return challengeRecord(c.id).defeated ? `${sentenceEnd(`I beat ${name}`, ".")} I dare you` : `I dare you to try ${name}`;
+  // The link opens the first side, and beating that is what opens the dark one.
+  if (run.dark) return `${run.won ? sentenceEnd(`I beat the dark side of ${name}`, ".") : `The dark side of ${name} beat me.`} I dare you to get that far`;
+  // Beads, chains, and characters mean nothing to somebody who doesn't know the rule. Nor does Thirty-One's count: its page does.
+  const of = c.rule === "survive" ? 0 : dareMost(c);
+  if (run.won) return `${of ? `I beat ${name} with ${outOf(run.got, of)} pages right.` : sentenceEnd(`I beat ${name}`, ".")} I dare you`;
+  const how = run.stop ? ` on page ${run.stop}.` : !of ? "." : run.got ? `. I got ${run.got} of ${of} pages right.` : ". I didn’t get one page right.";
+  return `${name} beat me${how} I dare you to do better`;
+}
+// A bonus game's: the same for its link and its picture. `run` is the finished run (bonusBackRun), or nothing off the open zine.
 function bonusInvite(g, run = null) {
-  const got = bonusGot(g, run);
-  return (got ? `I got ${outOf(got, bonusMost(g))} in ${g.name}, a Taylor Swift game. Your turn: ` : `${g.name} · Swift to the Song Association\n${g.blurb}\n`) + bonusLink(g, got);
+  return `${bonusSaid(g, run)} ${bonusLink(g, bonusGot(g, run))}`;
+}
+function bonusSaid(g, run) {
+  // An endless run stopped before it had a page to show for itself is no run to speak of.
+  if (!run || (run.endless && !+run.score && !run.out)) return `Try this one: ${g.name}, a small Taylor Swift game.`;
+  const game = `${g.name}, a Taylor Swift game. Your turn:`, score = +run.score, of = +run.scoreSub.split("/")[1];
+  if (run.endless) return score ? `I lasted ${plural(score, "page")} of ${game}` : `I went out on the first page of ${game}`;
+  if (of) return score ? `I got ${outOf(score, of)}${g.points ? " points" : ""} in ${game}` : `I didn’t get one page right in ${game}`;
+  return score ? `I came out ${plural(Math.abs(score), "point")} ${score > 0 ? "up" : "down"} in ${game}` : `I broke even in ${game}`;
 }
 // The points a run can send: out of a fixed total, and more than none.
 const bonusGot = (g, run) => (run && !run.endless && bonusMost(g) ? Math.max(0, +run.score || 0) : 0);
@@ -5529,20 +5553,21 @@ function noteOwnLink(link) {
 }
 
 /* A line in the red pen that hands a friend some words with a link in them. A phone opens its own sheet with the words in it, and
-   anything else copies them and says so in the line's own place. `words` is asked at the press. */
-function wireSend(btn, words, { copied = "link copied", failed = "didn’t copy" } = {}) {
+   anything else copies them and says so in the line's own place, or in `label` on a key that has a picture beside its words.
+   `words` is asked at the press. */
+function wireSend(btn, words, { copied = "link copied", failed = "didn’t copy", label = btn } = {}) {
   if (!btn) return;
-  const rest = btn.innerHTML;
+  const rest = label.innerHTML;
   let back = null;
   btn.addEventListener("click", async () => {
     const text = words(), went = scrapSends() ? await shareOrCopy({ text }) : await copyToClipboard(text) ? "copied" : "failed";
     if (went === "shared" || went === "cancelled") return;   // the sheet said it all
     const ok = went === "copied";
     clearTimeout(back);
-    btn.textContent = ok ? copied : failed;
+    label.textContent = ok ? copied : failed;
     btn.dataset.state = ok ? "kept" : "failed";
     sayKept(ok ? "Copied. Paste it to a friend." : "The copy didn’t work.");
-    back = setTimeout(() => { btn.innerHTML = rest; delete btn.dataset.state; }, 2600);
+    back = setTimeout(() => { label.innerHTML = rest; delete btn.dataset.state; }, 2600);
   });
 }
 
@@ -8153,6 +8178,10 @@ function wireSongbookTabs() {
     redrawKeepingFocus($("songbookBody"), b, [`[data-sb-tab="${songbookTab}"]`], renderSongbook);
   }));
 }
+// Every song that sings a word, each counted once whatever versions it has.
+function songsSinging(word) {
+  return new Set(songsContainingWord(word, false).map((s) => s._family || s));
+}
 /* One word's card. A song is counted once whichever version answered it, and always by the
    lenient match, so a card never shrinks when "Word forms" is switched off. An unreleased
    song keeps its line but stays out of the count, as it does on the page. */
@@ -8164,7 +8193,7 @@ function sbWordEntry(word, counts, byTitle = new Map(allSongs.map((s) => [s.titl
     const key = song._family || song, had = used.get(key);
     if (had) { had.n += n; if (song === key) had.song = song; } else used.set(key, { song, n });
   }
-  const singers = new Set(songsContainingWord(word, false).map((s) => s._family || s));
+  const singers = songsSinging(word);
   const list = [...used.values()].sort((a, b) => b.n - a.n || a.song.title.localeCompare(b.song.title));
   return { word, list, total: singers.size, got: [...used.keys()].filter((k) => singers.has(k)).length };
 }
@@ -8190,6 +8219,14 @@ function sbTally(n, seed) {
   const w = f(x - (n % 5 ? 3.4 : 3));
   return `<svg class="sb-tally" role="img" aria-label="${n === 1 ? "once" : `${n} times`}" width="${w}" height="16" viewBox="0 0 ${w} 16"><path d="${d}"/></svg>`;
 }
+// What the card's last line sends: how many this player knows and how many there are, and never which.
+function sbAskText({ word, total, got }) {
+  const w = `the word “${printedWord(word)}” in`, link = wordLink(word, playableWords);
+  if (got === total) return (total === 1 ? `I know the only Taylor Swift song with ${w} it. Do you?`
+    : `I know ${total === 2 ? "both" : `all ${total}`} Taylor Swift songs with ${w} them. How many can you name?`) + `\n${link}`;
+  return `${got ? `I can only think of ${plural(got, "Taylor Swift song")}` : "I can’t think of a Taylor Swift song"} with ${w} ${got > 1 ? "them" : "it"}. ` +
+    `There ${total === 1 ? "is only 1" : `are ${total}`}. What have you got?\n${link}`;
+}
 function sbCardHTML(entry) {
   const { word, list, total, got } = entry, left = total - got;
   const shown = sbWordAll ? list : list.slice(0, SB_LINES), rest = list.length - shown.length;
@@ -8204,7 +8241,8 @@ function sbCardHTML(entry) {
       <h3><button type="button" class="sb-card-head" data-sb-word="${escapeHtml(word)}" aria-expanded="true"><span class="sb-word">${escapeHtml(printedWord(word))}</span><span class="sb-word-end">${sbWordCount(entry)}</span></button></h3>
       <ul>${lines}</ul>
       ${rest > 0 ? `<button type="button" class="sb-card-more" id="sbCardMore">show ${rest} more</button>` : ""}
-      ${left > 0 ? `<p class="sb-card-left">${left} more song${left === 1 ? " sings" : "s sing"} it</p>` : ""}
+      ${total ? `<p class="sb-card-left"><span>${left ? `${left} more song${left === 1 ? " sings" : "s sing"} it` : `${total === 1 ? "the only" : "every"} song that sings it`}</span>` +
+        `<button type="button" class="sb-ask" data-sb-ask>ask a friend</button></p>` : ""}
     </article>`;
 }
 // Knitted at the width it is shown at, there and then, so a redraw never leaves a gap for the page
@@ -8282,6 +8320,7 @@ function renderSongbookWords() {
   }));
   body.querySelectorAll("[data-sb-song]").forEach((b) =>
     b.addEventListener("click", () => openFullSong(b.dataset.sbSong, sbWord)));
+  wireSend(body.querySelector("[data-sb-ask]"), () => sbAskText(entries.get(sbWord)));
   $("sbCardMore")?.addEventListener("click", (e) => {
     sbWordAll = true;
     redraw(e.currentTarget, () => body.querySelectorAll(".sb-line-song")[SB_LINES]);
@@ -18801,7 +18840,7 @@ const trackKeepRow = () =>
 // What a finished album sends, by its picture and by Copy link: the album and the time.
 function trackWords() {
   const { album, secs, total } = trackCard;
-  return yourTurn(`I wrote out all ${total} tracks of Taylor Swift’s ${albumInWords(album).replace(/^her /, "")} from memory in ${fmtTimeFine(secs)}, in Swift to the Song Association.`,
+  return yourTurn(`I wrote out all ${total} tracks of ${herAlbum(album)} from memory in ${fmtTimeFine(secs)}, in Swift to the Song Association.`,
     noteOwnLink(trackLink(trackCard)));
 }
 function wireTrackKeep() {
@@ -21123,6 +21162,7 @@ function renderBraceletDetails(results, albums, opts) {
       (friend ? `<p class="recap-whose" aria-hidden="true"><span>you</span><span>friend</span></p>` : "") +
       `<ol class="bracelet-recap-list" id="recapPages" start="${last13.first}">${last13.rows}</ol>`;
     recap.classList.toggle("has-friend", !!friend);
+    offerAskWord(recap);
     offerSetlist(recap);
     recapCut = 0;
     turnRecap = (n) => {
@@ -22074,7 +22114,7 @@ function buildBackMeta() {
    take yet, and otherwise:
      draw       () => Promise<Blob>, the PNG. Called once a press, however the picture ends up leaving
      filename   what a saved one is called (pictureFile)
-     words      the line that goes with a shared one, ending in a link (yourTurn)
+     words      the line that goes with a shared one, ending in a link
      noun       what a note on the desk calls it: "bracelet", "back cover"
      kept       optional, once it has been copied, shared, or saved: a charm
    Everything after that is the same everywhere: what the button says, the line read aloud, the print laid on the desk,
@@ -22192,41 +22232,49 @@ function layPicture(png, went) {
   img.src = url;
 }
 
-/* The line that goes with a shared picture: how it went, in which game, and where to play the same thing. */
+/* What a friend reads. Every line sent from here is read by somebody who has never seen the game, where most apps draw no card: it says
+   what was done and that it is about Taylor Swift, and it ends in what they can really do. "Your turn" is for what they can take a turn at. */
 const yourTurn = (said, link = SITE_URL) => `${said} Your turn: ${link}`;
 const outOf = (got, of) => got === of ? `all ${of}` : `${got} of ${of}`;
 // A finished run's. The Daily sends what its tag copies, friend link and all.
 function runWords() {
-  const got = roundResults.filter(Boolean).length, game = "Swift to the Song Association", day = dailyRunDate || todayKey();
-  if (gameType === "daily") return dailyShareText(day);
-  if (gameType === "challenge" && challengeCard) {
-    // The link opens the challenge itself, since a friend's dark side has to be opened by beating it.
-    const c = CHALLENGE_BY_ID[currentChallenge.id], { dark, won } = challengeCard;
-    return (won ? `I beat ${dark ? "the dark side of " : ""}${c.name} in ${game}.` : `${dark ? "The dark side of " : ""}${c.name} beat me in ${game}.`) + " Your turn:" + dareEnd(c, challengeCard.got);
-  }
+  const got = roundResults.filter(Boolean).length;
+  if (gameType === "daily") return dailyShareText(dailyRunDate || todayKey());
+  if (gameType === "challenge" && challengeCard) return challengeInvite(CHALLENGE_BY_ID[currentChallenge.id], challengeCard);
   if (gameType === "infinite") return infiniteWords(roundResults.length, got);
   if (sameAddress()) return sameWords();
-  const [on, link] = gameType === "album" && focusAlbum ? [albumInWords(focusAlbum), albumLink(focusAlbum, got, focusDifficulty)]
-    : gameType === "guest" ? [guestName(), guestLink(guestRunId, got, focusDifficulty)] : ["", SITE_URL];
-  return yourTurn(`I got ${outOf(got, gameType === "custom" ? roundResults.length : TOTAL_ROUNDS)}${on && ` on ${on}`} in ${game}.`, link);
+  return yourTurn(namedWords(got), gameType === "album" && focusAlbum ? albumLink(focusAlbum, got, focusDifficulty)
+    : gameType === "guest" ? guestLink(guestRunId, got, focusDifficulty) : SITE_URL);
+}
+// The two hardest difficulties are worth saying, and the others are not.
+function onHard() {
+  return ["hard", "ultra"].includes(currentMode?.id) ? ` on ${currentMode.label}` : "";
+}
+// How a run of ordinary pages went: what was done, and whose songs they were.
+function namedWords(got) {
+  const pages = roundResults.length, sung = !!currentMode?.lyricOnly, what = sung ? "lyric" : "song", on = onHard();
+  const song = gameType === "album" && focusAlbum ? `${what} from ${herAlbum(focusAlbum)}`
+    : gameType === "lineup" ? what : `${gameType === "guest" ? guestName() : "Taylor Swift"} ${what}`;   // a lineup is everybody's songs
+  if (!got) return `${plural(pages, "word")}${on}, and I couldn’t ${sung ? "remember" : "name"} one ${song}.`;
+  return `I ${sung ? "remembered" : "named"} ${withA(song)} for ${pages === 1 ? "1 word" : `${outOf(got, pages)} words`}${on && `,${on}`}.`;
 }
 // An Infinite run's: how far it got, for a friend to get past.
 function infiniteWords(page, got) {
-  const { id, label, lyricOnly } = currentMode, sudden = infiniteVariant === "sudden", what = lyricOnly ? "lyric" : "song", link = infiniteLink(page, id, sudden);
-  const on = ["hard", "ultra"].includes(id) ? ` on ${label}` : "", least = `${lyricOnly ? "remember" : "name"} ${sudden ? "a" : "one"} Taylor Swift ${what}`;
-  if (!got) return yourTurn(sudden ? `One miss and it’s over, and I couldn’t ${least} for the first word.` : `${plural(page, "word")}${on}, and I couldn’t ${least}.`, link);
-  return `${sudden ? "One miss and it’s over. " : ""}I got to page ${page}${on}, ${lyricOnly ? "remembering" : "naming"} Taylor Swift ${what}s from one word each. See if you can get past it: ${link}`;
+  const { id, lyricOnly } = currentMode, sudden = infiniteVariant === "sudden", songs = `Taylor Swift ${lyricOnly ? "lyric" : "song"}`, link = infiniteLink(page, id, sudden);
+  if (!got) return yourTurn(sudden ? `One miss and it’s over, and I couldn’t ${lyricOnly ? "remember" : "name"} a ${songs} for the first word.` : namedWords(0), link);
+  return `${sudden ? "One miss and it’s over. " : ""}I got to page ${page}${onHard()}, ${lyricOnly ? "remembering" : "naming"} ${songs}s from one word each. See if you can get past it: ${link}`;
 }
 // What the line on an album's ending sends: the dare, the whole game in a sentence, and the album. On the day it came out, that goes first.
 function albumDare(album, got, level) {
-  const name = `Taylor Swift’s ${albumInWords(album).replace(/^her /, "")}`, today = todayKey();
+  const name = herAlbum(album), today = todayKey();
   const born = TS_MILESTONES.find((m) => m.album === album && (m.kind === "album" || m.kind === "tv") && m.md === today.slice(5) && m.year < +today.slice(0, 4));
   const day = born ? `${born.kind === "album" ? name : born.title.replaceAll("'", "’")} came out ${plural(+today.slice(0, 4) - born.year, "year")} ago today. ` : "";
   return `${day}${dareToBeat(got, born ? "" : name)} One word a page, and you name a song on the album that sings it:\n${albumLink(album, got, level)}`;
 }
 const guestDare = (g, got, level) => `${dareToBeat(got, g.name)} One word a page, and you name ${aSongBy(g.name)} that sings it:\n${guestLink(g.id, got, level)}`;
 const dareToBeat = (got, on) => (got === TOTAL_ROUNDS ? `I got all ${got}${on && ` on ${on}`}. Your turn.` : `Beat my ${got} of ${TOTAL_ROUNDS}${on && ` on ${on}`}.`);
-const aSongBy = (name) => `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name} song`;
+const withA = (x) => `${/^[AEIOU]/.test(x) ? "an" : "a"} ${x}`;
+const aSongBy = (name) => withA(`${name} song`);
 // The line itself, in the red pen under how the run came out (runEndHTML).
 const sendLineHTML = (says) => `<p class="run-end-send"><button type="button" class="run-send">${says} ${CTA_ARROW}</button></p>`;
 
@@ -22239,7 +22287,7 @@ const sameNow = () => (gameType === "classic" ? sameRun : null);
 const sameFriend = () => (sameNow()?.own ? null : sameNow());   // whose strand hangs under this one: nobody's, off a link of the player's own
 const sameAddress = () => (gameType !== "classic" ? "" : sameLink({ level: currentMode?.id, words: roundWords, marks: strandMarks(roundResults, roundAlbums),
   secs: currentMode?.seconds > 0 ? Math.round(gameTimeSum) : 0 }, playableWords));
-const sameWords = () => `I got ${outOf(roundResults.filter(Boolean).length, TOTAL_ROUNDS)} in Swift to the Song Association. Same 13 words, your turn: ${noteOwnLink(sameAddress())}`;
+const sameWords = () => `${namedWords(roundResults.filter(Boolean).length)} Same ${TOTAL_ROUNDS} words, your turn: ${noteOwnLink(sameAddress())}`;
 function renderSameLine() {
   $("sameLine")?.remove();
   if (canSharePictures() || !sameAddress()) return;
@@ -22285,6 +22333,37 @@ function setlistMeta() {
     verdict: card.verdict, star: card.star, hunted: lead.song ? lead : null, needed: needed ? `${needed.v} needed` : "",
     count: judged ? { v: own, of: ownOf, label: lead.name ? `${lead.l} one album` : lead.l } : { v: right, of: results.length, label: !each ? "pages cleared" : sung ? "lines sung" : "songs named" },
     over: card.dailyDate || card.footer, address: card.address, lead: card.lead, filename: card.filename.replace(/^swift-/, "swift-setlist-").replace(/\.png$/, `${pages && " " + pages.replace(/ of.*/, "")}.png`.replaceAll(" ", "-")) };
+}
+/* One of the run's words, to ask a friend about: the missed ones first, the easiest to answer at the head of them, then the ones that
+   were got, rarest first. Only words the game deals to anybody, so not a guest's, not a fake, and not a page that was a puzzle. A
+   Daily's are never asked about, because everybody has the same. */
+function askWords() {
+  if (!["classic", "infinite", "album", "custom", "challenge"].includes(gameType) || commonRuleActive() || tapGridActive() || newSongRuleActive()) return [];
+  const wrote = wroteOnMisses(), asked = new Map();
+  roundWords.forEach((word, i) => {
+    if (!playableWords.includes(word) || asked.has(word)) return;
+    // Left blank is the clock's page, or a passed one. Anything else that missed was an answer (wroteOnMisses).
+    asked.set(word, { word, ok: roundResults[i] === true, blank: wrote[i] === "" || wrote[i] === false, time: roundTimes[i], n: songsSinging(word).size });
+  });
+  return [...asked.values()].sort((a, b) => a.ok - b.ok || (a.ok ? a.n - b.n : b.n - a.n));
+}
+function askWordText({ word, ok, blank, time, n }) {
+  const secs = Math.max(1, Math.round(time || 0)), how = !ok ? (blank ? "I blanked" : "I got it wrong") : time > 0 && secs < 60 ? `I got it in ${plural(secs, "second")}` : "I got it";
+  return `Quick, name a Taylor Swift song with the word “${printedWord(word)}” in it. ${n === 1 ? "Only 1 song sings it" : `${n} songs sing it`}, and ${how}.\n${wordLink(word, playableWords)}`;
+}
+// Its line, straight under the last page. It is built like the clue's under a So Many Signs run (clueRow).
+function offerAskWord(recap) {
+  const words = askWords(), sends = scrapSends();
+  if (!words.length) return;
+  recap.insertAdjacentHTML("beforeend", `<div class="recap-ask"><span class="recap-ask-say">ask a friend</span><span class="recap-ask-word" aria-live="polite"></span>` +
+    (words.length > 1 ? `<button type="button" class="bg-clue-next">another</button>` : "") +
+    `<button type="button" class="bracelet-action is-link">${keepsakeMark(sends ? SHARE_MARK : COPY_MARK)}<span class="bg-keep-lab">${sends ? "Send" : "Copy"} question</span></button></div>`);
+  const row = recap.querySelector(".recap-ask"), key = row.querySelector(".bracelet-action");
+  let at = 0;
+  const show = () => { row.querySelector(".recap-ask-word").innerHTML = `<mark>${escapeHtml(printedWord(words[at].word))}</mark>`; };
+  show();
+  row.querySelector(".bg-clue-next")?.addEventListener("click", () => { at = (at + 1) % words.length; show(); });
+  wireSend(key, () => askWordText(words[at]), { label: key.querySelector(".bg-keep-lab"), copied: "Copied", failed: "Didn’t copy" });
 }
 // A Daily's words are everybody's until the day is out, so its list is a picture only from the next day.
 const setlistWaits = () => gameType === "daily" && (dailyRunDate || todayKey()) >= todayKey();
@@ -22345,7 +22424,7 @@ function takeHomeAlbum() {
     songs: songs.map((x, i) => ({ title: censor(x.key), count: x.count, ink: inks[i] })), sleeve: albumSleeve(album.key, albumColor(album.key) || "#8a7f6b", null),
     drops, dropDefs: blot.querySelector("defs").innerHTML, found: got, foundSays: got < all ? `of ${all} Taylor Swift songs named so far` : "Taylor Swift songs, every one of them named", over: pictureDay(dateKey) };
   return { noun: "home album", filename: pictureFile("home album", album.key, dateKey), draw: () => renderHomePng(meta),
-    words: yourTurn(`My home album in Swift to the Song Association is ${albumInWords(album.key)}.`) };
+    words: `The Taylor Swift album I answer with most is ${albumInWords(album.key)}. What’s yours? ${SITE_URL}` };
 }
 
 // A Ruthless run's: the time, the metronome, and the ten songs (js/ruthlesscard.js). Read off the run's own snapshot. Its songs'
@@ -22373,7 +22452,8 @@ function ruthlessFrom(label) {
 // What a finished run sends, by its picture and by Copy link: the section, and the time if anything was named in it.
 function ruthlessWords() {
   const { named, pages, secs, lens, lensId } = ruthlessCard;
-  return yourTurn(`I named ${named} of ${pages} Taylor Swift songs in ${fmtTimeFine(secs)}, ${ruthlessFrom(lens)}, in the Ruthless Game from Swift to the Song Association.`,
+  return yourTurn(named ? `I named ${named} of ${pages} Taylor Swift songs in ${fmtTimeFine(secs)}, ${ruthlessFrom(lens)}, in the Ruthless Game from Swift to the Song Association.`
+    : `${pages} Taylor Swift songs, ${ruthlessFrom(lens)}, and I couldn’t name one.`,
     noteOwnLink(lensLink(lensId, named ? secs : 0)));
 }
 function ruthlessPicture() {
@@ -22412,10 +22492,9 @@ function ruthlessSheetPicture() {
 // the keepsake charm of a main run, which would put a bonus run's takings beside it.
 function backPicture() {
   if (!bonusBackRun) return null;
-  const meta = buildBackMeta(), { game, score, scoreSub, endless } = bonusBackRun, got = bonusGot(game, bonusBackRun), of = /^\/(\d+)$/.exec(scoreSub);
-  const how = endless ? `I got ${score} in a row in` : of ? `I got ${outOf(+score, +of[1])} in` : score.includes(":") ? `It took me ${score} to finish` : `I scored ${score}${scoreSub} in`;
+  const meta = buildBackMeta();
   return { noun: "back cover", filename: meta.filename, draw: () => renderBackPng(meta), kept: () => unlock("keep-bonus-back-cover"),
-    words: yourTurn(`${how} ${game.name}, a bonus game in Swift to the Song Association.`, bonusLink(game, got)) };
+    words: bonusInvite(bonusBackRun.game, bonusBackRun) };
 }
 
 /* ---------- The pictures of what is kept ----------
@@ -22435,7 +22514,7 @@ function nemesisPicture() {
     behind: (/ d='([^']+)'/.exec(decodeURIComponent(getComputedStyle(clip).backgroundImage)) || ["", ""])[1] });
   return { noun: "clipping", filename: pictureFile("nemesis", word, pictureDate()), draw: () => renderClipPng(meta),
     // The link opens on the word itself.
-    words: yourTurn(`“${said}” has beaten me ${n.count} times in Swift to the Song Association. Can you name a song that sings it?`, wordLink(n.key, playableWords)) };
+    words: `“${said}” has beaten me ${n.count === 2 ? "twice" : `${n.count} times`}. Can you name a Taylor Swift song that sings it? ${wordLink(n.key, playableWords)}` };
 }
 
 /* The month on show, day by day, or null where there is no picture to take of it: under a week of punches, or a day in it still
@@ -22461,8 +22540,10 @@ function passPicture() {
     every: every && m.over, title: !every ? `My ${month} Dailies` : m.from ? `Every ${month} Daily${m.over ? "" : " so far"}` : `Every day ${m.over ? "" : "so far "}in ${month}`,   // the month the Daily began in has empty days at its head
     stars: m.scores.filter((s) => s === TOTAL_ROUNDS).length, days: m.scores.map((s, i) => s == null ? "" : dailyPunchSVG(s === TOTAL_ROUNDS, "picture-" + i)) });
   return { noun: "monthly pass", filename: pictureFile("dailies", m.key), draw: () => renderPassPng(meta),
-    // Not /daily: that address promises a friend's bracelet, and a month has none to send.
-    words: yourTurn(`I played ${outOf(m.played, m.outOf)} ${month} Dailies ${m.over ? "" : "so far "}in Swift to the Song Association.`) };
+    // Not /daily: that address promises a friend's bracelet, and a month has none to send. There was no Daily on the first days of
+    // the month it began in, so nobody did that one every day.
+    words: `I’ve done the daily Taylor Swift words ${!every ? `${m.played} days out of ${m.outOf}` : m.from && m.over ? "every day they were up" : "every day"} ` +
+      `${m.over ? `in ${month}` : every && m.from ? "so far" : "so far this month"}. Here are today’s: ${SITE_URL}` };
 }
 
 function sealsPicture() {
@@ -22480,7 +22561,7 @@ function sealsPicture() {
   const left = meta.tiers.map((t) => [t.seals.filter((s) => !s.won).length, t.word]).filter(([n]) => n).map(([n, word]) => `${n} ${word}`);
   meta.rest = [`${all - won} still to beat: ${left.length < 3 ? left.join(" and ") : `${left.slice(0, -1).join(", ")}, and ${left.at(-1)}`}.`, `${all - won} still to beat.`];
   return { noun: "wax seals", filename: pictureFile("wax seals", `${won} of ${all}`, pictureDate()), draw: () => renderSealPng(meta),
-    words: yourTurn(`I have beaten ${won === all ? `all ${all}` : `${won} of the ${all}`} challenges in Swift to the Song Association.`, `${SITE_URL}/challenges`) };
+    words: `I’ve beaten ${won === all ? `all ${all}` : `${won} of the ${all}`} challenges in this Taylor Swift game. Pick one: ${SITE_URL}/challenges` };
 }
 
 const shelfPlayed = () => BONUS_GAMES.filter((g) => g.ready && zinePlayed(g)).length;
@@ -22494,7 +22575,7 @@ function shelfPicture() {
   const meta = sheetMeta({ address: `${ADDRESS}/bonus`, every: shelf.every((g) => bonusTimed(g) ? zinePlayed(g) : bonusRecord(g.id).swept),
     games: shelf.map((g) => ({ cover: bonusCover(g), played: zinePlayed(g), swept: !!bonusRecord(g.id).swept, best: zinePlayed(g) ? best(g) : "", unit: unit(g) })) });
   return { noun: "bonus shelf", filename: pictureFile("bonus shelf", pictureDate()), draw: () => renderShelfPng(meta),
-    words: yourTurn(`I have played ${played === shelf.length ? `all ${played}` : `${played} of the ${shelf.length}`} bonus games in Swift to the Song Association.`, `${SITE_URL}/bonus`) };
+    words: `I’ve played ${played === shelf.length ? `all ${played} of these` : `${played} of these ${shelf.length}`} small Taylor Swift games. Pick one: ${SITE_URL}/bonus` };
 }
 
 function renderBracelet() {
@@ -31074,6 +31155,7 @@ function endChallenge() {
   // can move the numbers it quotes (see challengeCard).
   challengeCard = {
     name: c.name, dark: !!c.dark, won,
+    stop: !won && challengeStopped(c) ? roundResults.length : 0,   // the page a rule ended it on
     got: c.dark || !dareMost(c) ? 0 : Math.max(0, Math.min(dareMost(c), challengeTally(c).got)),   // the pages its dare can send: a dark side's link opens the other side
     score, total: challengeTotal,
     need: c.rule === "survive" || c.rule === "insurance" ? 0 : (challengeTally(c) || {}).need,   // those two are over their own number already

@@ -126,16 +126,44 @@ test("a bonus run's ending copies the game it was a run of, and gives the button
   assert.equal((await press(false, true)).label[1], "failed");
 });
 
-test("a dare says how it went, a dark side says nothing, and one that has to be earned says so before the link", () => {
-  const src = ["const dareEnd = [^\\n]*;", "function challengeInvite[^]*?\\n}", "function bonusInvite[^]*?\\n}", "const bonusGot = [^\\n]*;", "const outOf = [^\\n]*;"].map((x) => APP.match(new RegExp("^" + x, "m"))[0]).join("\n");
-  const { challengeInvite, bonusInvite } = new Function("dareLink", "dareMost", "bonusLink", "bonusMost", src + "\nreturn { challengeInvite, bonusInvite };")(dareLink, dareMost, bonusLink, bonusMost);
-  const c = CHALLENGE_BY_ID["vanishing-word"], url = "https://swiftassociation.com/dare/vanishing-word";
-  assert.equal(challengeInvite(c), `Vanishing Word · Swift to the Song Association\n${c.desc}\n${url}`);
-  assert.match(challengeInvite(c, { got: 11, won: true }), /^I beat Vanishing Word with 11 of 13 pages right\..* https:\S+\?11$/);
-  assert.match(challengeInvite(c, { got: 4, won: false }), /^Vanishing Word beat me\..* https:\S+\?4$/);
-  assert.equal(challengeInvite(c, { got: 0, won: false }), challengeInvite(c), "a dark side, or a score that is no count, is the plain link");
-  for (const run of [null, { got: 12, won: false }]) assert.match(challengeInvite(CHALLENGE_BY_ID["thirty-one"], run), /\nYou have to earn this one\. It opens at Mastery level 6\.\nhttps:\S+$/);
-  const g = BONUS_GAMES.find((x) => x.id === "spot-the-slip");
-  assert.match(bonusInvite(g, { score: 8 }), /^I got 8 of 10 in Spot the Slip.*\?8$/);
-  for (const run of [null, { score: 0 }, { score: 31, endless: true }]) assert.equal(bonusInvite(g, run), `${g.name} · Swift to the Song Association\n${g.blurb}\nhttps://swiftassociation.com/play/spot-the-slip`);
+test("a dare is one line of what happened, true of every challenge, and one that has to be earned says so before the link", () => {
+  const { outOf } = new Function(APP.match(/^const outOf = .*$/m)[0] + "\nreturn { outOf };")();
+  let beaten = false;
+  const { challengeInvite } = lift(["challengeInvite", "sentenceEnd", "dareSaid"], { dareLink, dareMost, outOf, challengeRecord: () => ({ defeated: beaten }) });
+  const said = (id, run) => challengeInvite(CHALLENGE_BY_ID[id], run && { got: 0, stop: 0, dark: false, ...run }).replace("https://swiftassociation.com", "");
+  assert.equal(said("vanishing-word", { won: true, got: 11 }), "I beat Vanishing Word with 11 of 13 pages right. I dare you: /dare/vanishing-word?11");
+  assert.equal(said("vanishing-word", { won: true, got: 13 }), "I beat Vanishing Word with all 13 pages right. I dare you: /dare/vanishing-word?13");
+  assert.equal(said("vanishing-word", { won: false, got: 1 }), "Vanishing Word beat me. I got 1 of 13 pages right. I dare you to do better: /dare/vanishing-word?1");
+  assert.equal(said("vanishing-word", { won: false }), "Vanishing Word beat me. I didn’t get one page right. I dare you to do better: /dare/vanishing-word");
+  assert.equal(said("its-a-clock", { won: false, got: 3, stop: 5 }), "It’s A Clock! beat me on page 5. I dare you to do better: /dare/its-a-clock?3");
+  assert.equal(said("press-your-luck", { won: false }), "Press Your Luck beat me. I dare you to do better: /dare/press-your-luck", "beads are no score to somebody new");
+  assert.equal(said("whose-line", { won: true, dark: true }), "I beat the dark side of Whose Line? I dare you to get that far: /dare/whose-line");
+  assert.equal(said("vanishing-word", { won: false, dark: true }), "The dark side of Vanishing Word beat me. I dare you to get that far: /dare/vanishing-word");
+  assert.equal(said("vanishing-word"), "I dare you to try Vanishing Word: /dare/vanishing-word");
+  assert.equal(said("whose-line"), "I dare you to try Whose Line? /dare/whose-line");
+  const earn = "\nYou have to earn this one. It opens at Mastery level 6.\n/dare/thirty-one";
+  assert.equal(said("thirty-one"), "I dare you to try Thirty-One." + earn);
+  assert.equal(said("thirty-one", { won: false, got: 12, stop: 13 }), `Thirty-One beat me on page 13. I dare you to do better.${earn}?12`);
+  assert.equal(said("thirty-one", { won: true, got: 31 }), `I beat Thirty-One. I dare you.${earn}?31`);
+  beaten = true;
+  assert.equal(said("whose-line"), "I beat Whose Line? I dare you: /dare/whose-line");
+});
+
+test("a bonus game's link says how the run went, whatever its score is out of", () => {
+  const { outOf, bonusGot } = new Function("bonusMost", APP.match(/^const outOf = .*$/m)[0] + "\n" + APP.match(/^const bonusGot = .*$/m)[0] + "\nreturn { outOf, bonusGot };")(bonusMost);
+  const { bonusInvite } = lift(["bonusInvite", "bonusSaid"], { bonusLink, bonusGot, outOf, plural: (n, w) => `${n} ${w}${n === 1 ? "" : "s"}` });
+  const said = (id, score, scoreSub = "/10", more = {}) => bonusInvite(BONUS_GAMES.find((x) => x.id === id), score == null ? null : { score: String(score), scoreSub, ...more }).replace("https://swiftassociation.com", "");
+  const row = " in a row", endless = { endless: true, out: true };
+  assert.equal(said("spot-the-slip"), "Try this one: Spot the Slip, a small Taylor Swift game. /play/spot-the-slip");
+  assert.equal(said("spot-the-slip", 7), "I got 7 of 10 in Spot the Slip, a Taylor Swift game. Your turn: /play/spot-the-slip?7");
+  assert.equal(said("spot-the-slip", 10), "I got all 10 in Spot the Slip, a Taylor Swift game. Your turn: /play/spot-the-slip?10");
+  assert.equal(said("spot-the-slip", 0), "I didn’t get one page right in Spot the Slip, a Taylor Swift game. Your turn: /play/spot-the-slip");
+  assert.match(said("redacted", 37, "/100"), /^I got 37 of 100 points in Redacted, .*\/play\/redacted\?37$/);
+  assert.match(said("only-here", 23, "/37"), /^I got 23 of 37 points in Only Here, .*\/play\/only-here$/, "out of what its own run held, which a link can't say");
+  assert.match(said("spot-the-slip", 1, row, endless), /^I lasted 1 page of Spot the Slip, .*spot-the-slip$/);
+  assert.match(said("spot-the-slip", 0, row, endless), /^I went out on the first page of Spot the Slip/);
+  assert.match(said("spot-the-slip", 0, row, { endless: true, out: false }), /^Try this one/, "stopped before it began");
+  assert.match(said("nashville", -1, " point"), /^I came out 1 point down in Nashville/);
+  assert.match(said("nashville", 14, " points"), /^I came out 14 points up in Nashville/);
+  assert.match(said("nashville", 0, " points"), /^I broke even in Nashville/);
 });

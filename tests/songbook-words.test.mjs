@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { lift } from "./helpers/lift.mjs";
 import { mulberry32, fnv1a, escapeHtml } from "../js/util.js";
 import { scarfStitch } from "../js/scarf.js";
+import { wordLink } from "../js/sentlinks.js";
 import { wordRegex, extractLineWithWord, highlightWord } from "../js/match.js";
 
 const song = (title, lyrics, extra = {}) => ({ title, lyrics, ...extra });
@@ -17,7 +18,7 @@ function card(over = {}) {
     censor: String, fmtN: String, SB_LINES: 6, sbWordAll: false,
     songsContainingWord: () => allSongs.filter((s) => !s._unreleased), ...over,
   };
-  lift("../../js/app.js", ["sbWordEntry", "sbWordShare", "sbWordCount", "sbWordFound", "sbTally", "sbCardHTML"], env);
+  lift("../../js/app.js", ["songsSinging", "sbWordEntry", "sbWordShare", "sbWordCount", "sbWordFound", "sbTally", "sbAskText", "sbCardHTML"], env);
   return env;
 }
 
@@ -41,10 +42,23 @@ test("a card counts the songs still to find and never names one", () => {
   assert.doesNotMatch(html, /Hidden Answer|Dress|No Longer Here/);
 });
 
-test("a word with every song used says so and asks for nothing more", () => {
+test("a word with every song used says so", () => {
   const env = card(), html = env.sbCardHTML(env.sbWordEntry("gold", { Daylight: 1, Dress: 1, "Hidden Answer": 1 }));
   assert.match(html, /<b>all 3<\/b> found/);
-  assert.doesNotMatch(html, /sb-card-left/);
+  assert.match(html, /every song that sings it/);
+  assert.doesNotMatch(html, /more song/);
+});
+
+test("what a card asks a friend counts the songs and never names one", () => {
+  const { sbAskText } = card({ playableWords: ["gold"], wordLink, plural: (n, w) => `${n} ${w}${n === 1 ? "" : "s"}` });
+  const said = (got, total) => sbAskText({ word: "gold", got, total, list: [{ song: song("Daylight", "") }] }), link = "\nhttps://swiftassociation.com/word/gold";
+  assert.equal(said(0, 17), "I can’t think of a Taylor Swift song with the word “gold” in it. There are 17. What have you got?" + link);
+  assert.equal(said(0, 1), "I can’t think of a Taylor Swift song with the word “gold” in it. There is only 1. What have you got?" + link);
+  assert.equal(said(1, 17), "I can only think of 1 Taylor Swift song with the word “gold” in it. There are 17. What have you got?" + link);
+  assert.equal(said(4, 17), "I can only think of 4 Taylor Swift songs with the word “gold” in them. There are 17. What have you got?" + link);
+  assert.equal(said(1, 1), "I know the only Taylor Swift song with the word “gold” in it. Do you?" + link);
+  assert.equal(said(2, 2), "I know both Taylor Swift songs with the word “gold” in them. How many can you name?" + link);
+  assert.equal(said(3, 3), "I know all 3 Taylor Swift songs with the word “gold” in them. How many can you name?" + link);
 });
 
 test("Left and Right walk the letters that have words, and stop at the ends", () => {

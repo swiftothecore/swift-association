@@ -41,17 +41,30 @@ test("everything with an address has a card of its own", () => {
   const { CHALLENGES, BONUS_GAMES, GUESTS, PANEL_ROUTES, STUDIO_ALBUMS } = C;
   assert.equal(PAGES.length, Object.keys(PANEL_ROUTES).length + CHALLENGES.length + BONUS_GAMES.length + WORDS.length + STUDIO_ALBUMS.length + GUESTS.length + 3);
   assert.equal(new Set(PAGES.map((p) => p.path)).size, PAGES.length);
-  assert.equal(at("dare/thirty-one").title, "One to earn: Thirty-One");
-  assert.match(at("dare/thirty-one").desc, /It opens at Mastery level 6\.$/);
+  assert.equal(at("dare/thirty-one").title, "One to earn: Thirty-One, a Taylor Swift game");
+  assert.equal(at("dare/thirty-one").desc, "Name a song for each word. The twist: 31 words in a row, and one miss ends it. It opens at Mastery level 6.");
   for (const g of GUESTS) assert.doesNotMatch([at(`guest/${g.id}`).title, at(`guest/${g.id}`).desc, at(`guest/${g.id}`).alt].join(), /Taylor/, g.id);
-  assert.equal(at("dare/vanishing-word").title, "I dare you: Vanishing Word");
-  assert.equal(at("challenges").desc, `${CHALLENGES.length} ways to make a Taylor Swift lyric game harder.`);
-  assert.equal(at("records").desc, "Every page gives you a word. Name a Taylor Swift song that sings it. 13 pages, free, no sign-up.");
+  assert.equal(at("dare/vanishing-word").title, "I dare you: Vanishing Word, a Taylor Swift game");
+  assert.equal(at("dare/whose-line").title, "I dare you: Whose Line? A Taylor Swift game");
+  assert.equal(at("dare/whose-line").desc, "One lyric line, four songs to pick from, and 5 seconds.");
+  assert.equal(at("dare/whose-line").alt, "I dare you: Whose Line?, in pen on notebook paper beside a red wax seal.");
+  assert.equal(at("challenges").title, `${CHALLENGES.length} ways to make a Taylor Swift lyric game harder`);
+  assert.equal(at("records").desc, "One word a page: name a Taylor Swift song that sings it. Free, no sign-up.");
+});
+
+test("a card's title says what the link is by itself, and a browser's tab keeps the game's name", () => {
+  for (const p of PAGES) {
+    assert.ok(p.title.length <= 70, `Discord cuts "${p.title}"`);
+    if (/^(dare|play)\/|^[a-z-]+$/.test(p.path) && !["guests", "infinite", "daily", "same"].includes(p.path)) assert.match(p.title, /Taylor Swift/, p.path);
+    if (p.tab) assert.match(pageHTML(p), new RegExp(`<title>${p.tab}</title>`), p.path);
+  }
+  for (const c of C.CHALLENGES) assert.ok(at(`dare/${c.id}`).desc.length <= 150, c.id);
+  assert.throws(() => linkPages({ ...C, CHALLENGE_SAID: {} }, HTML, WORDS), /has no line for its card/);
 });
 
 test("a new page with no words, or a new challenge with no picture, stops the publish", async () => {
   assert.throws(() => linkPages({ ...C, PANEL_ROUTES: { ...C.PANEL_ROUTES, attic: "attic" } }, HTML, WORDS), /\/attic has no words/);
-  assert.throws(() => linkPages({ ...C, CHALLENGES: [...C.CHALLENGES, { id: "New One", name: "New", desc: "New." }] }, HTML, WORDS), /isn't an address/);
+  assert.throws(() => linkPages({ ...C, CHALLENGES: [...C.CHALLENGES, { id: "New One", name: "New" }], CHALLENGE_SAID: { ...C.CHALLENGE_SAID, "New One": "new" } }, HTML, WORDS), /isn't an address/);
   const site = mkdtempSync(join(tmpdir(), "links-"));
   try {
     for (const part of ["js/config.js", "data/words.json", "index.html", "feedback/index.html", "icons", "links"]) { mkdirSync(join(site, part, ".."), { recursive: true }); cpSync(join(ROOT, part), join(site, part), { recursive: true }); }
@@ -73,6 +86,8 @@ test("the front page's picture changes its word every morning, and its pages go 
     const front = readFileSync(join(site, "index.html"), "utf8"), url = `https://swiftassociation.com/links/word/${first}.jpg`;
     for (const tag of ['property="og:image"', 'name="twitter:image"']) assert.ok(front.includes(`<meta ${tag} content="${url}" />`), tag);
     assert.ok(front.includes(`song with ${first},`) && !front.includes("og-image-play"));
+    const title = `Can you name a Taylor Swift song with “${first}” in it?`;
+    for (const html of [front, readFileSync(join(site, "records.html"), "utf8")]) assert.equal(html.split(title).length, 3, "the title asks for the picture's word");
     for (const page of ["records.html", "feedback/index.html"]) assert.ok(readFileSync(join(site, page), "utf8").includes(url), page);
     await assert.rejects(build(site), /can't go on its card/, "a front page with some other card on it stops the publish");
   } finally { rmSync(site, { recursive: true }); }

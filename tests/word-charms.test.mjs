@@ -51,7 +51,7 @@ function notebook() {
     FINISH_WORD_SONGS, FINISH_WORDS_STITCHES, CHANGE_OF_HEART_RUN, FINISH_WORD_CHARMS: [NOTHING_NEW, TWENTY, PAGE],
     earnedAchievements: {}, unlock(id) { env.earnedAchievements[id] = "now"; },
   };
-  lift("../../js/app.js", ["sbWordEntry", "finishedWords", "checkWordCharms"], env);
+  lift("../../js/app.js", ["songsSinging", "sbWordEntry", "finishedWords", "checkWordCharms"], env);
   const play = (word, ...titles) => {
     recordWordSongs(titles.map((title) => ({ correct: true, title, word })));
     env.checkWordCharms();

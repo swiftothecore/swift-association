@@ -160,25 +160,30 @@ test("a saved picture is named for what was played, in small letters, digits, an
   assert.deepEqual(["3:13.35", "0:08.06", "7"].map(timeInFile), ["3m13", "0m08", "7"]);
 });
 
-test("the line with a shared run says how it went and links to the same thing", () => {
-  const { yourTurn, outOf } = new Function("SITE_URL", src.match(/^const yourTurn = [^]*?^const outOf = .*$/m)[0] + "\nreturn { yourTurn, outOf };")("https://x.y");
-  const line = (over) => lift(APP, ["runWords", "infiniteWords"], { dareMost, dareEnd: (c, got, gap = " ") => gap + dareLink(c.id, got), albumLink, guestLink, infiniteLink, plural: (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`, sameAddress: () => "", focusDifficulty: "medium", guestRunId: "olivia-rodrigo", currentMode: { id: "medium", label: "Normal" },
-     yourTurn, outOf, SITE_URL: "https://x.y", TOTAL_ROUNDS: 13, roundResults: [true, false, true], todayKey: () => "2026-12-28", dailyRunDate: null, focusAlbum: null,
-    albumInWords: (a) => (a === "Taylor Swift" ? "her debut album" : a), fmtTimeFine: () => "3:13.35", dailyShareText: (d) => `what the tag copies for ${d}`, guestName: () => "Olivia Rodrigo", challengeCard: null,
-    CHALLENGE_BY_ID: { "vanishing-word": { id: "vanishing-word", name: "Vanishing Word" } }, currentChallenge: { id: "vanishing-word" }, infiniteVariant: "3lives", ...over }).runWords();
-  const game = "Swift to the Song Association";
-  assert.equal(line({ gameType: "classic" }), `I got 2 of 13 in ${game}. Your turn: https://x.y`);
-  assert.equal(line({ gameType: "classic", roundResults: Array(13).fill(true) }), `I got all 13 in ${game}. Your turn: https://x.y`);
-  assert.equal(line({ gameType: "album", focusAlbum: "Taylor Swift" }), `I got 2 of 13 on her debut album in ${game}. Your turn: https://swiftassociation.com/album/taylor-swift?2-normal`);
-  assert.equal(line({ gameType: "guest" }), `I got 2 of 13 on Olivia Rodrigo in ${game}. Your turn: https://swiftassociation.com/guest/olivia-rodrigo?2-normal`);
+test("the line with a shared run says what was done, for somebody who has never seen the game", () => {
+  const { yourTurn, outOf, withA, sameWords } = new Function("SITE_URL", "TOTAL_ROUNDS", "namedWords", "roundResults", "noteOwnLink", "sameAddress",
+    ["yourTurn", "outOf", "withA", "sameWords"].map((name) => src.match(new RegExp(`^const ${name} = .*$`, "m"))[0]).join("\n") + "\nreturn { yourTurn, outOf, withA, sameWords };")("https://x.y", 13, (got) => `named ${got}.`, [true, false], String, () => "https://x.y/same?c");
+  const pages = (right, all = 13) => Array.from({ length: all }, (_, i) => i < right);
+  const line = (over) => lift(APP, ["runWords", "infiniteWords", "namedWords", "onHard", "herAlbum", "albumInWords"], { albumLink, guestLink, infiniteLink, plural: (n, w) => `${n} ${w}${n === 1 ? "" : "s"}`, sameAddress: () => "", focusDifficulty: "medium", guestRunId: "olivia-rodrigo",
+    currentMode: { id: "medium", label: "Normal" }, yourTurn, outOf, withA, SITE_URL: "https://x.y", roundResults: pages(9), todayKey: () => "2026-12-28", dailyRunDate: null, focusAlbum: null,
+    dailyShareText: (d) => `what the tag copies for ${d}`, guestName: () => "Olivia Rodrigo", infiniteVariant: "3lives", ...over }).runWords();
+  assert.equal(line({ gameType: "classic" }), "I named a Taylor Swift song for 9 of 13 words. Your turn: https://x.y");
+  assert.equal(line({ gameType: "classic", roundResults: pages(13), currentMode: { id: "hard", label: "Hard" } }), "I named a Taylor Swift song for all 13 words, on Hard. Your turn: https://x.y");
+  assert.equal(line({ gameType: "classic", roundResults: pages(0), currentMode: { id: "ultra", label: "Ultra" } }), "13 words on Ultra, and I couldn’t name one Taylor Swift song. Your turn: https://x.y");
+  assert.match(line({ gameType: "classic", currentMode: { id: "lyricist", lyricOnly: true } }), /^I remembered a Taylor Swift lyric for 9 of 13 words\./);
+  for (const [right, says] of [[1, "I named a Taylor Swift song for 1 word."], [0, "1 word, and I couldn’t name one Taylor Swift song."]]) assert.ok(line({ gameType: "custom", roundResults: pages(right, 1) }).startsWith(says), "a Custom run can be one page long");
+  assert.equal(line({ gameType: "album", focusAlbum: "Taylor Swift" }), "I named a song from Taylor Swift’s debut album for 9 of 13 words. Your turn: https://swiftassociation.com/album/taylor-swift?9-normal");
+  assert.match(line({ gameType: "album", focusAlbum: "Lover", roundResults: pages(0) }), /^13 words, and I couldn’t name one song from Taylor Swift’s Lover\./);
+  assert.equal(line({ gameType: "guest" }), "I named an Olivia Rodrigo song for 9 of 13 words. Your turn: https://swiftassociation.com/guest/olivia-rodrigo?9-normal");
+  assert.equal(line({ gameType: "lineup" }), "I named a song for 9 of 13 words. Your turn: https://x.y", "a lineup is not all hers");
   assert.equal(line({ gameType: "daily" }), "what the tag copies for 2026-12-28", "one text for the tag and the picture");
-  assert.equal(line({ gameType: "infinite", infiniteVariant: "sudden" }), "One miss and it’s over. I got to page 3, naming Taylor Swift songs from one word each. See if you can get past it: https://swiftassociation.com/infinite?3-normal-sudden");
-  assert.equal(line({ gameType: "infinite", currentMode: { id: "ultra", label: "Ultra" } }), "I got to page 3 on Ultra, naming Taylor Swift songs from one word each. See if you can get past it: https://swiftassociation.com/infinite?3-ultra");
-  assert.match(line({ gameType: "infinite", roundResults: [false, false, false] }), /^3 words, and I couldn’t name one Taylor Swift song\./);
-  assert.match(line({ gameType: "infinite", infiniteVariant: "sudden", roundResults: [false], currentMode: { id: "lyricist", lyricOnly: true } }), /I couldn’t remember a Taylor Swift lyric for the first word\..*\/infinite\?1-lyricist-sudden$/);
+  assert.equal(line({ gameType: "infinite", infiniteVariant: "sudden" }), "One miss and it’s over. I got to page 13, naming Taylor Swift songs from one word each. See if you can get past it: https://swiftassociation.com/infinite?13-normal-sudden");
+  assert.equal(line({ gameType: "infinite", currentMode: { id: "ultra", label: "Ultra" } }), "I got to page 13 on Ultra, naming Taylor Swift songs from one word each. See if you can get past it: https://swiftassociation.com/infinite?13-ultra");
+  assert.match(line({ gameType: "infinite", roundResults: pages(0, 3) }), /^3 words, and I couldn’t name one Taylor Swift song\. Your turn: \S+infinite\?3-normal$/);
+  assert.match(line({ gameType: "infinite", infiniteVariant: "sudden", roundResults: pages(0, 1), currentMode: { id: "lyricist", lyricOnly: true } }), /I couldn’t remember a Taylor Swift lyric for the first word\..*\/infinite\?1-lyricist-sudden$/);
   assert.equal(line({ gameType: "classic", sameAddress: () => "x", sameWords: () => "its own thirteen" }), "its own thirteen");
-  assert.equal(line({ gameType: "challenge", challengeCard: { won: false, dark: true, got: 0 } }), `The dark side of Vanishing Word beat me in ${game}. Your turn: https://swiftassociation.com/dare/vanishing-word`);
-  assert.equal(line({ gameType: "challenge", challengeCard: { won: true, dark: false, got: 10 } }), `I beat Vanishing Word in ${game}. Your turn: https://swiftassociation.com/dare/vanishing-word?10`);
+  assert.equal(sameWords(), "named 1. Same 13 words, your turn: https://x.y/same?c");
+  assert.equal(line({ gameType: "challenge", challengeCard: "the run", currentChallenge: { id: "the-1" }, CHALLENGE_BY_ID: { "the-1": "The 1" }, challengeInvite: (...a) => `a dare: ${a}` }), "a dare: The 1,the run", "the tag's own words");
 });
 
 test("a color is read off its own words, and a canvas is asked only about the rest", (t) => {

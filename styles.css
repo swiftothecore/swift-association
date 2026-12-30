@@ -13069,6 +13069,20 @@
   .recap-keep > p { flex: 1 1 11em; margin: 0; text-wrap: balance; font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); line-height: 1.45; color: var(--ink-soft); }
   .recap-keep .picture-keys { width: 100%; }
   .recap-keep .bracelet-action { flex: 1 1 0; }
+  /* Over that, one of the run's words to ask a friend about (offerAskWord in app.js). */
+  .recap-ask {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 14px; padding: 12px 3px 13px;
+    border-top: 1px dotted color-mix(in srgb, var(--ink-soft) 32%, transparent);
+    font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); color: var(--ink-soft);
+  }
+  .recap-ask-say { letter-spacing: 0.4px; }
+  .recap-ask-word { min-width: 0; font-family: var(--hand); font-size: calc(27px + var(--text-size-adjust)); line-height: 1; color: var(--ink); }
+  .recap-ask-word mark {
+    padding: 0 7px 0 6px; font-weight: 700; color: var(--ink);
+    background: linear-gradient(104deg, transparent 0 3px, var(--highlighter) 3px calc(100% - 3px), transparent calc(100% - 3px)) 0 72% / 100% 60% no-repeat;
+  }
+  .recap-ask .bracelet-action { margin-left: auto; min-width: 11.5em; }
+  @media (max-width: 560px) { .recap-ask .bg-clue-next { margin-left: auto; } .recap-ask .bracelet-action { flex: 1 1 100%; } }
   /* The list's last strip, folded back up behind it: the crease and the flap of the slip of lines (.va-fold), with
      the opening button's own arrow turned up. */
   .recap-fold {
@@ -19645,8 +19659,15 @@
   .sb-times { flex: none; font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); color: var(--ink-soft); }
   .sb-card-more, .sb-card-left { display: flex; align-items: center; box-sizing: border-box; min-height: 36px; width: calc(100% + 2 * var(--sb-in)); margin: 0 calc(-1 * var(--sb-in)); padding: 4px var(--sb-in) 0; font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); line-height: 1.3; color: var(--ink-soft); }
   .sb-card-more { border-width: 1px 0 0; background: none; color: var(--ink); cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+  .sb-card-left { justify-content: space-between; gap: 14px; }
+  .sb-ask {
+    flex: none; margin: 0; padding: 8px 0; border: 0; background: none; cursor: pointer; font: inherit; color: #a8322e;
+    text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px;
+  }
+  .sb-ask[data-state] { text-decoration: none; }
+  @media (pointer: coarse) { .sb-card-left { min-height: 44px; } }
   .sb-words-note { margin: 18px 0 0; font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); line-height: 1.5; color: var(--ink-soft); }
-  :is(.sb-letters button, .sb-word-row, .sb-card-head, .sb-line-song, .sb-card-more):focus-visible { outline: 1.5px dashed currentColor; outline-offset: 1px; }
+  :is(.sb-letters button, .sb-word-row, .sb-card-head, .sb-line-song, .sb-card-more, .sb-ask):focus-visible { outline: 1.5px dashed currentColor; outline-offset: 1px; }
   body[data-contrast="high"] .sb-card { --ink-soft: #35302a; }
   /* The night dim closes the gap between the small print and the card, so it is written darker first,
      as on Stats. The night highlighter is mixed for the dark page and goes pale on a card that stays

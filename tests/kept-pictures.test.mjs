@@ -105,6 +105,16 @@ test("a month is counted out of the days there were to play", () => {
   assert.match(read("js/app.js"), /m\.from \? `Every \$\{month\} Daily/, "and the month it began in does not say every day over the empty ones");
 });
 
+test("the words with a month's pass are true of it, the month the Daily began in too", () => {
+  const said = (m) => lift("../../js/app.js", ["passPicture"], { monthPunched: () => ({ key: "2026-12", yy: 2026, mm: 12, scores: [], from: 0, over: false, streak: 1, ...m }), MONTH_NAMES: Array(12).fill("December"), settings: {}, sheetMeta: (x) => x, TOTAL_ROUNDS: 13, SITE_URL: "x.y", pictureFile: String }).passPicture().words;
+  assert.equal(said({ played: 7, outOf: 15 }), "I’ve done the daily Taylor Swift words 7 days out of 15 so far this month. Here are today’s: x.y");
+  assert.equal(said({ played: 15, outOf: 15 }), "I’ve done the daily Taylor Swift words every day so far this month. Here are today’s: x.y");
+  assert.equal(said({ played: 20, outOf: 31, over: true }), "I’ve done the daily Taylor Swift words 20 days out of 31 in December. Here are today’s: x.y");
+  assert.equal(said({ played: 31, outOf: 31, over: true }), "I’ve done the daily Taylor Swift words every day in December. Here are today’s: x.y");
+  assert.equal(said({ played: 18, outOf: 18, from: 12 }), "I’ve done the daily Taylor Swift words every day so far. Here are today’s: x.y");
+  assert.equal(said({ played: 19, outOf: 19, from: 12, over: true }), "I’ve done the daily Taylor Swift words every day they were up in December. Here are today’s: x.y");
+});
+
 test("the punches are the page's own, and their colors go with it", () => {
   const css = read("styles.css"), card = read("js/passcard.js");
   for (const ink of ["#dce5d4", "#24504e", "#a84019"]) assert.ok(css.includes(ink) && card.includes(ink), ink);
