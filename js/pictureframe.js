@@ -41,7 +41,7 @@ const FONT_FILES = [
   { family: "Courier Prime", weight: "400",     file: "fonts/courierprime-400-latin.woff2" },
   { family: "Courier Prime", weight: "700",     file: "fonts/courierprime-700-latin.woff2" },
 ];
-function bytesToBase64(buf) {
+export function bytesToBase64(buf) {
   const bytes = new Uint8Array(buf);
   let bin = "";
   for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));   // in chunks, or a big font blows the call stack

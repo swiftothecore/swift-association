@@ -134,7 +134,7 @@ test('challenge rows use one fresh board snapshot and preserve pins and locks', 
     const el = { innerHTML: '', querySelectorAll: () => [], querySelector: () => null };
     const context = vm.createContext({ CHALLENGES: roster, CHALLENGE_BY_ID: Object.fromEntries(roster.map((c) => [c.id, c])),
       loadChallengeState, challengeRecord, checkChallengeBoardCharms() {},
-      loadChallengeTokens: () => ({ balance: 1 }), challengeMasteryReached: () => false,
+      loadChallengeTokens: () => ({ balance: 1 }), challengeMasteryReached: () => false, PICTURE_FROM: 3, pictureButtons: () => '', offerPicture() {}, sealsPicture() {},
       challSelectedId: null, challTape: null, challOpenTape: null,
       byShelf: (items) => items, MIXTAPE_INK: { 1: '#222', pinned: '#444' },
       mixtapeSVG: (key, word, done, total) => `${done} / ${total}`,

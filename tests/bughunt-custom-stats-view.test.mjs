@@ -18,7 +18,7 @@ test('Stats uses the saved difficulty after a Custom run on either entry path', 
       loadMode: () => MODES.hard, defaultStatsView: () => 'custom',
       $: () => el, loadStats: () => ({}),
       statsBoardHTML: (stats, view) => { rendered = view; return ''; },
-      alignStatsTicket() {}, bleedStatsBlotter() {},
+      alignStatsTicket() {}, bleedStatsBlotter() {}, offerPicture() {}, nemesisPicture() {}, passPicture() {},
     });
     vm.runInContext(source.slice(start, end), context);
     context.renderStats(null, requested);

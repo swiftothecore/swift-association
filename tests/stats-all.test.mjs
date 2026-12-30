@@ -118,7 +118,7 @@ test("a sealed perfect Daily keeps both its punch and its lifetime star total co
     MONTH_NAMES: ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"],
     settings: { hideDailyScore: true }, dailyPlayedDates: () => ({ "2026-11-04": 13 }),
     dailyTotals: () => ({ played: 1, perfect: 1 }), earliestPlayedMonth: () => "2026-11",
-    dailyPunchSVG: (star) => star ? "STAR" : "ROUND", CTA_ARROW: "NEXT", BACK_ARROW: "PREV" });
+    dailyPunchSVG: (star) => star ? "STAR" : "ROUND", monthPunched: () => null, CTA_ARROW: "NEXT", BACK_ARROW: "PREV" });
   const streak = { current: 1, best: 1, lastPlayed: "2026-11-04" };
   const hidden = c.statsDailyPassHTML(streak, ["2026-11-04"]);
   assert.match(hidden, /November 4, sealed, reopen/);

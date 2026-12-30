@@ -105,10 +105,14 @@ import { wordCube, wordInks, wordStrand, wordTurn, wordWidth } from "./wordbeads
 import {
   exportBraceletCard, copyBraceletCard, renderCardPng, buildCardSVG,
 } from "./braceletcard.js";
-import { fontFaceCss, measureText, inkPast, inkIn, pressedStamp, copyPng, downloadPng } from "./pictureframe.js";
+import { ADDRESS, fontFaceCss, measureText, inkPast, inkIn, pressedStamp, copyPng, downloadPng } from "./pictureframe.js";
 import { songSwipe } from "./songswipe.js";
 import { exportBackCard, copyBackCard, renderBackPng, buildBackSVG, BACK_NOTES, BACK_ASKS } from "./backcard.js";
 import { renderCluePng } from "./cluecard.js";
+import { renderClipPng } from "./clipcard.js";
+import { renderPassPng } from "./passcard.js";
+import { renderSealPng } from "./sealcard.js";
+import { renderShelfPng } from "./shelfcard.js";
 import { sfx } from "./sound.js";
 import { faviconBlobUrl, faviconSVG } from "./favicon.js";
 import { settleInkEdges, watchInkEdges, inkStart } from "./inkedge.js";
@@ -3699,6 +3703,8 @@ function renderStats(lastScore, viewMode = "all") {
   });
   el.querySelectorAll("[data-daily-date]").forEach((b) =>
     b.addEventListener("click", () => openArchivedDaily(b.dataset.dailyDate)));
+  if ($("clipCopyBtn")) offerPicture("clipCopyBtn", "clipSaveBtn", nemesisPicture);
+  if ($("passCopyBtn")) offerPicture("passCopyBtn", "passSaveBtn", passPicture);
   // The month at either end switches its own arrow off, and the other one takes the focus.
   const navs = [".stp-dp-nav-prev", ".stp-dp-nav-next"];
   [-1, 1].forEach((step, i) => el.querySelector(navs[i])?.addEventListener("click", (e) => {
@@ -3723,7 +3729,7 @@ function refreshStatsLayout(force = false) {
   const focused = document.activeElement;
   // Those that carry no view, album or date of their own to be found again by.
   const lone = [".stp-dp-nav-prev", ".stp-dp-nav-next", ".stp-blot-hd .stp-door", ".stp-graph-door", ".stp-pen-note", ".stp-ps-st",
-    ".stp-dp-go", "button.stp-dp-box.is-today", "[data-go-play]"];
+    ".stp-dp-go", "button.stp-dp-box.is-today", "[data-go-play]", "#clipCopyBtn", "#clipSaveBtn", "#passCopyBtn", "#passSaveBtn"];
   const control = el.contains(focused) ? {
     mode: focused.dataset.statmode, album: focused.dataset.songbookAlbum,
     date: focused.dataset.dailyDate, lone: lone.find((q) => focused.matches?.(q)),
@@ -4203,22 +4209,27 @@ function statsClipTear(seed) {
   bot.push(`0% calc(100% - ${f(r() * 2)}px)`);
   return `polygon(${top.concat(bot).join(", ")})`;
 }
+// The cutting's tear, and what it says under the headline. Its picture says and tears the same (nemesisPicture).
+const clipTear = (word) => statsClipTear([...word].reduce((a, c, i) => a + c.charCodeAt(0) * (i + 3), 17));
+function clipDeck(count, again) {
+  const ord = statsOrdinal(count);
+  return `${ord.charAt(0).toUpperCase() + ord.slice(1)} miss. ${again ? "At large again" : "Still at large"}.`;
+}
 function statsClippingHTML(word, count, again = false) {
-  const w = escapeHtml(printedWord(word)), ord = statsOrdinal(count);
-  const seed = [...word].reduce((a, c, i) => a + c.charCodeAt(0) * (i + 3), 17);
-  return `<div class="stp-item stp-w2 stp-o2 stp-cut" style="--r:1.6deg">${statsTape("clip")}` +
-    `<div class="stp-clip" style="clip-path:${statsClipTear(seed)}" role="group" aria-label="Your nemesis, the word you have missed most and not answered since: ${w}, missed ${count} times">` +
+  const w = escapeHtml(printedWord(word));
+  return `<div class="stp-item stp-w2 stp-o2 stp-cut" style="--r:1.6deg"><div class="stp-clip-lift">${statsTape("clip")}` +
+    `<div class="stp-clip" style="clip-path:${clipTear(word)}" role="group" aria-label="Your nemesis, the word you have missed most and not answered since: ${w}, missed ${count} times">` +
     `<div class="stp-mast" aria-hidden="true">The Nemesis</div>` +
     `<div class="stp-dl"><span>Most-wanted word</span><span><i>missed </i>×${count}</span></div>` +
     `<div class="stp-head">“${w.charAt(0).toUpperCase() + w.slice(1)}” <span>Strikes Again</span></div>` +
-    `<div class="stp-deck">${ord.charAt(0).toUpperCase() + ord.slice(1)} miss. ${again ? "At large again" : "Still at large"}.</div>` +
+    `<div class="stp-deck">${clipDeck(count, again)}</div>` +
     `<div class="stp-cols" aria-hidden="true">${Array.from({ length: 60 }, () => w).join(" ")}</div>` +
     // The match mode rides in the link, as on the answer page's searcher link: left out, the
     // searcher reopened in whatever mode it was last left in, and "letters in a word" filled the
     // page with every song that sings a longer word ("rain" in train and brain).
     // `from` is what the searcher's own way back reads, so it can say Stats and mean it.
     `<a class="stp-pen-note" href="search/#${new URLSearchParams({ term: word, mode: settings.stemMatching === false ? "exact" : "stem", view: "grouped", from: "stats" })}" title="See every song with “${w}” in the lyric searcher">look it up ${CTA_ARROW}</a>` +
-    `</div></div>`;
+    `</div></div>${pictureButtons("clipCopyBtn", "clipSaveBtn", "clipping", { small: true })}</div>`;
 }
 
 // What a line on the gist means: a tooltip under a mouse, and the game's own bubble on a tap.
@@ -4633,7 +4644,8 @@ function statsDailyPassHTML(streak, sealedDates = statsSealedDailyDates()) {
     `<span class="stp-dp-month">${nav("prev", earliest != null && viewKey > earliest)}<b>${MONTH_NAMES[mm - 1]}</b><i>${yy}</i>${nav("next", viewKey < currentKey)}</span></div>` +
     `<div class="stp-dp-grid stp-dp-dows">${dows}</div><div class="stp-dp-grid stp-dp-boxes">${boxes}</div>` +
     `<p class="stp-dp-terms"><span class="stp-dp-wide">monthly pass · </span>star punch for 13/13${streak.lastPlayed ? " · tap a punch to reopen it" : ""}</p></div>` +
-    `<div class="stp-dp-stub">${stub}</div></div></div></div>`;
+    `<div class="stp-dp-stub">${stub}</div></div></div></div>` +
+    (monthPunched() ? `<div class="stp-item stp-w6 stp-o7 stp-keep">${pictureButtons("passCopyBtn", "passSaveBtn", "monthly pass", { small: true })}</div>` : "");
 }
 
 /* ---------- Infinite: race bibs ----------
@@ -12127,7 +12139,7 @@ function renderBonusPage() {
     `<div class="bonus-shelf">` +
       `<h3 class="bonus-shelf-label">${bonusShelfLabel()}</h3>` +
       `<div class="zine-row">` + shelf + `</div>` +
-      bonusCharmsLink() +
+      (shelfPlayed() < PICTURE_FROM ? bonusCharmsLink() : `<div class="keep-row">${pictureButtons("shelfCopyBtn", "shelfSaveBtn", "bonus shelf")}${bonusCharmsLink()}</div>`) +
     `</div>`;
 
   el.querySelectorAll(".zine-tile").forEach((b) =>
@@ -12135,6 +12147,7 @@ function renderBonusPage() {
   // The big cover is the largest thing on the page, so it does what Play does. A pointer's shortcut
   // only: it is a picture to a screen reader, and Play is the button.
   el.querySelector(".zine-leaf-art .zine-cover").addEventListener("click", () => $("bonusPlayBtn")?.click());
+  if ($("shelfCopyBtn")) offerPicture("shelfCopyBtn", "shelfSaveBtn", shelfPicture);
   $("bonusCharmsBtn").addEventListener("click", () => openAchievements("bonus", "bonus"));
   if ($("bonusPlayBtn")) $("bonusPlayBtn").addEventListener("click", () => {
     const pick = bonusPicked();
@@ -17442,7 +17455,8 @@ function renderChallengesPage() {
         `<div class="mx-tracks">${open.list.map(track).join("")}</div>` +
         `<div class="chall-detail" id="challDetail"></div>` +
       `</div>` +
-    `</div>`;
+    `</div>` +
+    (defeated >= PICTURE_FROM ? `<div class="keep-row"><span>${full ? "all" : "your"} ${defeated} seals on one page</span>${pictureButtons("sealsCopyBtn", "sealsSaveBtn", "wax seals")}</div>` : "");
 
   const el = $("challengesBody");
   el.innerHTML = html;
@@ -17506,6 +17520,7 @@ function renderChallengesPage() {
         now.addEventListener("blur", settle, { once: true });
       }
     }));
+  if ($("sealsCopyBtn")) offerPicture("sealsCopyBtn", "sealsSaveBtn", sealsPicture);
 
   selectChallenge(challSelectedId);
 }
@@ -22056,6 +22071,76 @@ function backPicture() {
   const how = endless ? `I got ${score} in a row in` : of ? `I got ${outOf(+score, +of[1])} in` : score.includes(":") ? `It took me ${score} to finish` : `I scored ${score}${scoreSub} in`;
   return { noun: "back cover", filename: meta.filename, draw: () => renderBackPng(meta), kept: () => unlock("keep-bonus-back-cover"),
     words: yourTurn(`${how} ${game.name}, a bonus game in Swift to the Song Association.`, `${SITE_URL}/play/${game.id}`) };
+}
+
+/* ---------- The pictures of what is kept ----------
+   Four that are not of a run: the nemesis and the month's pass on Stats, the wax seals, and the bonus shelf. Each is drawn
+   off what the page it is taken from is showing, and offered only once there is something on it. */
+const PICTURE_FROM = 3;   // seals won, or bonus games played, before a sheet of them is worth taking
+const sheetMeta = (more) => ({ ...pictureLook(), footer: pictureDay(pictureDate()), ...more });
+
+function nemesisPicture() {
+  const n = statsNemesis(), clip = document.querySelector("#statsBody .stp-clip");
+  if (!n || !clip) return null;
+  const word = printedWord(n.key), said = word.charAt(0).toUpperCase() + word.slice(1);
+  const meta = sheetMeta({ word, count: n.count, deck: clipDeck(n.count, n.again), tear: clipTear(n.key),
+    // the rows that show through the newsprint, read off the page's own cutting (.stp-clip in styles.css)
+    behind: (/ d='([^']+)'/.exec(decodeURIComponent(getComputedStyle(clip).backgroundImage)) || ["", ""])[1] });
+  return { noun: "clipping", filename: pictureFile("nemesis", word, pictureDate()), draw: () => renderClipPng(meta),
+    // The link deals the word itself.
+    words: yourTurn(`“${said}” has beaten me ${n.count} times in Swift to the Song Association. Can you name a song that sings it?`, `${SITE_URL}/?${new URLSearchParams({ word: n.key })}`) };
+}
+
+/* The month on show, day by day, or null where there is no picture to take of it: under a week of punches, or a day in it still
+   sealed, since a star that was missing would tell. It is counted out of the days there were to play: none before the Daily
+   began, none still to come, and not today's until it has been played. */
+const PASS_FROM = 7;
+function monthPunched() {
+  const today = todayKey(), key = statsCalendarMonth || today.slice(0, 7), [yy, mm] = key.split("-").map(Number), all = dailyPlayedDates(), sealed = statsSealedDailyDates();
+  const days = Array.from({ length: new Date(Date.UTC(yy, mm, 0)).getUTCDate() }, (_, i) => `${key}-${String(i + 1).padStart(2, "0")}`);
+  const scores = days.map((d) => all[d] ?? null), played = scores.filter((s) => s != null).length;
+  if (played < PASS_FROM || days.some((d) => sealed.includes(d))) return null;
+  const opened = days.indexOf(LAUNCH_DATE), from = scores.slice(0, Math.max(0, opened)).some((s) => s != null) ? 0 : Math.max(0, opened);
+  const over = key < today.slice(0, 7), until = over ? days.length : days.indexOf(today) + (all[today] == null ? 0 : 1);
+  let run = 0, streak = 0;
+  for (const s of scores) streak = Math.max(streak, run = s == null ? 0 : run + 1);
+  return { key, yy, mm, scores, played, from, over, streak, outOf: Math.max(played, until - from) };
+}
+function passPicture() {
+  const m = monthPunched();
+  if (!m) return null;
+  const month = MONTH_NAMES[m.mm - 1], every = m.played === m.outOf, weekFrom = settings.weekStart === "sun" ? 0 : 1;
+  const meta = sheetMeta({ month, year: String(m.yy), weekFrom, first: (new Date(Date.UTC(m.yy, m.mm - 1, 1)).getUTCDay() - weekFrom + 7) % 7, from: m.from, streak: m.streak, outOf: m.outOf,
+    every: every && m.over, title: !every ? `My ${month} Dailies` : `Every day ${m.over ? "" : "so far "}in ${month}`,
+    stars: m.scores.filter((s) => s === TOTAL_ROUNDS).length, days: m.scores.map((s, i) => s == null ? "" : dailyPunchSVG(s === TOTAL_ROUNDS, "picture-" + i)) });
+  return { noun: "monthly pass", filename: pictureFile("dailies", m.key), draw: () => renderPassPng(meta),
+    words: yourTurn(`I played ${outOf(m.played, m.outOf)} ${month} Dailies ${m.over ? "" : "so far "}in Swift to the Song Association.`, `${SITE_URL}/daily`) };
+}
+
+function sealsPicture() {
+  const board = loadChallengeState(), rec = new Map(CHALLENGES.map((c) => [c.id, challengeRecord(c.id, board)])), all = CHALLENGES.length;
+  const won = CHALLENGES.filter((c) => rec.get(c.id).defeated).length, clean = CHALLENGES.filter((c) => perfectedChallenge(c.id, rec.get(c.id)));
+  if (!won) return null;
+  // What the two rarer waxes mean, where there is any. Black goes over violet, so a violet one is a dark side with a miss in it.
+  const violet = CHALLENGES.some((c) => rec.get(c.id).darkDefeated && !clean.includes(c));
+  const wax = [violet && "Violet wax: its dark side beaten too.", clean.length && `Black wax: ${violet ? "not" : "beaten without"} one miss.`].filter(Boolean).join(" ");
+  const meta = sheetMeta({ address: `${ADDRESS}/challenges`, every: won === all, title: won === all ? `All ${all} challenges beaten` : `${won} of ${all} challenges beaten`,
+    says: ["Each challenge bends the rules. Beating it earns its wax seal.", ...(wax ? [wax] : [])],
+    tiers: [1, 2, 3, 4, 0].map((t) => ({ word: TAPE_WORD[t], seals: byShelf(CHALLENGES).filter((c) => (c.tapes || 0) === t)
+      .map((c) => ({ won: rec.get(c.id).defeated, svg: sealMarkup(recordSeals(c.id, rec.get(c.id))[c.id]) })) })).filter((t) => t.seals.length) });
+  return { noun: "wax seals", filename: pictureFile("wax seals", `${won} of ${all}`, pictureDate()), draw: () => renderSealPng(meta),
+    words: yourTurn(`I have beaten ${won === all ? `all ${all}` : `${won} of the ${all}`} challenges in Swift to the Song Association.`, `${SITE_URL}/challenges`) };
+}
+
+const shelfPlayed = () => BONUS_GAMES.filter((g) => g.ready && zinePlayed(g)).length;
+function shelfPicture() {
+  const shelf = BONUS_GAMES.filter((g) => g.ready), played = shelfPlayed();
+  if (!played) return null;
+  const best = (g) => g.id === "track-by-track" ? trackRecordRows()[0][0].replace(/^best (?:null)?/, "") : bestOfText(g, bonusBest(g)).replace(" / ", "/");
+  const meta = sheetMeta({ address: `${ADDRESS}/bonus`, every: shelf.every((g) => bonusTimed(g) ? zinePlayed(g) : bonusRecord(g.id).swept),
+    games: shelf.map((g) => ({ cover: bonusCover(g), played: zinePlayed(g), swept: !!bonusRecord(g.id).swept, best: zinePlayed(g) ? best(g) : "" })) });
+  return { noun: "bonus shelf", filename: pictureFile("bonus shelf", pictureDate()), draw: () => renderShelfPng(meta),
+    words: yourTurn(`I have played ${played === shelf.length ? `all ${played}` : `${played} of the ${shelf.length}`} bonus games in Swift to the Song Association.`, `${SITE_URL}/bonus`) };
 }
 
 function renderBracelet() {

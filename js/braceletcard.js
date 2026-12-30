@@ -257,13 +257,13 @@ function factsRow(look, facts, y, from, to) {
 /* ---------- The corner ---------- */
 // Black wax (a beaten dark side's, and a perfect run's) goes out on the night page, so there it wears the pale line the beads wear: the seal's
 // own outline through its own warp, laid over its edge, with the warp's stair-steps smoothed out of it.
-function withPaleRim(markup) {
+export function withPaleRim(markup, op = 1) {
   const id = /<g filter="url\(#([\w-]+)-fx\)">/.exec(markup)?.[1];
   return !id ? markup : markup.replace(/<\/svg>\s*$/, `<filter id="${id}-rim" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="0.36"/>` +
     `<feComponentTransfer><feFuncA type="linear" slope="2.6" intercept="-0.62"/></feComponentTransfer></filter>` +
-    `<g filter="url(#${id}-rim)"><use href="#${id}-blob" fill="none" stroke="#ece5d6" stroke-width="1.3" filter="url(#${id}-fx)"/></g></svg>`);
+    `<g filter="url(#${id}-rim)"${op < 1 ? ` opacity="${op}"` : ""}><use href="#${id}-blob" fill="none" stroke="#ece5d6" stroke-width="1.3" filter="url(#${id}-fx)"/></g></svg>`);
 }
-const placed = (markup, x, y, w, h) => markup.trim().replace(/^<svg\b[^>]*>/, (open) => open.replace(/ (?:x|y|width|height)="[^"]*"/g, "").replace("<svg", `<svg x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w}" height="${h}"`));
+export const placed = (markup, x, y, w, h) => markup.trim().replace(/^<svg\b[^>]*>/, (open) => open.replace(/ (?:x|y|width|height)="[^"]*"/g, "").replace("<svg", `<svg x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w}" height="${h}"`));
 // A won challenge's wax. Its drawing has room round it, and it is the wax that stops at the edge of the writing.
 const sealCorner = (look, seal) => ({ w: 84, h: 84, draw: (right, top) => placed(look.night && /id="wax(?:dark|jet)/.test(seal) ? withPaleRim(seal) : seal, right - 95, top - 12, 108, 108) });
 // The album's patch or the guest's pass (cardKeep in js/app.js), turned a little. At night it is dimmed whole, as the drawer's things are (--drawer-lamp in styles.css).

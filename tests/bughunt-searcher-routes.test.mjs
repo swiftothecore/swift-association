@@ -93,7 +93,7 @@ test('offline, /lyric and /lyrics still reach the searcher instead of the 404 pa
 test("the nemesis clipping's look-it-up link fixes the match mode instead of inheriting the last one", () => {
   const context = vm.createContext({
     escapeHtml: util.escapeHtml, printedWord: String, CTA_ARROW: '', URLSearchParams, settings: {},
-    statsOrdinal: () => 'third', statsTape: () => '', statsClipTear: () => 'none',
+    statsOrdinal: () => 'third', statsTape: () => '', clipTear: () => 'none', clipDeck: () => 'Third miss.', pictureButtons: () => '',
   });
   vm.runInContext(between(app, 'function statsClippingHTML(', '\n}\n') + '\n}', context);
   const html = context.statsClippingHTML("don't", 3);
