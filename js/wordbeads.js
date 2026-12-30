@@ -31,7 +31,9 @@ export function wordCube(u, ch) {
 }
 
 /* The chain, in steel and lit as the beads are. Every other link lies flat and is seen through, and the one between
-   stands on its edge and holds the two. The run of four starts in the dark of the slit and ends behind the first cube. */
+   stands on its edge and holds the two. The run of four starts in the dark of the slit and ends behind the first cube, where
+   it takes hold of the one long pin the cubes are strung on. A cube turning over is edge-on for a moment, so whatever is
+   behind it shows, and it has to be whole. */
 const CHAIN = [6.5, 19.27, 32.03, 44.8];   // each link's middle, in from the card's edge
 const steelDefs = (u) =>
   `<linearGradient id="${u}steel" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fbfaf5"/><stop offset=".45" stop-color="#c6cacb"/><stop offset="1" stop-color="#7c8386"/></linearGradient>` +
@@ -41,12 +43,13 @@ function flatLink(u, x) {
   return `<g transform="translate(${n(x)} ${MID})">${ring} stroke="#2b2722" stroke-width="4.68"/>${ring} stroke="url(#${u}steel)" stroke-width="2.52"/>` +
     `<path d="M-5.04,-4.5H4.32" fill="none" stroke="#fff" stroke-width="0.96" stroke-linecap="round"/></g>`;
 }
-const edgeLink = (u, x) => `<g transform="translate(${n(x)} ${MID})">` +
-  `<rect x="-7.92" y="-2.4" width="15.84" height="4.8" rx="2.4" fill="url(#${u}edge)" stroke="#2b2722" stroke-width="1.14"/>` +
-  `<path d="M-5.28,-0.96H4.8" stroke="#fff" stroke-width="0.84" stroke-linecap="round"/></g>`;
-function chainRun(u, W, betweens) {
-  const both = (i) => [CHAIN[i], W - CHAIN[i]];
-  return [1, 3].flatMap(both).map((x) => flatLink(u, x)).join("") + [...[0, 2].flatMap(both), ...betweens].map((x) => edgeLink(u, x)).join("");
+const edgeLink = (u, x, half = 7.92) => `<g transform="translate(${n(x)} ${MID})">` +
+  `<rect x="${n(-half)}" y="-2.4" width="${n(half * 2)}" height="4.8" rx="2.4" fill="url(#${u}edge)" stroke="#2b2722" stroke-width="1.14"/>` +
+  `<path d="M${n(2.64 - half)},-0.96H${n(half - 3.12)}" stroke="#fff" stroke-width="0.84" stroke-linecap="round"/></g>`;
+function chainRun(u, W) {
+  const both = (i) => [CHAIN[i], W - CHAIN[i]], hold = CHAIN[2] + 7.92 - CHAIN[3];   // how far each stands into the next
+  return [1, 3].flatMap(both).map((x) => flatLink(u, x)).join("") + [0, 2].flatMap(both).map((x) => edgeLink(u, x)).join("") +
+    edgeLink(u, W / 2, W / 2 - CHAIN[3] + hold);
 }
 
 /* `ends` are the colours of the two beads the word sits between; with none it hangs on the chain. `seed` gives each
@@ -66,8 +69,7 @@ export function wordStrand(word, { u, ends = null, seed = 0 }) {
     return `<g transform="translate(${n(at(i))} ${MID}) rotate(${n(lean)})"><g class="wk-${end ? "end" : "cube"}" style="--i:${i}">` +
       (end ? ponyBead(0, 0, ends[i ? 1 : 0], 1, 0, "gloss", u, i + seed) : wordCube(u, letters[i - 1])) + `</g></g>`;
   }).join("");
-  const hung = ends ? cordStack(line, 3.6, { covered, runOn: "startend" })
-    : chainRun(u, W, letters.slice(1).map((_, i) => at(i + 1) + PITCH / 2));
+  const hung = ends ? cordStack(line, 3.6, { covered, runOn: "startend" }) : chainRun(u, W);
   const slit = (x) => `<g transform="translate(${n(x)} ${MID})"><rect x="-1.5" y="-6.4" width="3" height="12.8" rx="1.5" fill="#1c1611"/>` +
     `<path class="wk-lip" d="M1.95,-5.2V5.4"/></g>`;
   return `<svg viewBox="0 0 ${n(W)} ${H}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false">` +

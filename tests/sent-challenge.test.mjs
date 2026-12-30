@@ -96,7 +96,7 @@ test("the tag to copy a link is one width whatever it says", () => {
 test("an open zine copies its own game's link, and says so where a phone can see it", async () => {
   const run = async (works, connected = true, went = null) => {
     const env = { _tipPut: null, _tipTarget: null, said: "", sent: null, scrapSends: () => !!went, scrapFace: () => "chain", shareOrCopy: async ({ text }) => { env.sent = text; return went; }, shareScrapMark: (x) => x, $: () => null, clearTimeout() {}, setTimeout(fn) { env.back = fn; },
-      bonusInvite: (g) => "link to " + g.id, copyToClipboard: async (words) => { env.sent = words; return works; },
+      bonusInvite: (g) => "link to " + g.id, copyWords: async (words) => { env.sent = words; return works; },
       showTip(b) { env._tipTarget = b; env.shown = b.dataset.tip; }, hideTip() { env._tipTarget = null; }, sayAfresh(_el, words) { env.said = words; } };
     const btn = { dataset: { tip: "Copy a link for a friend" }, innerHTML: "chain", style: {}, offsetWidth: 62, isConnected: connected, addEventListener(_t, fn) { btn.press = fn; } };
     lift(["wireShareScrap"], env).wireShareScrap(btn, { id: "redacted" });
@@ -129,7 +129,7 @@ test("every zine's share scrap has a tear of its own", () => {
 
 test("a bonus run's ending copies the game it was a run of, and gives the button its word back", async () => {
   const press = async (works, phone) => {
-    const env = { sent: null, said: "", label: [], copyToClipboard: async (w) => { env.sent = w; return works; }, clearTimeout() {}, setTimeout(fn) { env.back = fn; },
+    const env = { sent: null, said: "", label: [], copyWords: async (w) => { env.sent = w; return works; }, clearTimeout() {}, setTimeout(fn) { env.back = fn; },
       matchMedia: () => ({ matches: phone }), setKeepsakeLabel(_b, words, state) { env.label = [words, state]; }, keepsakeLabel: () => ({ textContent: "link" }), sayKept(words) { env.said = words; } };
     const btn = { addEventListener(_t, fn) { btn.press = fn; } };
     env.$ = (id) => (id === "shareGameBtn" ? btn : null);

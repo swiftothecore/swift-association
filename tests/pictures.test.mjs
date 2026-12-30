@@ -30,7 +30,7 @@ function page({ phone = false, copyPng = async (draw) => { await draw(); }, down
   offerPicture("first", "save", take);
   offerPicture("other", null, take);   // the only button of another picture on the page
   const press = (which, e = {}) => nodes[which].on.click(e), says = (which) => [nodes[which].label.textContent, nodes[which].attrs["data-state"] || ""];
-  return { ...nodes, got, press, says, play: (next) => { run = next; } };
+  return { ...nodes, env, got, press, says, play: (next) => { run = next; } };
 }
 
 test("a copy says so in the button, aloud, and on the desk, and the button has its word back after", async () => {
@@ -102,6 +102,18 @@ test("a copy that a later one took the place of says nothing and saves nothing",
   await settled();
   await Promise.all([one, press("other")]);
   assert.deepEqual([got.saved, got.notes, got.said, says("first"), says("other")], [[], [], ["Picture copied."], ["Copy", ""], ["Copied", "kept"]]);
+});
+
+test("words copied while a picture is still drawing stay on the clipboard", async () => {
+  let ready;
+  const board = [], { env, press, says, got } = page({ copyPng: async (render) => { board.push(await render()); }, draw: () => new Promise((yes) => { ready = yes; }) });
+  const { copyWords } = lift(APP, "copyWords", Object.assign(env, { copyToClipboard: async (text) => { board.push(text); return true; } }));
+  const copying = press("first");
+  await settled();
+  assert.equal(await copyWords("the words"), true);
+  ready("png");
+  await copying;
+  assert.deepEqual([board, says("first"), got.said, got.notes, got.saved], [["the words"], ["Copy", ""], [], [], []], "and the picture's key claims nothing");
 });
 
 test("a page with nothing to take yet does nothing", async () => {

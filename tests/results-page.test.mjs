@@ -223,7 +223,7 @@ test("the tag on a sealed Daily only opens it, and what was copied before is sti
   const made = [], copied = [], opened = [];
   const el = () => { const e = { dataset: {}, style: {}, classList: classes(), on: {}, attrs: {}, append() {}, addEventListener(k, fn) { this.on[k] = fn; }, setAttribute(k, v) { this.attrs[k] = v; } }; made.push(e); return e; };
   const env = { $: () => ({ after() {} }), document: { createElement: el, body: { dataset: { reduceMotion: "on" } } }, ResizeObserver: undefined, tradeTagAnchor: () => null, todayKey: () => "2026-12-28", shareScoreLine: () => "9/13",
-    tagFace: (side, words) => `[${side} ${words}]`, buildShareString: () => "result", friendLink: () => "link", setTimeout() {}, clearTimeout() {}, copyToClipboard: async (t) => { copied.push(t); return true; },
+    tagFace: (side, words) => `[${side} ${words}]`, buildShareString: () => "result", friendLink: () => "link", setTimeout() {}, clearTimeout() {}, copyWords: async (t) => { copied.push(t); return true; },
     revealDailyResult: (day, { opened: done }) => { opened.push(day); done(); } };
   const game = lift(APP, ["renderShareButton", "hangTag", "dailyShareText"], env);
   game.renderShareButton("2026-12-28", true);

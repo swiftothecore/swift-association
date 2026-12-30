@@ -27,7 +27,10 @@ test("LINK hangs on a chain, with no cord and no bead at either end", () => {
   assert.equal(cubes(svg), 4);
   assert.ok(!svg.includes("wk-end"));
   assert.equal(svg.match(/url\(#tsteel\)/g).length, 4, "two links lie flat on each side");
-  assert.equal(svg.match(/url\(#tedge\)/g).length, 7, "two stand on edge on each side, and one shows between each two cubes");
+  const bars = [...svg.matchAll(/translate\(([\d.]+) [\d.]+\)"><rect x="(-[\d.]+)" y="-2.4" width="([\d.]+)"/g)].map(([, x, from, w]) => [+x + +from, +x + +from + +w]);
+  assert.equal(bars.length, 5, "two stand on edge on each side, and the cubes are on one pin");
+  const [from, to] = bars.at(-1), rings = [...svg.matchAll(/translate\(([\d.]+) [\d.]+\)"><rect x="-7.02"/g)].map((m) => +m[1]).sort((a, b) => a - b);
+  assert.ok(from > rings[1] && from < rings[1] + 7.02 && to < rings[2] && to > rings[2] - 7.02, "it runs from link to link, so a cube that is edge-on has something behind it");
   assert.ok(!wordStrand("COPY", { u: "t", ends: ["#a32a2a", "#70add4"] }).includes("tsteel"));
 });
 
@@ -47,17 +50,17 @@ test("the card is the colour there was most of, and the end beads are the others
 const el = () => ({ dataset: {}, style: { vars: {}, setProperty(k, v) { this.vars[k] = v; }, removeProperty(k) { delete this.vars[k]; } }, attrs: {},
   setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; } });
 function painted(results, albums, opts = {}, { linked = false, same = "" } = {}) {
-  const row = Object.assign(el(), { parentElement: { classList: { toggle: (name, on) => { row[name] = on; } } } }), btn = () => { const strand = { innerHTML: "", cubes: Array.from({ length: 4 }, () => ({ innerHTML: "" })), querySelectorAll() { return this.cubes; } }, cap = { textContent: "" };
+  const page = {}, row = el(), btn = () => { const strand = { innerHTML: "", cubes: Array.from({ length: 4 }, () => ({ innerHTML: "" })), querySelectorAll() { return this.cubes; } }, cap = { textContent: "" };
     return Object.assign(el(), { strand, cap, closest: () => row, querySelector: (q) => (q === ".wk-strand" ? strand : cap) }); };
   const node = { saveBraceletBtn: btn(), downloadBraceletBtn: btn(), linkRunBtn: btn() }, said = [], timers = [], press = { ok: true };
   node.linkRunBtn.addEventListener = (_, fn) => { press.link = fn; };
   const WORD_KEY_SAYS = new Function(`return ${app.match(/^const WORD_KEY_SAYS = (.*);$/m)[1]}`)();
-  const api = lift(APP, ["paintWordKeys", "setKeepsakeLabel", "wireSend"], { hasLinkKey: () => linked, sameAddress: () => same, TOTAL_ROUNDS: 13, scrapSends: () => false,
-    copyToClipboard: async (text) => { press.copied = text; return press.ok; }, sayKept: (words) => said.push(words), setTimeout: (fn) => timers.push(fn), keepsakeLabel: (b) => b.cap, $: (id) => node[id], albumPalette: () => ({ Red: "#a32a2a", Lover: "#c4649a" }), wordKeyStrings: 0,
+  const api = lift(APP, ["paintWordKeys", "setKeepsakeLabel", "wireSend"], { hasLinkKey: () => linked, screens: { results: { classList: { toggle: (name, on) => { page[name] = on; } } } }, sameAddress: () => same, TOTAL_ROUNDS: 13, scrapSends: () => false,
+    copyWords: async (text) => { press.copied = text; return press.ok; }, sayKept: (words) => said.push(words), setTimeout: (fn) => timers.push(fn), keepsakeLabel: (b) => b.cap, $: (id) => node[id], albumPalette: () => ({ Red: "#a32a2a", Lover: "#c4649a" }), wordKeyStrings: 0,
     WORD_KEY_SAYS, WORD_TURN_MS: 240, WORD_STEP_MS: 60,
     wordCube: (_, c) => c, wordInks, wordStrand, wordTurn, wordWidth, motionReduced: () => true, animInstant: () => false, clearTimeout() {} });
   api.paintWordKeys(results, albums, opts);
-  return { ...node, row, api, said, timers, press, spelled: (b) => b.strand.cubes.map((c) => c.innerHTML).join("") };
+  return { ...node, row, page, api, said, timers, press, spelled: (b) => b.strand.cubes.map((c) => c.innerHTML).join("") };
 }
 
 test("a press is spelled out on the button and said under it, and then taken back", () => {
@@ -76,8 +79,8 @@ test("a press is spelled out on the button and said under it, and then taken bac
 });
 
 test("LINK says what it copies, how that went, and nothing more once it is over", async () => {
-  const { linkRunBtn: link, row, api, spelled, said, timers, press } = painted([true], ["Red"], {}, { linked: true, same: "https://x.y/same?c" });
-  assert.equal(row["has-link"], true);
+  const { linkRunBtn: link, page, api, spelled, said, timers, press } = painted([true], ["Red"], {}, { linked: true, same: "https://x.y/same?c" });
+  assert.equal(page["has-link"], true);
   assert.deepEqual([link.cap.textContent, link.attrs["aria-label"]], ["the same 13 words", "Copy a link to the same 13 words"]);
   let kept = 0;
   api.wireSend(link, () => "the words", { copied: "Copied", failed: "Didn’t copy", kept: () => kept++ });
@@ -88,9 +91,10 @@ test("LINK says what it copies, how that went, and nothing more once it is over"
   press.ok = false;
   await press.link();
   assert.deepEqual([spelled(link), link.cap.textContent, said.pop(), kept], ["OOPS", "it didn’t copy", "The copy didn’t work.", 1]);
-  assert.equal(painted([true], ["Red"], {}, { linked: true }).linkRunBtn.cap.textContent, "words for a friend");
+  const other = painted([true], ["Red"], {}, { linked: true }).linkRunBtn;
+  assert.deepEqual([other.cap.textContent, other.attrs["aria-label"]], ["words for a friend", "Copy a link, with words for a friend"]);
   const without = painted([true], ["Red"]);
-  assert.deepEqual([without.row["has-link"], without.linkRunBtn.strand.innerHTML], [false, ""], "the next run takes it away");
+  assert.deepEqual([without.page["has-link"], without.linkRunBtn.strand.innerHTML], [false, ""], "the next run takes it away");
 });
 
 // The device, the run, and whether the two of them come to LINK, by the game's own rule.
@@ -103,7 +107,28 @@ test("a finished run has the key or the red line, one of the two and never both"
     for (const gameType of ["daily", "challenge", "custom", "lineup", "ruthless"]) assert.equal(rule({ touchFirst: () => touch, gameType }).hasLinkKey(), false, gameType);
   }
   assert.ok(!/canShare/.test(RULE.replace(/\/\/.*$/gm, "")), "a Mac's browser can have a share sheet, and a phone's can have none");
-  assert.deepEqual(app.match(/^.*= sendLineHTML\(.*$/gm).map((l) => l.trim().slice(0, 32)), ["if (dare && !hasLinkKey()) told.", "if (dare && !hasLinkKey()) told."], "every red line asks the same rule");
+  // One class says which, and both go by it, so a page drawn again on a laptop turned tablet still has one.
+  assert.equal(app.split("hasLinkKey()").length, 2, "asked in one place");
+  assert.match(css, /^  \.has-link \.run-end-send \{ display: none; \}/m);
+  assert.match(css, /^  #screen-results:not\(\.has-link\) \.word-key\.is-link \{ display: none; \}/m);
+});
+
+test("LINK is wired as the page starts, and a press under a nudge counts as one taken", () => {
+  assert.match(app, /^  wireSend\(\$\("linkRunBtn"\), linkWords, \{ copied: "Copied", failed: "Didn’t copy", kept: nudgeTaken \}\);$/m);
+});
+
+test("in a narrow window LINK goes under the other two", () => {
+  const narrow = css.slice(css.indexOf("/* A window too narrow for three"));
+  assert.match(narrow.slice(0, narrow.indexOf("\n  }\n")), /@media \(max-width: 680px\) \{[^@]*\.has-link \.word-keys \{ flex-wrap: wrap;[^@]*\.word-key\.is-link \{ order: 3; flex-basis: 100%;/);
+});
+
+test("after Classic or Infinite the red line is for a phone whose SHARE cannot take the words", () => {
+  const line = app.match(/^  \$\("resultPodium"\)\.innerHTML = (canSharePictures\(\)[^]*?);\n  wireSend\(document\.querySelector\("#resultPodium \.run-send"\), linkWords\);$/m)[1];
+  const says = (env) => new Function("env", `with (env) { return ${line}; }`)({ canSharePictures: () => false, sendLineHTML: (s) => s, sameAddress: () => "https://x.y/same?c", isInfinite: false, TOTAL_ROUNDS: 13, roundResults: Array(30), ...env });
+  assert.equal(says({ canSharePictures: () => true }), "");
+  assert.equal(says({}), "send a friend the same 13 words");
+  assert.equal(says({ isInfinite: true }), "dare a friend to get past page 30");
+  assert.equal(says({ sameAddress: () => "" }), "show a friend how it went");
 });
 
 test("LINK copies the red line's words where it stands in for it, and the run's own anywhere else", () => {

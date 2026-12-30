@@ -984,7 +984,7 @@ function shareBlurb() {
    order. search/wordpicture.js draws it. */
 let wordFound = null;      // the search on the page, where it has a picture to give
 let pictureAtWork = null;  // the last press still drawing
-let lastCopied = null;     // the last picture the clipboard was asked to take
+let lastCopied = null;     // the last thing the clipboard was asked to take, a picture or the link
 let allLines = null, allTitles = null;
 function printable(terms) {
   allTitles ||= new Set(SONGS.map((s) => plainWords(s.title).toLowerCase()));
@@ -1052,8 +1052,10 @@ async function takePicture(btn, how) {
     // NOTHING is waited for before the clipboard is asked, not even the picture before this one: the write has to start inside the press.
     if (how === "copy") {
       lastCopied = picture;
-      went = await copyPng(drawn).then(() => "copied", (e) => { console.warn("picture would not copy:", e); return ""; });
-      // Safari gives up a copy it is still waiting on when another is asked for. The later one is the one that was wanted.
+      const wanted = () => drawn().then((file) => { if (lastCopied !== picture) throw new Error("something else was copied since"); return file; });
+      went = await copyPng(wanted).then(() => "copied", (e) => { console.warn("picture would not copy:", e); return ""; });
+      // Overtaken, by another picture or by the link: the later one is the one that was wanted. (Safari gives up a copy it is
+      // still waiting on when another is asked for, whatever this does.)
       if (!went && lastCopied !== picture) { free(); done(); return; }
     }
     if (how === "share") {
@@ -1264,7 +1266,7 @@ function init() {
     if (!btn) return;
     const label = btn.querySelector(".sx-copy-label") || btn;
     // The clipboard gets the bare URL, not the blurb: a pasted link should be a link.
-    const url = buildShareURL();
+    const url = lastCopied = buildShareURL();   // a picture still being drawn would land on top of it (takePicture)
     const outcome = await shareOrCopy({
       title: "Swift to the Lyric",
       text: shareBlurb(),

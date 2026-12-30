@@ -56,7 +56,7 @@ function keys({ phone = false, copyPng = async (draw) => { await draw(); }, shar
   vm.runInContext(src.slice(src.indexOf("function sayIn("), src.indexOf("\n}\n", from) + 2), env);
   const say = env.sayIn;
   env.sayIn = (l, words) => { say(l, words); room.push(l.getBoundingClientRect().width + parseFloat(l.style.marginRight)); };
-  return { got, label, room, attrs, press: (how) => env.takePicture(btn, how) };
+  return { env, got, label, room, attrs, press: (how) => env.takePicture(btn, how) };
 }
 test("the searcher's buttons copy, share, or save, and say so once", async () => {
   const copy = keys();
@@ -97,6 +97,17 @@ test("the searcher's copy starts inside the press while another picture is still
   ready("png");
   await Promise.all([saving, copying]);
   assert.deepEqual([page.got.saved, page.got.said, page.got.drawn], [["love.png"], ["Picture saved.", "Picture copied."], 2]);
+});
+test("a link copied while the searcher's picture is still drawing stays on the clipboard", async () => {
+  let ready;
+  const board = [], page = keys({ copyPng: async (render) => { board.push(await render()); }, draw: () => new Promise((yes) => { ready = yes; }) });
+  const copying = page.press("copy");
+  await new Promise(setImmediate);
+  page.env.lastCopied = "the link";
+  ready("png");
+  await copying;
+  assert.deepEqual([board, page.got.said, page.got.saved, page.label.innerHTML], [[], [], [], "copy picture"]);
+  assert.match(read("search/search.js"), /const url = lastCopied = buildShareURL\(\);/);
 });
 
 const cover = { w: 660, h: 722, plate: { x: 120, y: 260, w: 360, h: 176 }, ribbonX: 459, elasticX: 561, silk: "#304e82", kicker: { y: 22, h: 11, text: "betty & co's notebook", size: 10, track: 2.5, ink: "#544b3f" },

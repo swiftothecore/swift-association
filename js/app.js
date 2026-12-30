@@ -5573,7 +5573,7 @@ function wireSend(btn, words, { copied = "link copied", failed = "didn’t copy"
   };
   let back = null;
   btn.addEventListener("click", async () => {
-    const text = words(), went = scrapSends() ? await shareOrCopy({ text }) : await copyToClipboard(text) ? "copied" : "failed";
+    const text = words(), went = scrapSends() ? await shareOrCopy({ text }) : await copyWords(text) ? "copied" : "failed";
     if (went === "shared" || went === "cancelled") return;   // the sheet said it all
     const ok = went === "copied";
     clearTimeout(back);
@@ -12348,7 +12348,7 @@ function wireShareScrap(btn, g) {
   const tip = btn.dataset.tip;
   let back = null;
   btn.addEventListener("click", async () => {
-    const went = scrapSends() ? await shareOrCopy({ text: bonusInvite(g) }) : await copyToClipboard(bonusInvite(g)) ? "copied" : "failed";
+    const went = scrapSends() ? await shareOrCopy({ text: bonusInvite(g) }) : await copyWords(bonusInvite(g)) ? "copied" : "failed";
     if (went === "shared" || went === "cancelled") return;   // the sheet said it all
     const ok = went === "copied";
     clearTimeout(back);
@@ -15783,7 +15783,7 @@ function wireShareGame(words) {
   const btn = $("shareGameBtn"), rest = keepsakeLabel(btn).textContent;
   let back = null;
   btn.addEventListener("click", async () => {
-    const ok = await copyToClipboard(words());
+    const ok = await copyWords(words());
     clearTimeout(back);
     setKeepsakeLabel(btn, !ok ? "Didn’t copy" : matchMedia("(max-width: 560px)").matches ? "Copied" : "Link copied", ok ? "kept" : "failed");   // a third of a phone holds the one word
     sayKept(ok ? "Link copied. Paste it to a friend." : "The copy didn’t work.");
@@ -17811,7 +17811,7 @@ function wireDareTag(tag, name, invite, say) {
   tag.setAttribute("aria-label", `Dare a friend: copy the link to ${name}`);
   let back = null;
   tag.addEventListener("click", async () => {
-    const ok = await copyToClipboard(invite);
+    const ok = await copyWords(invite);
     clearTimeout(back);
     print(ok ? "link copied" : "didn’t copy");
     say(ok ? "Link copied. Paste it to a friend." : "The copy didn’t work.");
@@ -21238,13 +21238,13 @@ function paintWordKeys(results, albums, opts) {
   if (inks.card) row.style.setProperty("--named", inks.card);
   else row.style.removeProperty("--named");
   const linked = hasLinkKey(), link = $("linkRunBtn"), same = !!sameAddress();
-  row.parentElement.classList.toggle("has-link", linked);
+  screens.results.classList.toggle("has-link", linked);   // and the red line shows on a page without it (.run-end-send)
   if (linked) link.setAttribute("aria-label", same ? `Copy a link to the same ${TOTAL_ROUNDS} words` : "Copy a link, with words for a friend");
   [[$("saveBraceletBtn"), "COPY", "the picture", inks.first], [$("downloadBraceletBtn"), "SAVE", "the picture", inks.second],
     ...(linked ? [[link, "LINK", same ? `the same ${TOTAL_ROUNDS} words` : "words for a friend", null]] : [])].forEach(([btn, said, line, ends], k) => {
     const word = btn.dataset.word || said, u = `wk${wordKeyStrings++}`;
     const strand = btn.querySelector(".wk-strand"), cap = keepsakeLabel(btn);
-    btn.style.setProperty("--wide", wordWidth(word));   // so both words are strung at one size, whatever their lengths
+    btn.style.setProperty("--wide", wordWidth(word));   // so every word is strung at one size, whatever their lengths
     strand.innerHTML = wordStrand(word, { u, ends, seed: k * 7 });
     cap.textContent = line;
     btn.removeAttribute("data-state");
@@ -22198,7 +22198,12 @@ function sayKept(words) {
 const UNSAVED = "The picture wouldn’t save";
 const PICTURE_SAYS = { copied: ["Copied", "Picture copied."], shared: ["Shared", "Picture shared."], saved: ["Saved", "Picture saved."] };
 let pictureAtWork = null;   // the last press still drawing
-let lastCopied = null;      // the last picture the clipboard was asked to take
+let lastCopied = null;      // the last thing the clipboard was asked to take, a picture or some words
+// Words go at once and a picture takes a moment to draw, so one that was asked for first would land on top of them.
+function copyWords(text) {
+  lastCopied = text;
+  return copyToClipboard(text);
+}
 async function takePicture(btn, how, take) {
   // Never `disabled`, which drops a keyboard's focus to the page.
   if (btn.getAttribute("aria-disabled") === "true") return;
@@ -22216,8 +22221,10 @@ async function takePicture(btn, how, take) {
     // NOTHING is waited for before the clipboard is asked, not even the picture before this one: the write has to start inside the press.
     if (how === "copy") {
       lastCopied = picture;
-      went = await copyPng(drawn).then(() => "copied", (e) => { console.warn(noun + " would not copy:", e); return ""; });
-      // Safari gives up a copy it is still waiting on when another is asked for. The later one is the one that was wanted.
+      const wanted = () => drawn().then((file) => { if (lastCopied !== picture) throw new Error("something else was copied since"); return file; });
+      went = await copyPng(wanted).then(() => "copied", (e) => { console.warn(noun + " would not copy:", e); return ""; });
+      // Overtaken, by another picture or by some words: the later one is the one that was wanted. (Safari gives up a copy it is
+      // still waiting on when another is asked for, whatever this does.)
       if (!went && lastCopied !== picture) { free(); done(); return; }
     }
     if (how === "share") {
@@ -22319,9 +22326,10 @@ const dareToBeat = (got, on) => (got === TOTAL_ROUNDS ? `I got all ${got}${on &&
 const withA = (x) => `${/^[AEIOU]/.test(x) ? "an" : "a"} ${x}`;
 const aSongBy = (name) => withA(`${name} song`);
 /* A finished run goes to a friend as words with a link in them, one way on each kind of device and never both. A computer has
-   LINK, the key between COPY and SAVE. A phone or a tablet has the line in the red pen on an album's or a guest's ending, and
-   on the others its SHARE takes the words along with the picture. It goes by the pointer and not by the share sheet, because a
-   Mac's browser can have a sheet and a phone's can have none. */
+   LINK, the key between COPY and SAVE. A phone or a tablet has the line in the red pen on an album's or a guest's ending. After
+   Classic and Infinite its SHARE takes the words along with the picture, so it has the line there only where there is no SHARE:
+   the browser inside another app often has no share sheet. It goes by the pointer and not by the sheet, because a Mac's browser
+   can have one. The line is written either way and the page shows it where it has no LINK, so the two cannot disagree. */
 const LINK_RUNS = new Set(["classic", "infinite", "album", "guest"]);
 const hasLinkKey = () => !touchFirst() && LINK_RUNS.has(gameType);
 // What LINK copies: where it stands in for the red line, that line's own words (`dare`, from endAlbumFocus and endGuest).
@@ -31983,7 +31991,7 @@ function endAlbumFocus() {
     told.under = lastSewn ? endInkHTML(MAST_SHUFFLE, lastGold)
       : `<p class="chall-result-meta run-end-gild">${settings.titleInk === MAST_SHUFFLE ? "The title's star has a gold sparkle now." : `Wear ${MAST_SHUFFLE_NAME} to put a gold sparkle on the title's star.`}</p>`;
   }
-  if (dare && !hasLinkKey()) told.under += sendLineHTML(perfect ? "dare a friend to match it" : `dare a friend to beat ${score}`);
+  if (dare) told.under += sendLineHTML(perfect ? "dare a friend to match it" : `dare a friend to beat ${score}`);
   // A two-up row like Challenges: back to the album list on the left, replay this
   // same album at the same difficulty on the right.
   $("resultPodium").innerHTML = runEndHTML(told) +
@@ -32083,7 +32091,7 @@ function endGuest() {
     told.say = admittedBefore ? "not this time" : "not yet";
     if (!admittedBefore) told.line = [diffLabel, `all ${TOTAL_ROUNDS} gets you in`];
   }
-  if (dare && !hasLinkKey()) told.under = sendLineHTML(admitted && rec.admitted ? "put a friend on the list" : admitted ? "dare a friend to match it" : `dare a friend to beat ${score}`);
+  if (dare) told.under = sendLineHTML(admitted && rec.admitted ? "put a friend on the list" : admitted ? "dare a friend to match it" : `dare a friend to beat ${score}`);
   $("resultPodium").innerHTML = runEndHTML(told) +
     `<div class="chall-result-actions">` +
       endRow("guests", [
@@ -32945,7 +32953,7 @@ function hangTag(o) {
       });
       return;
     }
-    const ok = await copyToClipboard(o.text());
+    const ok = await copyWords(o.text());
     if (ok) nudgeTaken();
     clearTimeout(back);
     turn("back", () => paint(ok ? "copied" : "failed"));
@@ -41926,9 +41934,12 @@ function endGame() {
   renderResultRecap();
   renderSkillsRecap();
 
-  // The best is in the tally, so there is no panel here: whatever the last run's page left in it goes.
+  // The best is in the tally, so there is no panel here, and whatever the last run's page left in it goes. A phone whose SHARE
+  // cannot take the words has the red line for them.
   document.querySelector("#screen-results .podium-title").textContent = "";
-  $("resultPodium").innerHTML = "";
+  $("resultPodium").innerHTML = canSharePictures() ? "" : sendLineHTML(isInfinite ? `dare a friend to get past page ${roundResults.length}`
+    : sameAddress() ? `send a friend the same ${TOTAL_ROUNDS} words` : "show a friend how it went");
+  wireSend(document.querySelector("#resultPodium .run-send"), linkWords);
   $("namePrompt").style.display = "none";
   hideNewBestBanner();
   if (sameWordsRun) return;   // no best to set, and nothing to ask about one
@@ -44822,7 +44833,7 @@ function wireSettingsBody() {
 // The game itself, sent to somebody. A phone's own sheet, or the clipboard, which the line then says.
 async function tellAFriend(btn) {
   const words = `I’ve been playing this. You get a word, and you name a Taylor Swift song that sings it: ${SITE_URL}`, say = btn.querySelector(".about-tell-say");
-  const went = touchFirst() && canShare() ? await shareOrCopy({ text: words }) : await copyToClipboard(words) ? "copied" : "failed";
+  const went = touchFirst() && canShare() ? await shareOrCopy({ text: words }) : await copyWords(words) ? "copied" : "failed";
   if (went === "cancelled" || went === "shared") return;
   clearTimeout(btn.back);
   btn.style.minWidth ||= btn.offsetWidth + "px";   // or its neighbors would step aside for the shorter word

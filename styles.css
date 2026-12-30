@@ -12893,13 +12893,13 @@
   .bracelet-keepsake { width: 408px; max-width: 100%; margin: 4px auto 0; scroll-margin-top: 14px; }   /* from end to end of the ruled line under the score */
   /* With LINK among them the keys run on past that line at both ends, and the pages stay under the score. */
   @media (min-width: 681px) {
-    .bracelet-keepsake.has-link { width: 536px; }
-    .has-link > :is(.pages-fold, .bracelet-memory-sheet) { width: 408px; margin-inline: auto; }
+    .has-link .bracelet-keepsake { width: 536px; }
+    .has-link :is(.pages-fold, .bracelet-memory-sheet) { width: 408px; margin-inline: auto; }
   }
   /* A sealed page has no picture to take yet, and no pages to show. */
   .bracelet-keepsake.is-sealed > * { display: none; }
 
-  /* The nudge (offerNudge in app.js): one line in the pen over the pair, with the editor's arrow down to the first. It is
+  /* The nudge (offerNudge in app.js): one line in the pen over the keys, with the editor's arrow down to the first. It is
      written in once the score has landed. Two sentences, each on its own left edge where it takes a second line. */
   .nudge {
     display: flex; align-items: flex-end; gap: 4px; width: fit-content; margin: 0 0 5px; padding-left: 26px; color: var(--ink);
@@ -12936,7 +12936,7 @@
     .word-key { --card: oklch(from var(--named, var(--bead)) 0.43 min(c, 0.115) h); --card-edge: oklch(from var(--named, var(--bead)) 0.31 min(c, 0.09) h); }
   }
   .word-key.is-link { --card: #41586b; --card-edge: #2a3b49; }
-  .bracelet-keepsake:not(.has-link) .word-key.is-link { display: none; }
+  #screen-results:not(.has-link) .word-key.is-link { display: none; }
   .word-key.is-second { --card: #ecdfc0; --card-edge: #b99c66; --print: #2b2722; --rule: rgba(90, 66, 30, 0.34); --lip: rgba(255, 255, 255, 0.85); }
   .word-key::before { content: ""; position: absolute; inset: 3.5px; border: 1px solid var(--rule); border-radius: 3px; pointer-events: none; }
   .wk-strand, .wk-strand svg { display: block; width: 100%; height: auto; overflow: visible; }
@@ -12970,6 +12970,7 @@
   :root[data-theme="dark"] body[data-contrast="high"] .word-key:not(:focus-visible) { outline: 2px solid #fff; outline-offset: 1px; }
   @media (max-width: 560px) { .word-keys { gap: 9px; } .word-key { padding: 8px 0 11px; } .wk-cap { padding: 0 5px; letter-spacing: 0; } }
   .has-link .wk-cap { padding: 0 4px; letter-spacing: 0; }
+  body[data-text-size="large"] .has-link .wk-cap { word-spacing: -0.2em; }   /* the longest line ran out to the printed one */
   /* A window too narrow for three, which would lie over the margin rule: the pair is as it is with no LINK, and LINK goes
      under it, strung at the same size. */
   @media (max-width: 680px) {
@@ -15978,6 +15979,8 @@
   .run-end .meta-clauses span { padding-left: 3ch; }
   .run-end .meta-clauses span::before { margin-left: -3ch; }
   .run-end-send { margin: 8px 0 0; }
+  .podium > .run-end-send { margin-top: 20px; }   /* alone on its page, clear of the folded pages and of a finger meant for them */
+  .has-link .run-end-send { display: none; }   /* LINK sends the same words (hasLinkKey) */
   @media (max-width: 400px) { .run-end-send .run-send { font-size: min(calc(20px + var(--text-size-adjust)), 20.5px); } }
   @media (max-width: 374px) { .run-end-send .run-send { font-size: 16px; } }   /* the whole line, arrow and all, in what the patch leaves it */
   body[data-contrast="high"] .run-end .af-stamp { color: #1d452a; border-color: currentColor; }

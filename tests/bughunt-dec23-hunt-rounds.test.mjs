@@ -120,7 +120,7 @@ test("a sealed Daily opens on its tag even where the browser refuses the clipboa
     lift(APP, ["renderShareButton", "hangTag"], {
       $: () => node(), removeTradeTag() {}, tagFace: () => "", shareScoreLine: () => "9/13", todayKey: () => "2026-12-23",
       document: { createElement: node, body: { dataset: { animSpeed: "instant" } } },
-      copyToClipboard: async () => copies, buildShareString: () => "", SITE_URL: "", playSound() {},
+      copyWords: async () => copies, buildShareString: () => "", SITE_URL: "", playSound() {},
       revealDailyResult: (day) => opened.push(day), setTimeout: () => 0, clearTimeout() {}, ResizeObserver: undefined,
     }).renderShareButton("2026-12-23", sealed);
     await click();
