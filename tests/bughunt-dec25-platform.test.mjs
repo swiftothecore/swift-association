@@ -109,10 +109,12 @@ test("a phone call silences what it covered, and the next tap brings the sound b
 
 test("a search survives the phone dropping its tab, and a new link starts clean", () => {
   const history = { state: null, replaceState(s) { this.state = JSON.parse(JSON.stringify(s)); } };
-  const context = vm.createContext({ history, window: { history, scrollY: 640 }, SECTION_TYPES: ["Bridge"],
+  const canonical = {};
+  const context = vm.createContext({ history, window: { history, scrollY: 640 }, SECTION_TYPES: ["Bridge"], document: { querySelector: () => canonical }, buildShareURL: () => "the search",
     state: { q: "rain", terms: ["love"], mode: "exact", grouped: false, section: "Bridge", pos: "end" } });
   vm.runInContext(liftSource("../../search/search.js", "keepSearch") + liftSource("../../search/search.js", "readKept"), context);
   context.keepSearch();
+  assert.equal(canonical.href, "the search", "Safari's own Share button sends this address");
   Object.assign(context.state, { q: "", terms: [], mode: "stem", grouped: true, section: "any", pos: "any" });
   assert.equal(context.readKept().y, 640);
   assert.equal(JSON.stringify(context.state), JSON.stringify({ q: "rain", terms: ["love"], mode: "exact", grouped: false, section: "Bridge", pos: "end" }));

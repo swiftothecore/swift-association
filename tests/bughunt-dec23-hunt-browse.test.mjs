@@ -12,16 +12,23 @@ const between = (text, from, to) => {
   return text.slice(start, end);
 };
 
-test('the first-game note is kept for pages where every song with the word counts', () => {
-  for (const [gameType, shown] of [['classic', 1], ['daily', 1], ['infinite', 1], ['album', 0], ['challenge', 0]]) {
+test('the how to play note goes to the first page anybody types on, whatever brought them, and the later notes do not', () => {
+  const no = () => false, noted = (names, gameType, over = {}) => {
     let notes = 0;
-    const { maybeGuideType } = lift(APP, ['firstGameGuideEligible', 'maybeGuideType'], {
-      settings: { firstRunDone: true }, totalPlayed: () => 0, gameType, round: 1,
-      coachmarkSeen: () => false, holdPageLines: () => {}, showGuideBeat: () => { notes++; return true; },
+    const api = lift(APP, names, {
+      settings: { firstRunDone: true }, welcomeSkipped: false, totalPlayed: () => 0, gameType, round: 1, currentChallenge: { rule: 'title' }, tapKnowledgeActive: no, seaRuleActive: no, impostorRuleActive: no,
+      wagerRuleActive: no, isWildcardRound: no, coachmarkSeen: no, holdPageLines: () => {}, showGuideBeat: () => { notes++; return true; }, ...over,
     });
-    maybeGuideType();
-    assert.equal(notes, shown, gameType);
-  }
+    api[names.at(-1)]();
+    return notes;
+  };
+  const first = ['firstTypedPage', 'maybeGuideType'];
+  for (const gameType of ['classic', 'daily', 'infinite', 'album', 'guest', 'challenge']) assert.equal(noted(first, gameType), 1, gameType);
+  assert.equal(noted(first, 'challenge', { settings: {}, welcomeSkipped: true }), 1, 'off a link, with the welcome never seen');
+  assert.equal(noted(first, 'album', { totalPlayed: () => 1 }), 0, 'and only until a game has been played');
+  for (const rule of ['tapKnowledgeActive', 'seaRuleActive', 'impostorRuleActive', 'wagerRuleActive']) assert.equal(noted(first, 'challenge', { [rule]: () => true }), 0, rule);
+  // What the later ones say is untrue on one album's pages, and on a challenge's.
+  for (const [gameType, shown] of [['classic', 1], ['album', 0], ['challenge', 0]]) assert.equal(noted(['firstGameGuideEligible', 'maybeGuideMatch'], gameType), shown, gameType);
 });
 
 test('a page turned in the game leaves the searcher narrowed to the album it was on', () => {

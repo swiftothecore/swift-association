@@ -144,14 +144,15 @@ test("a clue asks and does not tell", () => {
 });
 
 test("only a page that was got can be sent, and there is no row for a run that got none", () => {
-  const html = (bonusLog, id = "so-many-signs") => { const app = read("js/app.js"), pages = /const cluePages = (\(\) => .*);/.exec(app)[1];
-    const env = { bonusGame: { id }, bonusLog, pictureButtons: () => "[buttons]" };
+  const html = (bonusLog, id = "so-many-signs", phone = false) => { const app = read("js/app.js"), pages = /const cluePages = (\(\) => .*);/.exec(app)[1];
+    const env = { bonusGame: { id }, bonusLog, canSharePictures: () => phone, pictureButton: (id, verb, word) => `[${id}: ${verb} ${word}]` };
     env.cluePages = new Function("env", `with (env) { return ${pages}; }`)(env);
     return lift(APP, "clueRow", env).clueRow(); };
   assert.equal(html([{ ok: false, pics: [1, 2] }]), "");
   assert.equal(html([{ ok: true, pics: [1, 2] }], "redacted"), "");
   const one = html([{ ok: true, pics: [1, 2] }]);
-  assert.match(one, /\[buttons\]/);
+  assert.match(one, /\[clueCopyBtn: Copy this clue\]<\/span>/, "one key, and no file to save");
+  assert.match(html([{ ok: true, pics: [1, 2] }], undefined, true), /\[clueCopyBtn: Send this clue\]/);
   assert.doesNotMatch(one, /clueNext/, "nothing else to turn to");
   assert.match(html([{ ok: true, pics: [1, 2] }, { ok: true, pics: [3, 4] }]), /id="clueNext"/);
 });

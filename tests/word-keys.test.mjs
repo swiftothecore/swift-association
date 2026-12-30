@@ -55,7 +55,7 @@ test("a press is spelled out on the button and said under it, and then taken bac
   api.setKeepsakeLabel(copy, "Copied", "kept");
   assert.deepEqual([spelled(copy), copy.cap.textContent], ["DONE", "copied, now paste it"]);
   api.setKeepsakeLabel(copy, "anything", "");
-  assert.deepEqual([spelled(copy), copy.cap.textContent, copy.attrs["data-state"]], ["COPY", "picture for a friend", undefined]);
+  assert.deepEqual([spelled(copy), copy.cap.textContent, copy.attrs["data-state"]], ["COPY", "the picture", undefined]);
   api.setKeepsakeLabel(copy, "Saved", "kept");
   assert.deepEqual([spelled(copy), copy.cap.textContent], ["KEPT", "in your downloads"], "a browser that would only save it never says it was copied");
   api.setKeepsakeLabel(save, "Couldn’t save", "failed");
@@ -80,7 +80,7 @@ test("the strip over the list opens it and folds it back from the top", () => {
 });
 
 test("the buttons are read aloud by what they do, and the keyboard marks each for what it is", () => {
-  for (const name of ["Copy picture for a friend", "Save picture to keep"]) assert.ok(html.includes(`aria-label="${name}"`), name);
+  for (const name of ["Copy the picture", "Save the picture"]) assert.ok(html.includes(`aria-label="${name}"`), name);
   assert.match(css, /\.token-tk, \.word-key, [^{]*:focus-visible \{ outline: 1\.5px dashed/);
   assert.match(css, /\.pages-fold:focus-visible > span::before/);
 });

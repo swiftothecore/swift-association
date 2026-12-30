@@ -76,21 +76,21 @@ test("the tag to copy a link is one width whatever it says", () => {
 
 test("an open zine copies its own game's link, and says so where a phone can see it", async () => {
   const run = async (works, connected = true, went = null) => {
-    const env = { _tipPut: null, _tipTarget: null, said: "", sent: null, scrapSends: () => !!went, scrapMark: () => "chain", shareOrCopy: async ({ text }) => { env.sent = text; return went; }, shareScrapMark: (x) => x, $: () => null, clearTimeout() {}, setTimeout(fn) { env.back = fn; },
+    const env = { _tipPut: null, _tipTarget: null, said: "", sent: null, scrapSends: () => !!went, scrapFace: () => "chain", shareOrCopy: async ({ text }) => { env.sent = text; return went; }, shareScrapMark: (x) => x, $: () => null, clearTimeout() {}, setTimeout(fn) { env.back = fn; },
       bonusInvite: (g) => "link to " + g.id, copyToClipboard: async (words) => { env.sent = words; return works; },
       showTip(b) { env._tipTarget = b; env.shown = b.dataset.tip; }, hideTip() { env._tipTarget = null; }, sayAfresh(_el, words) { env.said = words; } };
-    const btn = { dataset: { tip: "Copy a link for a friend" }, innerHTML: "chain", isConnected: connected, addEventListener(_t, fn) { btn.press = fn; } };
+    const btn = { dataset: { tip: "Copy a link for a friend" }, innerHTML: "chain", style: {}, offsetWidth: 62, isConnected: connected, addEventListener(_t, fn) { btn.press = fn; } };
     lift(["wireShareScrap"], env).wireShareScrap(btn, { id: "redacted" });
     await btn.press();
     return { env, btn };
   };
   const { env, btn } = await run(true);
   assert.equal(env.sent, "link to redacted");
-  assert.equal(btn.dataset.state, "kept");
+  assert.deepEqual([btn.dataset.state, btn.style.minWidth], ["kept", "62px"], "the tick takes the word's room, so nothing beside it moves");
   assert.match(env.shown, /^Link copied/);
   assert.match(env.said, /^Link copied/);
   env.back();
-  assert.deepEqual([btn.innerHTML, btn.dataset.state, btn.dataset.tip, env._tipTarget], ["chain", undefined, "Copy a link for a friend", null]);
+  assert.deepEqual([btn.innerHTML, btn.dataset.state, btn.dataset.tip, btn.style.minWidth, env._tipTarget], ["chain", undefined, "Copy a link for a friend", "", null]);
   assert.match((await run(false)).env.shown, /didn’t work/);
   assert.equal((await run(true, false)).env.shown, undefined, "and nothing over a zine that has been put away");
   // On a phone it is the phone's own sheet, which says for itself how that went.
@@ -101,8 +101,10 @@ test("an open zine copies its own game's link, and says so where a phone can see
 test("every zine's share scrap has a tear of its own", () => {
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   const cfg = readFileSync(new URL("../js/config.js", import.meta.url), "utf8");
-  const torn = [...css.matchAll(/\.is-share\[data-tear="([^"]+)"\]/g)].map((m) => m[1]);
+  const tears = (row) => [...css.matchAll(new RegExp(`^  ${row}\\.bonus-play\\.is-share\\[data-tear="([^"]+)"\\] \\{\\s*--tear-face: ([^;]+);`, "gm"))], torn = tears("").map((m) => m[1]), wide = tears("\\.has-word ");
   assert.equal(new Set(torn).size, 14);
+  assert.deepEqual(wide.map((m) => m[1]), torn, "and another for the wide one with a word on it");
+  assert.equal(new Set(wide.map((m) => m[2])).size, 14);
   for (const id of torn) assert.ok(cfg.includes(`id: "${id}"`), id);
 });
 

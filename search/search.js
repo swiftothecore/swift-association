@@ -974,8 +974,8 @@ function buildShareURL() {
 function shareBlurb() {
   const terms = activeTerms();
   if (!terms.length) return "Search Taylor Swift's lyrics";
-  // Each chip is its own term (lines holding all of them), not one phrase.
-  return `${terms.map((t) => `"${t}"`).join(" + ")} in Taylor Swift's lyrics`;
+  // The picture's own sentence, count and all. What is too long to print there, a line of a song, is not quoted here either.
+  return wordFound ? `${wordPicture(wordFound).said} See where:` : "I found this in Taylor Swift’s lyrics:";
 }
 
 /* ---------- A picture of the count ----------
@@ -1018,7 +1018,7 @@ function wordPicture({ terms, groups }) {
   const { bar, rows, more } = wordRows(groups.map((g) => ({ title: displayText(g.song.title), album: g.song.album, n: g.hits.length })), (al) => ALBUM_INDEX.get(al));
   const facts = { ...said, shown: shown.join(" + "), more, bar: bar.map((a) => ({ ...a, color: albumColor(a.name) })), rows: rows.map((r) => ({ ...r, color: albumColor(r.album) })) };
   const name = shown.join(" ").normalize("NFD").toLowerCase().replace(/[\u0300-\u036f’']/g, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
-  return { draw: () => wordPng(look, facts), filename: `swift-to-the-lyric${name && "-" + name}.png`, words: `${said.words} See where: ${buildShareURL()}` };
+  return { said: said.words, draw: () => wordPng(look, facts), filename: `swift-to-the-lyric${name && "-" + name}.png`, words: `${said.words} See where: ${buildShareURL()}` };
 }
 function sayPicture(words) {
   const sr = $("pictureSr");
@@ -1086,6 +1086,8 @@ function keepSearch() {
   const { q, terms, mode, grouped, section, pos } = state;
   try { history.replaceState({ ...history.state, search: { q, terms, mode, grouped, section, pos, y: window.scrollY } }, ""); }
   catch (e) { /* the search is only lost, as it was */ }
+  // Safari's own Share button sends the page's canonical address, which dropped the search.
+  document.querySelector('link[rel="canonical"]').href = buildShareURL();
 }
 function readKept() {
   const kept = window.history?.state?.search;

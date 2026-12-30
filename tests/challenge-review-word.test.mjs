@@ -131,7 +131,7 @@ test('a word that vanishes is in sight as long on a phone as on a computer', () 
     let ms = null;
     const button = { addEventListener: (_, put) => put() }, sheet = { querySelector: () => button, classList: { add() {}, remove() {} } };
     const env = { settingsPauseActive: false, pageOneWaits: () => false, waitForKeyboard: () => false, gameType: 'challenge', currentChallenge: side(id, dark), currentWord: word, devilVanish: false, roundWildcard: null,
-      isWildcardRound: () => id === 'wildcard', motionReduced: () => still, pageTurnAnimated: () => turns && !still, wagerRuleActive: () => false,
+      isWildcardRound: () => id === 'wildcard', motionReduced: () => still, pageTurnAnimated: () => turns && !still, wagerRuleActive: () => false, holdClockForNote: () => false,
       scheduleVanish: (_, t) => { ms = t; }, roundCurtainHTML: () => (card ? 'a card' : null), document: { querySelector: () => sheet, addEventListener() {}, removeEventListener() {} },
       curtainKeyOff: null, scheduleCurtainTimer: (fn) => fn(), shuffle: (l) => l, wordRegex, currentSongs: [], effectiveStrict: () => false };
     lift(APP, ['buildWildcardConstraints', 'beginRoundClock'], env);

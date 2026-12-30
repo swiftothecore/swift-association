@@ -152,7 +152,7 @@ test("a quilt says how far along it is, and there is none before an album is pla
 test("the run that finished the quilt hands the quilt over, and says which album was last", () => {
   const quilt = Object.values(all(10)), last = quiltOf({}, { quilt, album: "Taylor Swift", score: 10, level: "Normal" });
   assert.equal(last.last, "Her debut album was the last one: 10/13 on Normal.");
-  const env = { gameType: "album", quiltDone: { quilt }, dailyResultIsSealed: () => false, $: () => ({ innerHTML: "<svg>" }), takeQuilt: (done) => ({ noun: "quilt", done }), buildCardMeta: () => ({ filename: "x" }), runWords: () => "" };
+  const env = { gameType: "album", quiltDone: { quilt }, dailyResultIsSealed: () => false, $: () => ({ innerHTML: "<svg>" }), takeQuilt: (done) => ({ noun: "quilt", done }), setDone: () => (env.gameType === "album" ? "quilt" : ""), buildCardMeta: () => ({ filename: "x" }), runWords: () => "" };
   const { runPicture } = lift(APP, ["runPicture"], env);
   assert.equal(runPicture().noun, "quilt");
   env.gameType = "classic";

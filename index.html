@@ -3260,14 +3260,16 @@ if (location.pathname.endsWith('/index.html')) {
            The list of pages is not a thing to take away, so it shares nothing with them: it is
            the sheet itself, folded shut under the pair. -->
       <div class="bracelet-keepsake">
+      <!-- One line in the pen, at a big rare moment only (offerNudge in app.js). -->
+      <p class="nudge" id="nudgeLine" hidden></p>
       <div class="word-keys" role="group" aria-label="The picture of your bracelet">
-        <button id="saveBraceletBtn" class="word-key is-first" type="button" aria-label="Copy picture for a friend">
+        <button id="saveBraceletBtn" class="word-key is-first" type="button" aria-label="Copy the picture">
           <span class="wk-strand" aria-hidden="true"></span>
-          <span class="wk-cap" data-keepsake-label>picture for a friend</span>
+          <span class="wk-cap" data-keepsake-label>the picture</span>
         </button>
-        <button id="downloadBraceletBtn" class="word-key is-second" type="button" aria-label="Save picture to keep">
+        <button id="downloadBraceletBtn" class="word-key is-second" type="button" aria-label="Save the picture">
           <span class="wk-strand" aria-hidden="true"></span>
-          <span class="wk-cap" data-keepsake-label>picture to keep</span>
+          <span class="wk-cap" data-keepsake-label>the picture</span>
         </button>
       </div>
       <!-- A button and a panel rather than a <details>, so the strip can stay put over the open
@@ -3862,7 +3864,7 @@ if (location.pathname.endsWith('/index.html')) {
   import "./js/zine.js"; import "./js/metronome.js"; import "./js/drawnote.js"; import "./js/dealcard.js"; import "./js/curious.js"; import "./js/stickers.js"; import "./js/stickercover.js";
   import "./js/stickerselection.js"; import "./js/bracelet.js"; import "./js/wordbeads.js"; import "./js/trinkets.js"; import "./js/trinketart.js";
   import "./js/pictureframe.js"; import "./js/braceletcard.js"; import "./js/songswipe.js"; import "./js/backcard.js"; import "./js/cluecard.js"; import "./js/sound.js";
-  import "./js/clipcard.js"; import "./js/passcard.js"; import "./js/sealcard.js"; import "./js/shelfcard.js";
+  import "./js/clipcard.js"; import "./js/passcard.js"; import "./js/sealcard.js"; import "./js/shelfcard.js"; import "./js/guestlistcard.js";
   import "./js/coverpicture.js"; import "./js/hearthands.js";
   import "./js/setlistcard.js"; import "./js/quiltcard.js"; import "./js/homecard.js"; import "./js/pictureparts.js";
   import "./js/ruthlesscard.js"; import "./js/trackcard.js";

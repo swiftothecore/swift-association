@@ -274,6 +274,16 @@ test('the clock stands full while the note is up, and starts once, however the n
   }
 });
 
+test("a phone's keyboard can push the note off the page, and the clock still waits for a letter", () => {
+  const { env, f, hold } = noteUp();
+  hold();
+  f.dismissCoachmark({ noRoom: true });
+  assert.equal(env.started, 0);
+  f.releaseNoteClock();
+  assert.equal(env.started, 1);
+  assert.match(app, /aim\) > cost \+ 1\) dismissCoachmark\(\{ noRoom: true \}\)/);
+});
+
 test('the note holds no clock it has no business holding', () => {
   const held = (over) => noteUp(over).hold();
   assert.equal(held({ shownCoachmarkId: '' }), false, 'a phone with no room for the note');
@@ -299,11 +309,13 @@ test('the notebook can be closed while the clock waits for the note', () => {
 });
 
 test('the note never promises a song the page would turn away, and says when the clock starts', () => {
-  const says = (over) => { const body = app.slice(app.indexOf('    body: () => {\n      if (lyricModeNow())'), app.indexOf('    got: "got it",')).replace(/^\s*body: /, '').replace(/,\s*$/, '');
-    const env = { lyricModeNow: no, effectiveNoTitle: no, dropdownLate: no, effectiveDropdown: no, titleOnlyNow: no, ...over };
+  const says = (over) => { const body = app.slice(app.indexOf('    body: () => {\n      if (gameType === "challenge")'), app.indexOf('    got: "got it",')).replace(/^\s*body: /, '').replace(/,\s*$/, '');
+    const env = { gameType: 'classic', focusAlbum: '', escapeHtml: String, albumInWords: (a) => a, challengeNote: () => '', lyricModeNow: no, effectiveNoTitle: no, dropdownLate: no, effectiveDropdown: no, titleOnlyNow: no, ...over };
     return new Function(...Object.keys(env), `return (${body})();`)(...Object.values(env)).replace(/<[^>]+>/g, '').replace(/&nbsp;/g, ' '); };
   const barred = /Every song that sings the word counts, unless the word is in its title\.$/;
   for (const page of [{ effectiveDropdown: yes }, { dropdownLate: yes }, { titleOnlyNow: yes }, {}]) assert.match(says({ ...page, effectiveNoTitle: yes }), barred);
   for (const page of [{ effectiveDropdown: yes }, { dropdownLate: yes }, { titleOnlyNow: yes }]) assert.match(says(page), /Every song that uses the word counts\.$/);
   assert.doesNotMatch(says({ lyricModeNow: yes, effectiveNoTitle: yes }), /counts, unless/);
+  assert.match(says({ effectiveDropdown: yes, effectiveNoTitle: yes, gameType: 'album', focusAlbum: 'Red' }), /Every song on Red that sings the word counts, unless/, 'and on an album it is that album it means');
+  assert.doesNotMatch(says({ gameType: 'challenge', effectiveDropdown: yes }), /counts/, 'nor on a challenge, whose card has just said which do');
 });

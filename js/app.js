@@ -113,6 +113,7 @@ import { renderCluePng } from "./cluecard.js";
 import { renderClipPng } from "./clipcard.js";
 import { renderPassPng } from "./passcard.js";
 import { renderSealPng } from "./sealcard.js";
+import { renderGuestListPng } from "./guestlistcard.js";
 import { renderShelfPng } from "./shelfcard.js";
 import { renderSetlistPng } from "./setlistcard.js";
 import { renderQuiltPng } from "./quiltcard.js";
@@ -12245,7 +12246,7 @@ function renderBonusPage() {
              and mean different things by a score. Oxblood rather than gold: gold on this shelf
              means "start the game this zine is about", and the endless side is the other way
              to play it rather than a second front door. */
-          ? `<div class="bonus-play-row">` +
+          ? `<div class="bonus-play-row${touchFirst() ? " has-word" : ""}">` +
             /* Track by Track's sticker opens the album board instead of starting a run, so it
                says `pick an album`; pressing it never promised a clock, which is what makes
                going in for a look at the twelve records obviously allowed.
@@ -12266,7 +12267,7 @@ function renderBonusPage() {
                 `</button>` : "") +
             // The ten-page game's link, or the albums for Track by Track, never the endless side.
             `<button type="button" id="bonusShareBtn" class="bonus-play is-share" data-tear="${g.id}"` +
-              ` data-tip="${scrapSends() ? "Send" : "Copy"} a link for a friend" aria-label="${scrapSends() ? "Send" : "Copy"} a link to ${escapeHtml(g.name)} for a friend">${shareScrapMark(scrapMark())}</button>` +
+              ` data-tip="${scrapSends() ? "Send" : "Copy"} a link for a friend" aria-label="${scrapSends() ? "Send" : "Copy"} a link to ${escapeHtml(g.name)} for a friend">${scrapFace()}</button>` +
             `</div>`
           : `<p class="bonus-now-soon">This one is still being written, so there is nothing inside it yet.</p>`) +
       `</div>` +
@@ -12327,8 +12328,9 @@ function renderBonusPage() {
 // The cream scrap beside Play. On a phone it opens the phone's own sheet with the link in it, and wears the plane. Anywhere
 // else it copies the link and wears the chain: a press turns that to a tick and puts the words over it in its own tip.
 const scrapSends = () => canShare() && touchFirst();
-const scrapMark = () => scrapSends() ? SHARE_MARK : LINK_MARK;
 const shareScrapMark = (paths) => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
+// A computer has a tip to say what it does. Under a finger there is none, so there the word is printed too (.has-word on the row).
+const scrapFace = () => shareScrapMark(scrapSends() ? SHARE_MARK : LINK_MARK) + (touchFirst() ? `<span>${scrapSends() ? "Send" : "Link"}</span>` : "");
 function wireShareScrap(btn, g) {
   if (!btn) return;
   const tip = btn.dataset.tip;
@@ -12339,6 +12341,7 @@ function wireShareScrap(btn, g) {
     const ok = went === "copied";
     clearTimeout(back);
     if (!btn.isConnected) return;   // another zine was opened while the copy was being made
+    btn.style.minWidth = btn.offsetWidth + "px";   // the tick stands where the word was, and nothing beside it moves
     btn.dataset.state = ok ? "kept" : "failed";
     btn.innerHTML = shareScrapMark(ok ? `<path d="M4.4 12.9 L9.6 18.2 L19.6 5.9"/>` : `<path d="M6 6 L18 18 M18 6 L6 18"/>`);
     btn.dataset.tip = ok ? "Link copied" : "The copy didn’t work";   // short, or it covers the record above
@@ -12347,7 +12350,8 @@ function wireShareScrap(btn, g) {
     sayAfresh($("bonusSay"), ok ? "Link copied. Paste it to a friend." : "The copy didn’t work.");
     back = setTimeout(() => {
       delete btn.dataset.state;
-      btn.innerHTML = shareScrapMark(scrapMark());
+      btn.innerHTML = scrapFace();
+      btn.style.minWidth = "";
       btn.dataset.tip = tip;
       if (_tipTarget === btn) hideTip();
     }, 2600);
@@ -15750,12 +15754,13 @@ const keepsakeMark = (paths) =>
    Only the first word is the label, so "Copied" replaces the pair. A narrow phone shows that word and a screen reader
    still says both. */
 function pictureButtons(firstId, saveId, what, { word = "picture", small = false, more = "" } = {}) {
-  const button = (id, verb, mark) =>
-    `<button type="button" id="${id}" class="bracelet-action">${keepsakeMark(mark)}` +
-      `<span class="bg-keep-lab"><span data-keepsake-label>${verb}</span><span class="bg-keep-rest"> ${word}</span></span></button>`;
   return `<span class="picture-keys${small ? " is-small" : ""}${more && " is-three"}" role="group" aria-label="Save or share the ${escapeHtml(what)}">` +
-    (canSharePictures() ? button(firstId, "Share", SHARE_MARK) : button(firstId, "Copy", COPY_MARK)) +
-    button(saveId, "Save", SAVE_MARK) + more + `</span>`;
+    (canSharePictures() ? pictureButton(firstId, "Share", word, SHARE_MARK) : pictureButton(firstId, "Copy", word, COPY_MARK)) +
+    pictureButton(saveId, "Save", word, SAVE_MARK) + more + `</span>`;
+}
+function pictureButton(id, verb, word, mark) {
+  return `<button type="button" id="${id}" class="bracelet-action">${keepsakeMark(mark)}` +
+    `<span class="bg-keep-lab"><span data-keepsake-label>${verb}</span><span class="bg-keep-rest"> ${word}</span></span></button>`;
 }
 /* The third of them, on the ending of anything off the shelf: not the picture but the game, as a link to play it with how this run
    went. It sits with the other two because all three are things to take away from the run. `words` is asked at the press. */
@@ -16165,7 +16170,8 @@ function clueRow() {
   const pages = cluePages();
   return !pages.length ? "" : `<div class="bg-clue"><span class="bg-clue-ask">ask a friend</span><span class="bg-clue-pics" id="clueShown" role="img"></span>` +
     (pages.length > 1 ? `<button type="button" class="bg-clue-next" id="clueNext">another</button>` : "") +
-    pictureButtons("clueCopyBtn", "clueSaveBtn", "clue", { word: "clue", small: true }) + `</div>`;
+    // One key, or with the three over it the card reads as a toolbar.
+    `<span class="picture-keys is-small">${canSharePictures() ? pictureButton("clueCopyBtn", "Send", "this clue", SHARE_MARK) : pictureButton("clueCopyBtn", "Copy", "this clue", COPY_MARK)}</span></div>`;
 }
 function wireClueRow() {
   const pages = cluePages(), at = $("clueShown");
@@ -16179,7 +16185,7 @@ function wireClueRow() {
     sayAfresh($("bonusSr"), signsSaid({ ids: pages[clueAt].pics }));
   });
   // Neither the title nor its album goes into what the picture is drawn from, the name of the file, or the words sent with it.
-  offerPicture("clueCopyBtn", "clueSaveBtn", () => {
+  offerPicture("clueCopyBtn", null, () => {
     const { n, pics, story } = pages[clueAt], link = `${SITE_URL}/play/so-many-signs`, look = pictureLook();
     return { noun: "clue", filename: pictureFile("so many signs", `clue ${n}`, pictureDate(bonusBackRun?.at)),
       words: `Which Taylor Swift song is this? Play So Many Signs: ${link}`,
@@ -18110,6 +18116,7 @@ function renderChallengeDetail(id) {
 let albumFocusBackTarget = "start";   // where the Album Focus back link returns to
 let afSelectedAlbum = null;           // which album's separate menu is open
 let afSelectedDiff = "medium";        // the difficulty tab that album menu has picked
+let afDiffPicked = false;   // true once a tab has been picked by hand: it then holds from album to album
 let albumFocusScrollY = 0;             // restored after returning from an album menu
 
 // Status mark for an album row, scaling with how hard it was beaten/perfected. The exact
@@ -19289,6 +19296,7 @@ function inkPotHTML(worn, id = "afInkPot", says = "title ink", leaf = "") {
 function selectAlbum(album) {
   if (!STUDIO_ALBUMS.includes(album)) return;
   afSelectedAlbum = album;
+  if (!afDiffPicked && !playedBefore()) afSelectedDiff = "relaxed";   // where the front page starts them too
   albumFocusScrollY = window.scrollY;
   stepIn("albumdetail");
   renderAlbumDetail(album);
@@ -19630,6 +19638,8 @@ function renderInkTrayPage() {
   }));
 }
 
+// The rule on an album's or a guest's page, for somebody with no game played yet: the line a friend's link says, about these songs.
+const newHereHTML = (what) => playedBefore() ? "" : `<p class="sent-new is-rule"><b>New here?</b> You get a word, and you name ${escapeHtml(what)} with that word in its lyrics.</p>`;
 function renderAlbumDetail(album) {
   const el = $("albumDetailBody");
   if (!el) return;
@@ -19661,7 +19671,7 @@ function renderAlbumDetail(album) {
     `</div>` +
     `<div class="chall-sec">` +
       `<div class="chall-eyebrow">The rule</div>` +
-      `<div class="chall-rule">Every word and every answer comes from <b>${escapeHtml(albumInWords(album))}</b>.</div>` +
+      (newHereHTML(`a Taylor Swift song from ${albumInWords(album)}`) || `<div class="chall-rule">Every word and every answer comes from <b>${escapeHtml(albumInWords(album))}</b>.</div>`) +
     `</div>` +
     `<div class="chall-sec chall-sec--beat">` +
       `<div class="chall-eyebrow">To beat it</div>` +
@@ -19680,6 +19690,7 @@ function renderAlbumDetail(album) {
   el.querySelectorAll(".af-diffs [data-diff]").forEach((b) =>
     b.addEventListener("click", (e) => {
       afSelectedDiff = b.dataset.diff;
+      afDiffPicked = true;
       updateTagline();
       redrawForKeyboard(e, el, () => renderAlbumDetail(album));
     }));
@@ -19948,7 +19959,7 @@ function renderGuestShelfPage() {
   // The rack shows its own occupancy, so the header counts only how many have let you in. The
   // group label says for a screen reader what a look along the rail does: how many passes, how many
   // are stamped, and how many cannot be opened yet.
-  const admitted = GUESTS.filter((g) => guestRecord(g.id).admitted).length;
+  const admitted = guestsIn().length;
   const shut = GUESTS_COMING_SOON.length + (LINEUP_OPEN ? 0 : 1);
   const rackLabel = `${countWord(GUESTS.length)} guest passes, ` +
     `${admitted === GUESTS.length ? "all admitted" : admitted ? `${admitted} admitted` : "none admitted yet"}` +
@@ -19961,7 +19972,9 @@ function renderGuestShelfPage() {
       `<p class="chall-beaten-txt guest-count">${admitted === GUESTS.length ? `<b>all ${admitted}</b>` : `<b>${admitted}</b> of ${GUESTS.length}`} admitted</p>` +
       `<button type="button" class="btn-link guest-charms" id="guestCharmsBtn">${charmsLinkWords("guests")}</button>` +
     `</div>` +
-    `<div class="guest-rack" role="group" aria-label="${rackLabel}">${rails}</div>`;
+    `<div class="guest-rack" role="group" aria-label="${rackLabel}">${rails}</div>` +
+    (admitted >= GUESTS_FROM ? `<div class="keep-row"><span>${admitted === GUESTS.length ? "All" : "Your"} ${countWord(admitted)} passes, in one picture.</span>${pictureButtons("guestsCopyBtn", "guestsSaveBtn", "guest list")}</div>` : "");
+  if ($("guestsCopyBtn")) offerPicture("guestsCopyBtn", "guestsSaveBtn", ofNotebook(guestListPicture));
 
   el.querySelectorAll(".guest-pass[data-guest]").forEach((b) =>
     b.addEventListener("click", () => selectGuest(b.dataset.guest)));
@@ -20175,24 +20188,27 @@ GUEST_LOW_SCREEN.addEventListener("change", () => {
 });
 function guestStrapMarkup(len) {
   guestStrapsCut = GUEST_LOW_SCREEN.matches;
-  if (guestStrapsCut) len = 80 + Math.round((len - 96) * 0.35);
+  return guestStrapDrawings(guestStrapsCut ? 80 + Math.round((len - 96) * 0.35) : len).join("");
+}
+// The three of them: the ring's back, the strap with the ring's front, and the strap's end.
+function guestStrapDrawings(len) {
   const mid = 30 + (len - 48) * 0.3, low = 30 + (len - 48) * 0.66;
-  return (
-    GUEST_RING_BACK +
+  return [
+    GUEST_RING_BACK,
     `<svg class="guest-strap" preserveAspectRatio="xMidYMin" viewBox="0 0 96 ${len}" style="height:${(len * 62 / 96).toFixed(2)}px" aria-hidden="true">` +
       `<path class="webbing" d="M44 31 C 28 ${mid}, 25 ${low}, 33.1 ${len - 18} L43 ${len - 18} C 36 ${low}, 36 ${mid}, 51 32 Z"/>` +
       GUEST_RING_SHAPES +
       `<path class="webbing webbing--dark" d="M43.6 30 C 43.2 28.2, 44.3 27.5, 45.8 27.3 Q 48.2 27, 50.6 27.3 C 52 27.5, 52.8 28.3, 53.4 29.4 C 68 ${mid}, 71 ${low}, 62.9 ${len - 18} L53 ${len - 18} C 60 ${low}, 60 ${mid}, 43.6 30 Z"/>` +
       `<path class="strap-fold" d="M43.7 29.1 C 43.8 27.9, 44.8 27.45, 45.8 27.3 Q 48.2 27, 50.6 27.3 C 51.7 27.45, 52.5 28, 53 28.7 C 52.2 28.3, 51.4 28.15, 50.6 28.1 Q 48.2 27.85, 45.9 28.15 C 45 28.25, 44.2 28.5, 43.7 29.1 Z"/>` +
       `<rect class="crimp" x="31" y="${len - 22}" width="34" height="15" rx="2"/>` +
-    `</svg>` +
+    `</svg>`,
     // the strap's own end: out from under the crimp, over the card's top edge, and into the slot
     `<svg class="guest-strap guest-tab" viewBox="0 0 96 32" aria-hidden="true">` +
       `<path class="webbing webbing--dark" d="M38.7 0H57.3V31H38.7Z"/>` +
       `<path class="guest-tab-stitch" d="M41 19.4H55.4"/>` +
       `<path class="guest-tab-dip" d="M38.7 23.6H57.3V31H38.7Z"/>` +
-    `</svg>`
-  );
+    `</svg>`,
+  ];
 }
 
 // `diff` comes with a page opened again from the history, on the tab it was left on.
@@ -20572,7 +20588,7 @@ function renderGuestDetail(id) {
       `</div>` +
       `<div class="chall-sec guest-rule">` +
         `<div class="chall-eyebrow">The rule</div>` +
-        `<div class="chall-rule">Every word and every answer comes from <b>${escapeHtml(g.name)}</b>.</div>` +
+        (newHereHTML(`${/^[AEIOU]/.test(g.name) ? "an" : "a"} ${g.name} song`) || `<div class="chall-rule">Every word and every answer comes from <b>${escapeHtml(g.name)}</b>.</div>`) +
       `</div>` +
       `<div class="chall-sec chall-sec--beat">` +
         guestGoalHTML(rec) +
@@ -21208,7 +21224,7 @@ function paintWordKeys(results, albums, opts) {
   if (!row) return;
   if (inks.card) row.style.setProperty("--named", inks.card);
   else row.style.removeProperty("--named");
-  [[$("saveBraceletBtn"), "COPY", "picture for a friend", inks.first], [$("downloadBraceletBtn"), "SAVE", "picture to keep", inks.second]].forEach(([btn, said, line, ends], k) => {
+  [[$("saveBraceletBtn"), "COPY", "the picture", inks.first], [$("downloadBraceletBtn"), "SAVE", "the picture", inks.second]].forEach(([btn, said, line, ends], k) => {
     const word = btn.dataset.word || said, rest = btn.dataset.line || line, u = `wk${wordKeyStrings++}`;
     const strand = btn.querySelector(".wk-strand"), cap = keepsakeLabel(btn);
     btn.style.setProperty("--wide", wordWidth(word));   // so both words are strung at one size, whatever their lengths
@@ -21409,8 +21425,9 @@ function shadeHex(hex, keep) {
 }
 
 // The pass off the results page (.run-end-pass in styles.css: keep the two in step), as one drawing the picture can
-// carry. Its sizes are the page's own, for a pass 104 wide.
-function guestPassPicture(g) {
+// carry. Its sizes are the page's own, for a pass 104 wide. `hole` is how far the card runs up over its band, with the slot a
+// strap goes through, for the pictures it hangs in: the one on the results page has neither.
+function guestPassPicture(g, hole = 0) {
   const rec = guestRecord(g.id), into = rec.admitted, H = into ? 144 : 123, stubY = into ? 101 : 92, u = "gpp" + ++guestToneN;
   const tone = g.ink.tone || shadeHex(g.ink.card || g.ink.deep, 0.84), pen = into ? "#fdf6e6" : g.ink.pen, words = g.name.split(" ");
   const type = (x, y, size, track, fill, text) => `<text x="${x}" y="${y}" font-family="Courier Prime" font-size="${size}" letter-spacing="${track}" fill="${fill}">${escapeHtml(text)}</text>`;
@@ -21434,18 +21451,19 @@ function guestPassPicture(g) {
   const sticker = st && g.stick
     ? stickerArt(st).replace(/<svg[^>]*>([\s\S]*)<\/svg>/, (all_, art) => `<svg x="${(108 - g.stick.right * sw - side).toFixed(2)}" y="${(H - 48 - g.stick.up * sw - side).toFixed(2)}" width="${side.toFixed(2)}" height="${side.toFixed(2)}" viewBox="0 0 100 100" overflow="visible">` +
         `<g filter="url(#${u}cut)"><g transform="rotate(${g.stick.turn} 50 50)">${art}</g></g></svg>`) : "";
-  return { kind: "pass", w: 104, h: H, svg: `<svg viewBox="0 0 104 ${H}" overflow="visible"><defs>` +
+  return { kind: "pass", w: 104, h: H + hole, svg: `<svg viewBox="0 ${-hole} 104 ${H + hole}" overflow="visible"><defs>` +
     `<linearGradient id="${u}lam" x1=".25" y1="0" x2=".75" y2="1"><stop offset="0" stop-color="#fbf8f0"/><stop offset=".55" stop-color="#ece5d6"/><stop offset="1" stop-color="#f4eee2"/></linearGradient>` +
     `<linearGradient id="${u}band" x1="0" y1="0" x2="1" y2=".03"><stop offset=".42" stop-color="${shadeHex(g.ink.deep, 0.9)}"/><stop offset=".66" stop-color="${g.ink.accent}"/></linearGradient>` +
-    `<clipPath id="${u}clip"><rect x="5" y="5" width="94" height="${H - 10}" rx="2"/></clipPath>` +
+    `<clipPath id="${u}clip"><rect x="5" y="${5 - hole}" width="94" height="${H - 10 + hole}" rx="2"/></clipPath>` +
     (into ? `<pattern id="${u}tone" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="translate(2 -16)"><g fill="none" stroke="${tone}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${put(10, -9)}${put(30, 8)}</g></pattern>` : "") +
     [["ink", document.getElementById("stampInk0")], ["cut", document.getElementById("passCut")]].map(([k, el]) => el ? el.outerHTML.replace(/ xmlns="[^"]*"/g, "").replace(/ id="[^"]*"/, ` id="${u}${k}"`) : "").join("") +
     `<style>.gm-d{fill:${tone};stroke:none}</style></defs>` +
-    `<rect x=".5" y=".5" width="103" height="${H - 1}" rx="6" fill="url(#${u}lam)" stroke="#78644a" stroke-opacity=".42"/>` +
-    `<g clip-path="url(#${u}clip)"><rect x="5" y="5" width="94" height="${H - 10}" fill="${into ? g.ink.card : "#f9f4e8"}"/>` +
-      (into ? `<rect x="5" y="5" width="94" height="${stubY - 5}" fill="url(#${u}tone)"/>` : "") +
+    `<rect x=".5" y="${.5 - hole}" width="103" height="${H - 1 + hole}" rx="6" fill="url(#${u}lam)" stroke="#78644a" stroke-opacity=".42"/>` +
+    `<g clip-path="url(#${u}clip)"><rect x="5" y="${5 - hole}" width="94" height="${H - 10 + hole}" fill="${into ? g.ink.card : "#f9f4e8"}"/>` +
+      (into ? `<rect x="5" y="${5 - hole}" width="94" height="${stubY - 5 + hole}" fill="url(#${u}tone)"/>` : "") +
       `<rect x="5" y="5" width="94" height="17" fill="url(#${u}band)"/>` + foot + `</g>` +
-    `<rect x="5" y="5" width="94" height="${H - 10}" rx="2" fill="none" stroke="#78644a" stroke-opacity=".3"/>` +
+    `<rect x="5" y="${5 - hole}" width="94" height="${H - 10 + hole}" rx="2" fill="none" stroke="#78644a" stroke-opacity=".3"/>` +
+    (hole ? `<rect x="38" y="${9.4 - hole}" width="28" height="5.8" rx="2.9" fill="#fff" fill-opacity="${into ? .3 : .75}" transform="translate(0 1.1)"/><rect x="38" y="${9.4 - hole}" width="28" height="5.8" rx="2.9" fill="#241c13"/>` : "") +
     type(13, 16.6, 8, 1.3, "#f7f2e6", "GUEST") +
     `<path transform="translate(82.8 9.2) scale(.3333)" fill="#f7f2e6" opacity=".9" d="M12 1.6l2.7 6.1 6.6.6-5 4.4 1.5 6.5L12 16.3 6.2 19.7l1.5-6.5-5-4.4 6.6-.6z"/>` +
     `<g font-family="Caveat" font-weight="700" fill="${pen}">${name}</g>${sticker}</svg>` };
@@ -22308,12 +22326,82 @@ function renderSameLine() {
   wireSend(line.firstElementChild, sameWords, { copied: "copied, now paste it to a friend", failed: "the copy didn’t work" });
 }
 
+// The run that named the last of her songs hands over the page that counts them (takeHomeAlbum), in words about that.
+function everySongPicture() {
+  const home = takeHomeAlbum();
+  return home && { ...home, words: `I’ve named every song Taylor Swift has released, one page at a time. How many can you name? ${SITE_URL}` };
+}
+/* ---------- The nudge ----------
+   At a big, rare moment one handwritten line stands over the two picture keys and points at the first. Each is read off the
+   run that did it (a charm it earned, a set it finished), so an old notebook is never told about what it did long ago. Each is
+   said once in a notebook, and never two within a fortnight: the later one is dropped, not saved up. After NUDGE_TRIES of
+   them with nothing sent or kept, there are no more. */
+const NUDGE_KEY = APP_PREFIX + "nudges", NUDGE_APART = 14 * 864e5, NUDGE_TRIES = 3;
+const earnedNow = (id) => newlyUnlocked.includes(id);
+// The set this run finished, whose picture the keys then hand over (runPicture).
+const setDone = () => earnedNow("answer-every-catalogue-song") ? "songs" : gameType === "album" && quiltDone ? "quilt" : gameType === "guest" && guestsDone ? "guests"
+  : gameType === "challenge" && earnedNow("defeat-every-challenge") ? "seals" : "";
+const streakToday = () => gameType === "daily" && (dailyRunDate || todayKey()) === todayKey() ? loadDailyStreak().current : 0;
+// Rarest first: where two fall on one run, the rarer is said.
+const NUDGES = [
+  { id: "songs", now: () => setDone() === "songs", say: () => ["Every song she’s released.", "Show somebody."] },
+  { id: "gold", now: () => setDone() === "quilt" && quiltDone.quilt.every((e) => e.perfect), say: () => [`All ${countWord(STUDIO_ALBUMS.length)} in gold.`, "Show somebody the quilt."] },
+  { id: "seals", now: () => setDone() === "seals", say: () => [`All ${CHALLENGES.length} beaten.`, "Show somebody the seals."] },
+  { id: "guests", now: () => setDone() === "guests", say: () => [`All ${countWord(GUESTS.length)} let you in.`, "Show somebody the list."] },
+  { id: "quilt", now: () => setDone() === "quilt", say: () => [`All ${countWord(STUDIO_ALBUMS.length)} sewn in.`, "Show somebody the quilt."] },
+  { id: "page-89", now: () => gameType === "infinite" && earnedNow("reach-round-89-infinite"), say: () => [`You got to page ${roundResults.length}.`, "Somebody should see this."] },
+  { id: "days-100", now: () => streakToday() === 100, say: () => ["100 days in a row.", "That’s worth showing."] },
+  { id: "days-30", now: () => streakToday() === 30, say: () => ["30 days in a row.", "That’s worth showing."] },
+  { id: "thirteen", now: () => earnedNow("perfect-13") && loadHistory().length > 1, say: () => [`Your first ${TOTAL_ROUNDS} out of ${TOTAL_ROUNDS}.`, "Show somebody."] },   // not on a first run ever
+];
+// { at: { id: when it was said }, used: how many had something sent or kept under them }
+function readNudges() {
+  let kept = null;
+  try { kept = JSON.parse(localStorage.getItem(NUDGE_KEY)); } catch (e) { /* as if none had been said */ }
+  return { at: kept?.at && typeof kept.at === "object" ? kept.at : {}, used: Number(kept?.used) || 0 };
+}
+function writeNudges(kept) {
+  try { localStorage.setItem(NUDGE_KEY, JSON.stringify(kept)); } catch (e) { /* at worst it is said again */ }
+}
+
+const NUDGE_ARROW = `<svg class="nudge-arrow" viewBox="0 0 27 28" aria-hidden="true"><path d="M24.5 3.2 C14 4 8 10 7 23.4"/><path d="M3 19.6 L7 25.1 L11.5 20.6"/></svg>`;
+let nudgeUp = false;   // one is on the page, and nothing has been taken from under it yet
+const nudgedKeys = () => [$("saveBraceletBtn"), $("downloadBraceletBtn")];
+function clearNudge() {
+  nudgeUp = false;
+  $("nudgeLine").hidden = true;
+  nudgedKeys().forEach((b) => b.removeAttribute("aria-describedby"));
+}
+function writeNudge(said) {
+  $("nudgeLine").innerHTML = `${NUDGE_ARROW}<span class="nudge-say">${said.map((s) => `<span>${s}</span>`).join(" ")}</span>`;
+  $("nudgeLine").hidden = false;
+  nudgedKeys().forEach((b) => b.setAttribute("aria-describedby", "nudgeLine"));
+  placeTag?.();
+  sayResults(said.join(" "));
+}
+function offerNudge() {
+  if (devNoLog || archivedDailyDate || dailyResultIsSealed()) return;   // a sealed Daily is asked again once it is open (writeOpenedDaily)
+  const one = NUDGES.find((n) => n.now()), kept = readNudges(), said = Object.values(kept.at), now = Date.now();
+  if (!one || kept.at[one.id] || (said.length >= NUDGE_TRIES && !kept.used) || said.some((t) => now - Date.parse(t) < NUDGE_APART)) return;
+  writeNudges({ ...kept, at: { ...kept.at, [one.id]: new Date(now).toISOString() } });
+  writeNudge(one.say());
+  nudgeUp = true;
+}
+// A picture was taken from under it, or the tag beside it was pressed: this player uses them, so they go on.
+function nudgeTaken() {
+  if (!nudgeUp) return;
+  nudgeUp = false;
+  const kept = readNudges();
+  writeNudges({ ...kept, used: kept.used + 1 });
+}
+
 // The strand's picture, from the results page's pair.
 function runPicture() {
   if (dailyResultIsSealed() || !$("resultBracelet").innerHTML.trim()) return null;   // sealed, or nothing strung yet
-  const kept = () => unlock("save-first-bracelet-keepsake");
-  // The run that finished the quilt shows all of it on the page, and that is what it hands over.
-  if (gameType === "album" && quiltDone) return { ...takeQuilt(quiltDone), kept };
+  const kept = () => { unlock("save-first-bracelet-keepsake"); nudgeTaken(); };
+  // The run that finished a whole set of something hands over the set.
+  const whole = { songs: everySongPicture, quilt: () => takeQuilt(quiltDone), guests: guestListPicture, seals: sealsPicture }[setDone()]?.();
+  if (whole) return { ...whole, kept };
   const meta = buildCardMeta();
   return { noun: "bracelet", filename: meta.filename, words: runWords(), draw: () => renderCardPng(meta), kept };
 }
@@ -22392,6 +22480,7 @@ function offerSetlist(recap) {
 
 /* The Album Focus quilt (js/quiltcard.js): as it hangs on its own page, or as the run that finished it left it. */
 let quiltDone = null;   // that run: { quilt, album, score, level }, or null (endAlbumFocus)
+let guestsDone = false;   // and the run on which the last guest let this player in (endGuest)
 const lastAlbum = (album) => albumInWords(album).replace(/^her /, "Her ");   // at the head of a sentence
 function takeQuilt(done = null) {
   const list = done ? done.quilt : STUDIO_ALBUMS.map(quiltEntry), of = list.length, dateKey = pictureDate(done ? postmarkAt : undefined);
@@ -22507,11 +22596,11 @@ function backPicture() {
 }
 
 /* ---------- The pictures of what is kept ----------
-   Four that are not of a run: the nemesis and the month's pass on Stats, the wax seals, and the bonus shelf. Each is drawn
+   Five that are not of a run: the nemesis and the month's pass on Stats, the wax seals, the guest list, and the bonus shelf. Each is drawn
    off what the page it is taken from is showing, and offered only once there is something on it. */
-// Seals won, and bonus games played, before a sheet of them is worth taking. The shelf has every cover on it from the start, and
+// Seals won, bonus games played, and guests who have let this player in, before a sheet of them is worth taking. The shelf has every cover on it from the start, and
 // under six of them most of that page was a game nobody had played.
-const SEALS_FROM = 3, SHELF_FROM = 6;
+const SEALS_FROM = 3, SHELF_FROM = 6, GUESTS_FROM = 3;
 const sheetMeta = (more) => ({ ...pictureLook(), footer: pictureDay(pictureDate()), ...more });
 
 function nemesisPicture() {
@@ -22571,6 +22660,22 @@ function sealsPicture() {
   meta.rest = [`${all - won} still to beat: ${left.length < 3 ? left.join(" and ") : `${left.slice(0, -1).join(", ")}, and ${left.at(-1)}`}.`, `${all - won} still to beat.`];
   return { noun: "wax seals", filename: pictureFile("wax seals", `${won} of ${all}`, pictureDate()), draw: () => renderSealPng(meta),
     words: `I’ve beaten ${won === all ? `all ${all}` : `${won} of the ${all}`} challenges in this Taylor Swift game. Pick one: ${SITE_URL}/challenges` };
+}
+
+// The guest list: the passes as the shelf prints them, on shorter straps. Each hangs and leans the same way in every picture.
+const guestsIn = () => GUESTS.filter((g) => guestRecord(g.id).admitted);
+const GUEST_KNOWN = ["sabrina-carpenter", "olivia-rodrigo", "beyonce", "billie-eilish", "ariana-grande", "harry-styles", "miley-cyrus", "wicked-soundtrack", "hannah-montana"];   // who is named first in a message
+const GUEST_LIST_STRAPS = [74, 83, 92, 101], GUEST_LIST_TILTS = [-1.4, 0.9, -0.6, 1.6, -1.1, 0.7, -1.5, 1.2, -0.8];
+function guestListPicture() {
+  const inside = guestsIn(), got = inside.length, all = GUESTS.length;
+  if (!got) return null;
+  const passes = GUESTS.map((g, i) => ({ pass: guestPassPicture(g, 17), straps: guestStrapDrawings(GUEST_LIST_STRAPS[i % 4]), ink: g.ink, tilt: GUEST_LIST_TILTS[i % 9] }));
+  const meta = sheetMeta({ address: `${ADDRESS}/guests`, every: got === all, title: "My guest list", passes, count: { v: got, of: all, label: "admitted" },
+    says: [`13 words, their own songs only. All ${TOTAL_ROUNDS} right gets me in.`, `All ${TOTAL_ROUNDS} right on their own songs gets me in.`] });
+  const names = GUEST_KNOWN.map((id) => inside.find((g) => g.id === id)).filter(Boolean).slice(0, 3).map((g) => g.name);
+  if (got > names.length) names.push(`${countWord(got - names.length)} more`);
+  return { noun: "guest list", filename: pictureFile("guest list", `${got} of ${all}`, pictureDate()), draw: () => renderGuestListPng(meta),
+    words: `I’m on ${got === all ? `all ${countWord(all)}` : `${got} of the ${all}`} guest lists in this Taylor Swift game: ${names.length < 3 ? names.join(" and ") : `${names.slice(0, -1).join(", ")}, and ${names.at(-1)}`}. You get 13 words, and only their songs count. Pick a guest: ${SITE_URL}/guests` };
 }
 
 const shelfPlayed = () => BONUS_GAMES.filter((g) => g.ready && zinePlayed(g)).length;
@@ -26043,6 +26148,7 @@ function boardMode() {
 
 function resetRunState() {
   clearRuthlessEnding();   // a lens run's card is the finished run's, not the next one's
+  clearNudge();
   beadSwingHeld = false;
   runBestPage = null;      // the next run reads its own board's best (renderBestMark)
   // A shelf run left any way but leaveBonusGame (a finished one through its charm row) would
@@ -27763,6 +27869,7 @@ function startInfinite(variant, opts) {
   lives = carry ? encoreLives : startingLives();
   if (!carry) resetRunState();
   else {
+    clearNudge();
     // The finished run's endGame already folded every page so far and set runFolded. Mark
     // where the encore starts so the Infinite end folds only its own pages (runCarry), and
     // open a fresh fold for it, or a quit part-way through would save nothing at all.
@@ -28278,6 +28385,7 @@ function startAlbumFocus(album, diffId) {
    best comes first, so a page you have been to opens on the score you left there and not on "not
    played yet". An artist never played opens on whatever the front page is set to. */
 function guestOpeningDiff(id) {
+  if (!playedBefore()) return "relaxed";
   const rec = guestRecord(id);
   return [rec.bestDiff, pickedMode?.id].find((d) => GUEST_DIFFS.includes(d)) || "medium";
 }
@@ -31908,6 +32016,7 @@ function endGuest() {
     foldSkillXp(["resolve", "tempo", "lyricist", "endurance"]);
   }
   const admittedCount = GUESTS.filter((x) => (x.id === id ? rec : guestRecord(x.id)).admitted).length;
+  guestsDone = !admittedBefore && rec.admitted && admittedCount === GUESTS.length;
   if (rec.admitted) unlock("admit-guest");
   // The rungs above admission, judged on THIS run rather than off the board: a guest already
   // admitted on Easy should still earn these the first time the same perfect, hint-free run
@@ -32190,6 +32299,7 @@ function writeOpenedDaily(dateStr, refreshShare = false) {
   renderSkillsRecap();
   renderDailyResultPanel();   // a 13/13 held back behind the seal takes its star punch now
   if (refreshShare) renderShareButton(dateStr, false);
+  offerNudge();
   soundEnding();   // the stamp the score was holding back
 }
 
@@ -32689,6 +32799,7 @@ function strandKnot() {
   return { x: (at.x - host.offsetLeft) * k, y: (at.y - host.offsetTop - (parseFloat(getComputedStyle(host).paddingTop) || 0)) * k };
 }
 let tradeTagWatch = null;   // the ResizeObserver keeping the tag on the knot
+let placeTag = null;        // hangs the tag that is up again, for whatever has changed under it
 
 // Take the tag down, and give the keepsake chips back any room they made for it. Every results
 // path that is not a Daily goes through here, so a tag never hangs off another mode's strand.
@@ -32696,9 +32807,10 @@ function removeTradeTag() {
   $("tradeTag")?.remove();
   $("friendStrand")?.remove();
   tradeTagWatch?.disconnect();
-  tradeTagWatch = null;
+  tradeTagWatch = placeTag = null;
   const row = document.querySelector("#screen-results .bracelet-keepsake");
   if (row) row.style.marginTop = "";
+  $("nudgeLine").style.maxWidth = "";
 }
 
 /* Hangs a tag off the strand and keeps it on the knot. `o.front()` names the side facing out (a set of
@@ -32779,14 +32891,18 @@ function hangTag(o) {
     }
     const row = strand.parentNode.querySelector(".bracelet-keepsake");
     if (!row) return;
-    row.style.marginTop = "";
+    const nudge = $("nudgeLine");
+    row.style.marginTop = nudge.style.maxWidth = "";
     const pivot = tag.offsetLeft + TAG_W / 2 + lean, left = pivot - (TAG_W / 2 + lean) * scale, right = left + TAG_W * scale;
     const bottom = tag.offsetTop + (len + TAG_H + 2) * scale + 6;
     const under = [...row.querySelectorAll("button")].some((b) => {
       const bl = b.offsetLeft + (b.offsetParent === row.offsetParent ? 0 : row.offsetLeft);
       return b.offsetWidth && bl < right && bl + b.offsetWidth > left;
     });
-    if ((under || row.classList.contains("is-sealed")) && bottom > row.offsetTop) row.style.marginTop = `${Math.ceil(bottom - row.offsetTop + 4)}px`;
+    // The nudge shares the room beside the tag: its line stops short of it, and only the keys are kept clear below.
+    if (nudge.offsetWidth && row.offsetLeft + nudge.offsetWidth > left - 8) nudge.style.maxWidth = `${Math.floor(left - 8 - row.offsetLeft)}px`;
+    const lead = nudge.offsetWidth ? nudge.offsetHeight + parseFloat(getComputedStyle(nudge).marginBottom) : 0;
+    if ((under || row.classList.contains("is-sealed")) && bottom > row.offsetTop + lead) row.style.marginTop = `${Math.ceil(bottom - row.offsetTop - lead + 4)}px`;
   };
 
   // One small swing on its cord when the pointer arrives, left to finish on its own. Nothing
@@ -32810,6 +32926,7 @@ function hangTag(o) {
       return;
     }
     const ok = await copyToClipboard(o.text());
+    if (ok) nudgeTaken();
     clearTimeout(back);
     turn("back", () => paint(ok ? "copied" : "failed"));
     sayKept(ok ? o.said : "The copy didn’t work.");
@@ -32818,7 +32935,7 @@ function hangTag(o) {
 
   strand.after(tag);
   o.hung?.();
-  place();
+  (placeTag = place)();
   document.fonts?.ready.then(place);
   if (typeof ResizeObserver === "function") {
     tradeTagWatch = new ResizeObserver(() => place());
@@ -34049,11 +34166,19 @@ function beginRoundClock(stood = false) {
     }
   };
   const startPlay = () => { if (wagerRuleActive()) showWagerStake(go); else if (!holdClockForNote(go)) go(); };
-  if (!queue) { beginTimedRoundEffects(); startPlay(); return; }
+  if (!queue) {
+    // A word about to vanish waits as well, or it would go while the note was being read.
+    if (gameType === "challenge") maybeGuideType();
+    if (holdClockForNote(() => { beginTimedRoundEffects(); go(); })) return;
+    beginTimedRoundEffects();
+    startPlay();
+    return;
+  }
   if (!Array.isArray(queue)) queue = [queue];
   showTimerFull();   // pin the clock at a paused full bar beneath the curtain; no leftover time shows through the lift
   const onDone = () => {
     sayPrompt();
+    if (gameType === "challenge") maybeGuideType();
     // A button-gated card took the focus off the answer line; hand it back now the word is up.
     const input = $("songInput");
     if (!input.disabled) focusRoundInput(input);
@@ -35622,7 +35747,7 @@ function advanceRound(options = {}) {
   renderPathSkip();
 
   runRoundEggs();
-  maybeGuideType();   // Beat A: teach the core action on the first game's opening page
+  if (gameType !== "challenge") maybeGuideType();   // Beat A: teach the core action on the first game's opening page. A challenge's goes up once its cards are read (beginRoundClock)
   // The page stopwatch's baseline. Every start path reaches advanceRound, so no round can be
   // left reading the previous page's stamp; the paths that go through beginRoundClock re-stamp
   // it in startPlay so a curtain or a wager isn't billed to the player's answer.
@@ -41437,10 +41562,11 @@ function endGame() {
 
   // Challenges and Album Focus are sandboxed: their own self-contained results path,
   // before any stats/records/achievement fold runs.
-  if (gameType === "challenge") { endChallenge(); return; }
-  if (gameType === "album") { endAlbumFocus(); return; }
+  // The nudge comes last on every path, once the run has been counted and its charms are in.
+  if (gameType === "challenge") { endChallenge(); offerNudge(); return; }
+  if (gameType === "album") { endAlbumFocus(); offerNudge(); return; }
   if (gameType === "custom") { endCustom(); return; }
-  if (gameType === "guest") { endGuest(); return; }
+  if (gameType === "guest") { endGuest(); offerNudge(); return; }
   if (gameType === "lineup") { endLineup(); return; }
 
   const isInfinite = gameType === "infinite";
@@ -41773,6 +41899,7 @@ function endGame() {
     updateTagline();   // finished past midnight, it is not today's any more
     renderDailyResultPanel({ fresh: true });
     renderShareButton(dateStr, dailyResultIsSealed());
+    offerNudge();
     return;
   }
 
@@ -41820,6 +41947,7 @@ function endGame() {
   // in the replay row (STEP_UPS), and a few games in comes the one-time "which era is yours?" card.
   // The card is asked on the front page, and never by a run that got the stamp: one offer at a time.
   if (!maybeShowStepUp()) maybeAskEra();
+  offerNudge();
 }
 
 // The line under the score, asking for a name or, once it has one, keeping it. Signed, it is not a box any more.
@@ -44334,6 +44462,9 @@ function renderSettingsBody() {
       // The credits door. Hidden during a run: the modal only pauses the clock, and walking off
       // to a page from the middle of a game would leave the run open underneath it.
       `<div class="about-links">` +
+      `<button type="button" class="about-feedback about-tell" data-action="tell">` +
+        `<svg class="about-feedback-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${LINK_MARK}</svg>` +
+        `<span class="about-tell-say" aria-live="polite">Tell a friend</span></button>` +
       (settingsOverRun() ? "" :
         `<button type="button" class="about-feedback about-credits" data-action="credits">` +
           `<svg class="about-feedback-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">` +
@@ -44657,6 +44788,7 @@ function wireSettingsBody() {
       $("settingsBody").querySelector('[data-action="import"]')?.focus();
       if (b.dataset.action === "restore") restoreBackup(backup, day);
     }
+    else if (b.dataset.action === "tell") tellAFriend(b);
     else if (b.dataset.action === "credits") {
       const from = Object.keys(screens).find((k) => screens[k].classList.contains("active")) || "start";
       closeSettings();
@@ -44665,6 +44797,17 @@ function wireSettingsBody() {
     }
   }));
   body.querySelectorAll(".led-row[data-danger]").forEach((r) => r.addEventListener("click", () => pressLedgerLine(r)));
+}
+
+// The game itself, sent to somebody. A phone's own sheet, or the clipboard, which the line then says.
+async function tellAFriend(btn) {
+  const words = `I’ve been playing this. You get a word, and you name a Taylor Swift song that sings it: ${SITE_URL}`, say = btn.querySelector(".about-tell-say");
+  const went = touchFirst() && canShare() ? await shareOrCopy({ text: words }) : await copyToClipboard(words) ? "copied" : "failed";
+  if (went === "cancelled" || went === "shared") return;
+  clearTimeout(btn.back);
+  btn.style.minWidth ||= btn.offsetWidth + "px";   // or its neighbors would step aside for the shorter word
+  say.textContent = went === "copied" ? "Copied" : "Didn’t copy";
+  btn.back = setTimeout(() => { say.textContent = "Tell a friend"; }, 2600);
 }
 
 // The photo on the bookplate wears the name too, and a name saved doesn't redraw the sheet.
@@ -47141,11 +47284,27 @@ let shownCoachmarkId = "";   // which beat is currently on screen (for advance-s
 // What the note on screen is placed against, kept so it can be re-fitted when the room around it
 // changes (a phone keyboard, the suggestions card), and how much it covered when it went up.
 let coachmarkFit = null;
-// Gate for every beat: brand-new player, welcome finished, no classic games logged yet. Not on an
-// Album Focus or a challenge page either: "every song that uses the word counts" is untrue on one
-// album's pages, and some challenges have no answer line to point at. The notes wait, unspent.
+// Gate for the later beats: brand-new player, welcome finished, no classic games logged yet. Not on an
+// Album Focus or a challenge page either, whose pages are not what they describe. The notes wait, unspent.
 function firstGameGuideEligible() {
   return !!settings.firstRunDone && totalPlayed() === 0 && gameType !== "album" && gameType !== "challenge";
+}
+/* And for the first of them, the how to play note: the first page anybody ever types on gets it, whatever brought them, since
+   nobody has seen the welcome who came by a friend's link, or an album's or a guest's own address. A page that is tapped has no
+   line to point at. Four more go without: Impostor can want a flag, a wager comes before the word, a word that is already
+   going (Wildcard's) can't wait for a note to be read, and Common Thread's three lines leave no room for one on a phone. */
+function firstTypedPage() {
+  if (!(settings.firstRunDone || welcomeSkipped) || totalPlayed() > 0) return false;
+  return gameType !== "challenge" || !(tapKnowledgeActive() || seaRuleActive() || impostorRuleActive() || wagerRuleActive() || currentChallenge.rule === "common"
+    || (isWildcardRound() && roundWildcard?.display));
+}
+// On a challenge the card has just said which songs count, so the note only says what to do with the line.
+function challengeNote() {
+  const rule = currentChallenge.rule;
+  if (rule === "ink") return "Write out as much of the <b>lyric</b> around the word as you can.";
+  if (lyricModeNow()) return "Type a <b>lyric line</b> with the word in it.";
+  if (!effectiveDropdown()) return "Type a song's <b>title</b>.";
+  return "Start typing a song's <b>title</b> and pick it from the <b>suggestions</b>." + (rule === "multi" ? " One song at a time." : "");
 }
 const COACH_GAP = 10;   // breathing room between the note and its anchor
 const COACH_PAD = 8;    // keep the note this far off the viewport edge
@@ -47231,10 +47390,11 @@ function refitCoachmark() {
   if (!document.contains(anchor)) { dismissCoachmark(); return; }
   const a = anchor.getBoundingClientRect(), v = coachView();
   const offScreen = a.bottom <= v.top || a.top >= v.bottom || !a.height;
-  if (offScreen || positionCoachmark(el, anchor, place, avoid, aim) > cost + 1) dismissCoachmark();
+  if (offScreen || positionCoachmark(el, anchor, place, avoid, aim) > cost + 1) dismissCoachmark({ noRoom: true });
 }
 // While the how to play note is up on page one the clock waits for it: reading the instructions is not answering time. What is kept is
-// the function that starts the page, run by the first letter typed or by the note going away, whichever comes first.
+// the function that starts the page, run by the first letter typed or by the note going away, whichever comes first. A note a phone's
+// keyboard pushed off the page does not start it: only the letter does.
 let clockHeldByNote = null;
 function noteHoldsClock() {
   return round === 1 && !roundLocked && !timerId && pageClockTotal() > 0 && !dailyPinnedClock();
@@ -47254,9 +47414,10 @@ function releaseNoteClock() {
   if (settingsPauseActive) settingsDeferredRoundClock = true;   // it starts as the modal closes
   else start();
 }
-function dismissCoachmark() {
+// `noRoom` is a phone's keyboard coming up over it before a letter is typed: the clock goes on waiting for the letter.
+function dismissCoachmark({ noRoom = false } = {}) {
   releasePageLines();
-  releaseNoteClock();
+  if (!noRoom) releaseNoteClock();
   const el = $("coachmark");
   if (!el || el.hidden) return;
   if (coachmarkDismissTimer) { clearTimeout(coachmarkDismissTimer); coachmarkDismissTimer = null; }
@@ -47336,9 +47497,11 @@ const GUIDE_BEATS = {
     // applyInputHints, which writes the placeholder directly under this note, so the two can't
     // contradict each other; where a dropdown is up it IS the action, title-only or not.
     body: () => {
+      if (gameType === "challenge") return challengeNote();
+      const on = gameType === "album" ? " on " + escapeHtml(albumInWords(focusAlbum)) : "";
       if (lyricModeNow()) return 'Type a <b>lyric line</b> with the word in it. Get close enough and it counts.';
       // Said here because a title with the word in it is the first one anybody thinks of, and these pages turn it away.
-      const counts = effectiveNoTitle() ? 'Every song that sings the word counts, unless the word is in its&nbsp;title.' : 'Every song that uses the word counts.';
+      const counts = effectiveNoTitle() ? `Every song${on} that sings the word counts, unless the word is in its&nbsp;title.` : `Every song${on} that uses the word counts.`;
       if (dropdownLate()) return 'Type a song\'s <b>title</b> from its first word. A few letters in, <b>suggestions</b> appear to finish it. ' + counts;
       if (effectiveDropdown()) return 'Start typing a song\'s <b>title</b> and pick it from the <b>suggestions</b>. ' + counts;
       if (titleOnlyNow()) return 'Type a song\'s <b>title</b>, or its <b>initials</b> if it\'s a long one. ' + counts;
@@ -47383,10 +47546,10 @@ function showGuideBeat(id) {
   return showCoachmark(id, { ...beat, anchor, body: beat.body() + waits, autoMs: beat.autoMs() });
 }
 
-// Beat A, round start of the first real game: teach the core action near the input.
+// Beat A, the first page ever typed on: teach the core action near the input.
 function maybeGuideType() {
   if (coachmarkSeen("guideType")) return;
-  if (!firstGameGuideEligible()) return;
+  if (!firstTypedPage()) return;
   if (round !== 1) return;   // only the opening page
   holdPageLines(true);   // before the note is placed, so it lands in their room
   if (!showGuideBeat("guideType")) holdPageLines(false);
@@ -53174,8 +53337,7 @@ async function init() {
   if (canSharePictures()) {
     const btn = $("saveBraceletBtn");
     btn.dataset.word = "SHARE";
-    btn.dataset.line = "picture with a friend";
-    btn.setAttribute("aria-label", "Share picture with a friend");
+    btn.setAttribute("aria-label", "Share the picture");
   }
   offerPicture("saveBraceletBtn", "downloadBraceletBtn", runPicture);
   // The strip over the list: it opens the pages and folds them back from the same spot.

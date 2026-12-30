@@ -275,7 +275,7 @@ export const placed = (markup, x, y, w, h) => markup.trim().replace(/^<svg\b[^>]
 // A won challenge's wax. Its drawing has room round it, and it is the wax that stops at the edge of the writing.
 const sealCorner = (look, seal) => ({ w: 84, h: 84, draw: (right, top) => placed(look.night && /id="wax(?:dark|jet)/.test(seal) ? withPaleRim(seal) : seal, right - 95, top - 12, 108, 108) });
 // The album's patch or the guest's pass (cardKeep in js/app.js), turned a little. At night it is dimmed whole, as the drawer's things are (--drawer-lamp in styles.css).
-const KEEP_DEFS = `<filter id="keepLie" x="-20%" y="-20%" width="145%" height="145%" color-interpolation-filters="sRGB"><feDropShadow dx="1.4" dy="2.6" stdDeviation="2.4" flood-color="#2d2010" flood-opacity=".34"/></filter>` +
+export const KEEP_DEFS = `<filter id="keepLie" x="-20%" y="-20%" width="145%" height="145%" color-interpolation-filters="sRGB"><feDropShadow dx="1.4" dy="2.6" stdDeviation="2.4" flood-color="#2d2010" flood-opacity=".34"/></filter>` +
   `<filter id="keepLamp" x="-20%" y="-20%" width="145%" height="145%" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values=".94"/><feComponentTransfer><feFuncR type="linear" slope=".78"/><feFuncG type="linear" slope=".78"/><feFuncB type="linear" slope=".78"/></feComponentTransfer></filter>`;
 const KEEP_CSS = (night) => `.q-dim{display:${night ? "block" : "none"};fill:#000;fill-opacity:.18}.q-svg,.q-scrap{overflow:visible;--q-p0:${night ? "#433c31" : "#f1e8d3"};--q-lead:${night ? "#a2957b" : "#9a8c70"};--q-rim:${night ? "#17130e" : "#2b2722"};--q-bare:${night ? "#6d634f" : "#f1e8d3"}}`;
 function keepCorner(look, keep) {

@@ -1,5 +1,5 @@
-// The four pictures that are not of a run: the nemesis, the month's pass, the wax seals, and the bonus shelf (js/clipcard.js,
-// js/passcard.js, js/sealcard.js, js/shelfcard.js), and when js/app.js offers them.
+// The five pictures that are not of a run: the nemesis, the month's pass, the wax seals, the bonus shelf, and the guest list
+// (js/clipcard.js, js/passcard.js, js/sealcard.js, js/shelfcard.js, js/guestlistcard.js), and when js/app.js offers them.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -12,6 +12,7 @@ globalThis.document ??= { documentElement: {}, querySelector: () => null, create
 } }) }) };
 const { buildClipSVG } = await import("../js/clipcard.js"), { buildPassSVG } = await import("../js/passcard.js");
 const { buildSealSVG } = await import("../js/sealcard.js"), { buildShelfSVG } = await import("../js/shelfcard.js");
+const { buildGuestListSVG } = await import("../js/guestlistcard.js");
 const { TYPE } = await import("../js/pictureframe.js");
 
 const read = (file) => readFileSync(new URL("../" + file, import.meta.url), "utf8"), app = read("js/app.js");
@@ -120,10 +121,39 @@ test("the punches are the page's own, and their colors go with it", () => {
   for (const ink of ["#dce5d4", "#24504e", "#a84019"]) assert.ok(css.includes(ink) && card.includes(ink), ink);
 });
 
-test("the buttons are there only once there is something to take, and the four drawings are kept for offline", () => {
+test("the buttons are there only once there is something to take, and the drawings are kept for offline", () => {
   assert.match(app, /monthPunched\(\) \? `<div class="stp-item[^`]*passCopyBtn/);
-  assert.match(app, /const SEALS_FROM = 3, SHELF_FROM = 6;/);
+  assert.match(app, /const SEALS_FROM = 3, SHELF_FROM = 6, GUESTS_FROM = 3;/);
   assert.match(app, /defeated >= SEALS_FROM \? `[^`]*\$\{full[^\n]*sealsCopyBtn/);
   assert.match(app, /shelfPlayed\(\) < SHELF_FROM \? bonusCharmsLink\(\) : `[^`]*shelfCopyBtn/);
-  for (const file of ["clipcard", "passcard", "sealcard", "shelfcard"]) assert.ok(read("sw.js").includes(`js/${file}.js`), file);
+  assert.match(app, /admitted >= GUESTS_FROM \? `[^`]*\$\{admitted[^\n]*guestsCopyBtn/);
+  for (const file of ["clipcard", "passcard", "sealcard", "shelfcard", "guestlistcard"]) assert.ok(read("sw.js").includes(`js/${file}.js`), file);
+});
+
+/* ---------- The guest list ---------- */
+const drawing = (h) => `<svg viewBox="0 0 96 ${h}" style="height:9px"><path class="webbing" d="M0 0"/></svg>`;
+const list = (n, over = {}) => buildGuestListSVG({ ...PAPER, title: "My guest list", says: ["13 words, their own songs only."], count: { v: n, of: n, label: "admitted" }, address: "swiftassociation.com/guests",
+  passes: Array.from({ length: n }, (_, i) => ({ pass: { w: 104, h: 160, svg: `<svg viewBox="0 -17 104 160"><path id="pass${i}" d="M0 0"/></svg>` }, straps: [drawing(44), drawing(74 + i), drawing(32)], ink: { strap: "#aa0000", deep: "#550000" }, tilt: 1 })), ...over }, "");
+
+test("the guest list hangs every pass on two rails, in every light", () => {
+  for (const n of [9, 10]) for (const light of LIGHTS) {
+    const svg = list(n, light);
+    assert.doesNotMatch(svg, /NaN|undefined|Infinity/);
+    assert.equal([...svg.matchAll(/id="pass\d/g)].length, n);
+    assert.equal([...svg.matchAll(/fill="url\(#railWood\)"/g)].length, 2);
+    assert.ok(texts(svg).every((t) => t.size >= TYPE));
+    for (const [, x, w] of svg.matchAll(/<svg x="([\d.]+)" y="[\d.]+" width="([\d.]+)"/g)) assert.ok(+x > 60 && +x + +w < 726, "clear of the margin and the edge");
+  }
+});
+
+test("the message names the best known three and counts the rest, and there is no list of nobody", () => {
+  const ids = ["olivia-rodrigo", "wicked-soundtrack", "sabrina-carpenter", "beyonce"], names = { "olivia-rodrigo": "Olivia Rodrigo", "wicked-soundtrack": "Wicked", "sabrina-carpenter": "Sabrina Carpenter", beyonce: "Beyoncé" };
+  const words = (inside) => { const all = ids.map((id) => ({ id, name: names[id], ink: {} }));
+    const known = new Function(`return ${/const GUEST_KNOWN = (\[.*?\]);/.exec(app)[1]}`)();
+    return lift("../../js/app.js", "guestListPicture", { GUESTS: all, GUEST_KNOWN: known, GUEST_LIST_STRAPS: [74], GUEST_LIST_TILTS: [1], guestsIn: () => all.filter((g) => inside.includes(g.id)), guestPassPicture: () => ({}), guestStrapDrawings: () => [],
+      sheetMeta: (x) => x, ADDRESS: "a", TOTAL_ROUNDS: 13, countWord: (n) => ["no", "one", "two", "three", "four"][n], pictureFile: () => "", pictureDate: () => "", SITE_URL: "SITE" }).guestListPicture()?.words; };
+  const rest = " in this Taylor Swift game: ", end = ". You get 13 words, and only their songs count. Pick a guest: SITE/guests";
+  assert.equal(words(ids), "I’m on all four guest lists" + rest + "Sabrina Carpenter, Olivia Rodrigo, Beyoncé, and one more" + end);
+  assert.equal(words(ids.slice(0, 3)), "I’m on 3 of the 4 guest lists" + rest + "Sabrina Carpenter, Olivia Rodrigo, and Wicked" + end);
+  assert.equal(words([]), undefined);
 });

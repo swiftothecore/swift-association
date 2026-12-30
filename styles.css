@@ -6119,7 +6119,7 @@
   /* ---- the share scrap ----
      The third piece on the leaf, and the only one that starts nothing: it copies the game's link.
      Cream, the covers' own title paper, so gold still says where to begin. Square, with a picture and
-     no words, because Play and Endless already fill a phone's row. */
+     no words on a computer, where a tip says what it does. Under a finger it has its word (.has-word). */
   .bonus-play.is-share {
     --play-face: #f7f1e2; --play-back: #cbb58c; --flip-face: var(--ink); --flip-ink: var(--paper);
     flex: none; justify-content: center; gap: 0; padding: 0; width: 42px; height: 42px;
@@ -6200,6 +6200,66 @@
   .bonus-play.is-share[data-tear="track-by-track"] {
     --tear-face: polygon(3.0px 1.1px, 6% 1.9px, 23% 0.9px, 40% 2.8px, 57% 1.1px, 74% 3.8px, 91% 2.5px, calc(100% - 3.6px) 1.1px, calc(100% - 3.9px) 8%, calc(100% - 3.9px) 25%, calc(100% - 2.8px) 42%, calc(100% - 2.8px) 59%, calc(100% - 1.3px) 76%, calc(100% - 1.8px) calc(100% - 2.0px), 94% calc(100% - 0.7px), 77% calc(100% - 0.8px), 60% calc(100% - 1.3px), 43% calc(100% - 2.3px), 26% calc(100% - 3.2px), 9% calc(100% - 2.9px), 3.0px calc(100% - 1.6px), 0.8px 92%, 3.9px 75%, 3.3px 58%, 4.0px 41%, 1.9px 24%);
     --tear-back: polygon(2.4px 4.2px, 6% 2.8px, 23% 1.7px, 40% 2.7px, 57% 2.0px, 74% 1.6px, 91% 0.5px, calc(100% - 2.3px) 3.4px, calc(100% - 1.8px) 8%, calc(100% - 1.7px) 25%, calc(100% - 1.2px) 42%, calc(100% - 4.2px) 59%, calc(100% - 2.1px) 76%, calc(100% - 3.7px) calc(100% - 3.4px), 94% calc(100% - 3.3px), 77% calc(100% - 3.4px), 60% calc(100% - 4.2px), 43% calc(100% - 3.2px), 26% calc(100% - 4.0px), 9% calc(100% - 3.9px), 3.2px calc(100% - 2.9px), 2.6px 92%, 3.0px 75%, 1.9px 58%, 1.8px 41%, 3.5px 24%);
+  }
+
+  /* With its word on it: a wider scrap, torn again for its own length (`tornclip.py --share-wide`). */
+  .has-word .bonus-play.is-share { width: auto; padding: 0 9px 0 10px; gap: 5px; font-size: calc(13px + var(--text-size-adjust)); letter-spacing: 0.5px; box-sizing: border-box; }
+  .has-word .bonus-play.is-share:not([data-state]) svg { width: 16px; height: 16px; }
+  .has-word .bonus-play.is-share[data-tear="spot-the-slip"] {
+    --tear-face: polygon(1.1px 2.1px, 6% 2.5px, 16% 2.8px, 26% 3.8px, 36% 2.3px, 46% 3.8px, 56% 2.4px, 66% 1.8px, 76% 3.2px, 86% 3.3px, calc(100% - 3.3px) 2.5px, calc(100% - 1.7px) 8%, calc(100% - 2.6px) 25%, calc(100% - 2.4px) 42%, calc(100% - 3.4px) 59%, calc(100% - 3.1px) 76%, calc(100% - 1.2px) calc(100% - 0.9px), 94% calc(100% - 1.4px), 84% calc(100% - 3.0px), 74% calc(100% - 1.9px), 64% calc(100% - 1.9px), 54% calc(100% - 1.6px), 44% calc(100% - 2.5px), 34% calc(100% - 0.8px), 24% calc(100% - 2.6px), 14% calc(100% - 1.3px), 3.2px calc(100% - 3.8px), 1.1px 92%, 0.7px 75%, 3.0px 58%, 3.6px 41%, 2.9px 24%);
+    --tear-back: polygon(1.0px 3.8px, 6% 1.8px, 16% 3.0px, 26% 2.6px, 36% 4.0px, 46% 2.2px, 56% 4.4px, 66% 1.1px, 76% 0.5px, 86% 4.3px, calc(100% - 2.7px) 4.1px, calc(100% - 0.7px) 8%, calc(100% - 4.5px) 25%, calc(100% - 2.2px) 42%, calc(100% - 3.9px) 59%, calc(100% - 2.6px) 76%, calc(100% - 4.1px) calc(100% - 3.6px), 94% calc(100% - 2.8px), 84% calc(100% - 1.4px), 74% calc(100% - 1.7px), 64% calc(100% - 0.7px), 54% calc(100% - 0.6px), 44% calc(100% - 2.9px), 34% calc(100% - 3.2px), 24% calc(100% - 1.0px), 14% calc(100% - 1.3px), 1.3px calc(100% - 2.0px), 1.8px 92%, 4.0px 75%, 3.1px 58%, 2.6px 41%, 3.5px 24%);
+  }
+  .has-word .bonus-play.is-share[data-tear="then-what"] {
+    --tear-face: polygon(1.7px 0.7px, 6% 3.2px, 16% 3.3px, 26% 1.8px, 36% 1.7px, 46% 3.8px, 56% 3.5px, 66% 1.3px, 76% 1.6px, 86% 2.7px, calc(100% - 3.4px) 2.2px, calc(100% - 2.9px) 8%, calc(100% - 1.3px) 25%, calc(100% - 2.1px) 42%, calc(100% - 2.1px) 59%, calc(100% - 3.8px) 76%, calc(100% - 1.9px) calc(100% - 3.9px), 94% calc(100% - 1.0px), 84% calc(100% - 3.2px), 74% calc(100% - 3.0px), 64% calc(100% - 1.6px), 54% calc(100% - 3.9px), 44% calc(100% - 3.8px), 34% calc(100% - 2.5px), 24% calc(100% - 3.8px), 14% calc(100% - 3.3px), 1.8px calc(100% - 2.8px), 1.0px 92%, 0.8px 75%, 2.8px 58%, 2.1px 41%, 3.1px 24%);
+    --tear-back: polygon(3.7px 1.5px, 6% 0.8px, 16% 3.8px, 26% 0.8px, 36% 3.2px, 46% 4.1px, 56% 1.8px, 66% 3.6px, 76% 3.0px, 86% 3.2px, calc(100% - 0.7px) 1.4px, calc(100% - 1.2px) 8%, calc(100% - 1.8px) 25%, calc(100% - 1.4px) 42%, calc(100% - 1.6px) 59%, calc(100% - 2.4px) 76%, calc(100% - 2.4px) calc(100% - 4.2px), 94% calc(100% - 2.4px), 84% calc(100% - 1.2px), 74% calc(100% - 1.4px), 64% calc(100% - 0.9px), 54% calc(100% - 0.9px), 44% calc(100% - 2.7px), 34% calc(100% - 2.8px), 24% calc(100% - 0.6px), 14% calc(100% - 2.4px), 2.6px calc(100% - 3.3px), 2.4px 92%, 2.1px 75%, 1.6px 58%, 2.4px 41%, 0.9px 24%);
+  }
+  .has-word .bonus-play.is-share[data-tear="only-here"] {
+    --tear-face: polygon(1.1px 1.6px, 6% 1.5px, 16% 1.9px, 26% 2.8px, 36% 2.2px, 46% 2.3px, 56% 3.4px, 66% 2.3px, 76% 1.6px, 86% 2.9px, calc(100% - 1.3px) 3.5px, calc(100% - 3.6px) 8%, calc(100% - 1.8px) 25%, calc(100% - 2.4px) 42%, calc(100% - 0.8px) 59%, calc(100% - 0.6px) 76%, calc(100% - 3.4px) calc(100% - 2.2px), 94% calc(100% - 3.6px), 84% calc(100% - 0.7px), 74% calc(100% - 3.1px), 64% calc(100% - 1.9px), 54% calc(100% - 1.5px), 44% calc(100% - 3.9px), 34% calc(100% - 2.2px), 24% calc(100% - 1.9px), 14% calc(100% - 1.9px), 2.5px calc(100% - 1.7px), 0.9px 92%, 2.3px 75%, 1.7px 58%, 3.0px 41%, 1.8px 24%);
+    --tear-back: polygon(1.3px 2.9px, 6% 0.7px, 16% 1.5px, 26% 0.7px, 36% 2.8px, 46% 3.3px, 56% 2.3px, 66% 0.5px, 76% 0.6px, 86% 0.8px, calc(100% - 1.0px) 0.8px, calc(100% - 3.7px) 8%, calc(100% - 3.0px) 25%, calc(100% - 4.0px) 42%, calc(100% - 3.3px) 59%, calc(100% - 1.4px) 76%, calc(100% - 2.3px) calc(100% - 3.0px), 94% calc(100% - 2.0px), 84% calc(100% - 3.7px), 74% calc(100% - 1.6px), 64% calc(100% - 1.4px), 54% calc(100% - 2.0px), 44% calc(100% - 4.0px), 34% calc(100% - 2.9px), 24% calc(100% - 2.7px), 14% calc(100% - 1.2px), 1.2px calc(100% - 3.2px), 3.0px 92%, 2.5px 75%, 3.1px 58%, 3.9px 41%, 3.2px 24%);
+  }
+  .has-word .bonus-play.is-share[data-tear="aaron-or-jack"] {
+    --tear-face: polygon(2.8px 1.5px, 6% 2.4px, 16% 3.4px, 26% 3.0px, 36% 1.1px, 46% 1.9px, 56% 2.0px, 66% 1.3px, 76% 0.9px, 86% 3.4px, calc(100% - 1.0px) 3.1px, calc(100% - 2.5px) 8%, calc(100% - 1.0px) 25%, calc(100% - 2.6px) 42%, calc(100% - 1.3px) 59%, calc(100% - 1.1px) 76%, calc(100% - 1.4px) calc(100% - 2.7px), 94% calc(100% - 2.9px), 84% calc(100% - 3.6px), 74% calc(100% - 1.7px), 64% calc(100% - 2.3px), 54% calc(100% - 2.1px), 44% calc(100% - 2.6px), 34% calc(100% - 3.6px), 24% calc(100% - 0.7px), 14% calc(100% - 4.0px), 2.1px calc(100% - 2.6px), 1.7px 92%, 2.7px 75%, 3.7px 58%, 1.6px 41%, 2.3px 24%);
+    --tear-back: polygon(2.1px 1.5px, 6% 2.3px, 16% 3.0px, 26% 4.0px, 36% 1.7px, 46% 3.8px, 56% 1.3px, 66% 1.6px, 76% 1.6px, 86% 1.8px, calc(100% - 3.7px) 3.5px, calc(100% - 2.1px) 8%, calc(100% - 4.5px) 25%, calc(100% - 1.5px) 42%, calc(100% - 1.7px) 59%, calc(100% - 3.6px) 76%, calc(100% - 1.7px) calc(100% - 4.2px), 94% calc(100% - 1.5px), 84% calc(100% - 2.4px), 74% calc(100% - 1.5px), 64% calc(100% - 1.5px), 54% calc(100% - 2.2px), 44% calc(100% - 3.4px), 34% calc(100% - 3.3px), 24% calc(100% - 4.3px), 14% calc(100% - 0.8px), 3.8px calc(100% - 2.2px), 2.5px 92%, 2.2px 75%, 2.7px 58%, 3.0px 41%, 3.4px 24%);
+  }
+  .has-word .bonus-play.is-share[data-tear="who-held-the-pen"] {
+    --tear-face: polygon(1.2px 1.5px, 6% 2.6px, 16% 2.1px, 26% 3.3px, 36% 3.1px, 46% 3.9px, 56% 2.5px, 66% 2.4px, 76% 3.1px, 86% 0.8px, calc(100% - 2.3px) 3.1px, calc(100% - 3.0px) 8%, calc(100% - 3.1px) 25%, calc(100% - 3.5px) 42%, calc(100% - 1.8px) 59%, calc(100% - 2.1px) 76%, calc(100% - 0.9px) calc(100% - 3.3px), 94% calc(100% - 1.9px), 84% calc(100% - 3.1px), 74% calc(100% - 3.9px), 64% calc(100% - 3.9px), 54% calc(100% - 3.8px), 44% calc(100% - 2.3px), 34% calc(100% - 1.4px), 24% calc(100% - 1.8px), 14% calc(100% - 2.6px), 1.0px calc(100% - 3.6px), 3.6px 92%, 2.1px 75%, 3.0px 58%, 3.1px 41%, 1.4px 24%);
+    --tear-back: polygon(2.6px 3.0px, 6% 2.0px, 16% 1.7px, 26% 3.6px, 36% 1.6px, 46% 4.1px, 56% 1.0px, 66% 2.7px, 76% 0.8px, 86% 1.0px, calc(100% - 2.5px) 3.7px, calc(100% - 4.1px) 8%, calc(100% - 1.9px) 25%, calc(100% - 4.2px) 42%, calc(100% - 3.6px) 59%, calc(100% - 4.3px) 76%, calc(100% - 3.2px) calc(100% - 3.3px), 94% calc(100% - 3.2px), 84% calc(100% - 4.0px), 74% calc(100% - 4.4px), 64% calc(100% - 0.6px), 54% calc(100% - 4.2px), 44% calc(100% - 0.6px), 34% calc(100% - 2.8px), 24% calc(100% - 4.1px), 14% calc(100% - 2.6px), 2.5px calc(100% - 2.7px), 3.6px 92%, 1.9px 75%, 1.1px 58%, 1.8px 41%, 3.0px 24%);
+  }
+  .has-word .bonus-play.is-share[data-tear="nashville"] {
+    --tear-face: polygon(1.7px 3.5px, 6% 2.4px, 16% 4.0px, 26% 1.3px, 36% 0.7px, 46% 3.8px, 56% 1.0px, 66% 3.7px, 76% 2.0px, 86% 3.2px, calc(100% - 2.2px) 1.4px, calc(100% - 2.2px) 8%, calc(100% - 3.0px) 25%, calc(100% - 2.5px) 42%, calc(100% - 1.1px) 59%, calc(100% - 1.9px) 76%, calc(100% - 2.7px) calc(100% - 3.1px), 94% calc(100% - 1.0px), 84% calc(100% - 2.5px), 74% calc(100% - 2.2px), 64% calc(100% - 3.5px), 54% calc(100% - 4.0px), 44% calc(100% - 3.0px), 34% calc(100% - 2.0px), 24% calc(100% - 2.9px), 14% calc(100% - 2.0px), 1.4px calc(100% - 3.3px), 1.0px 92%, 1.0px 75%, 1.6px 58%, 3.3px 41%, 2.4px 24%);
+    --tear-back: polygon(3.8px 4.2px, 6% 2.5px, 16% 2.3px, 26% 3.3px, 36% 0.6px, 46% 1.4px, 56% 2.3px, 66% 2.3px, 76% 0.6px, 86% 0.8px, calc(100% - 4.2px) 0.6px, calc(100% - 0.9px) 8%, calc(100% - 4.1px) 25%, calc(100% - 2.9px) 42%, calc(100% - 3.0px) 59%, calc(100% - 3.9px) 76%, calc(100% - 3.3px) calc(100% - 1.0px), 94% calc(100% - 3.4px), 84% calc(100% - 2.6px), 74% calc(100% - 2.6px), 64% calc(100% - 2.7px), 54% calc(100% - 4.0px), 44% calc(100% - 1.4px), 34% calc(100% - 2.8px), 24% calc(100% - 2.8px), 14% calc(100% - 1.6px), 1.8px calc(100% - 2.0px), 1.9px 92%, 4.1px 75%, 2.9px 58%, 2.4px 41%, 3.7px 24%);
+  }
+  .has-word .bonus-play.is-share[data-tear="sing-it-back"] {
+    --tear-face: polygon(3.2px 3.9px, 6% 0.8px, 16% 3.2px, 26% 1.6px, 36% 2.9px, 46% 3.6px, 56% 3.7px, 66% 1.5px, 76% 2.4px, 86% 1.3px, calc(100% - 3.9px) 1.9px, calc(100% - 3.3px) 8%, calc(100% - 1.5px) 25%, calc(100% - 3.9px) 42%, calc(100% - 1.3px) 59%, calc(100% - 1.8px) 76%, calc(100% - 2.0px) calc(100% - 3.6px), 94% calc(100% - 2.6px), 84% calc(100% - 2.2px), 74% calc(100% - 2.1px), 64% calc(100% - 3.1px), 54% calc(100% - 1.9px), 44% calc(100% - 1.0px), 34% calc(100% - 2.9px), 24% calc(100% - 2.7px), 14% calc(100% - 0.7px), 0.8px calc(100% - 2.3px), 2.5px 92%, 1.0px 75%, 3.8px 58%, 0.8px 41%, 1.7px 24%);
+    --tear-back: polygon(4.3px 2.1px, 6% 2.3px, 16% 1.5px, 26% 3.4px, 36% 2.3px, 46% 0.7px, 56% 3.4px, 66% 2.7px, 76% 0.6px, 86% 2.1px, calc(100% - 0.7px) 2.4px, calc(100% - 1.9px) 8%, calc(100% - 3.4px) 25%, calc(100% - 1.0px) 42%, calc(100% - 4.3px) 59%, calc(100% - 1.3px) 76%, calc(100% - 1.7px) calc(100% - 2.1px), 94% calc(100% - 2.2px), 84% calc(100% - 1.0px), 74% calc(100% - 1.8px), 64% calc(100% - 2.5px), 54% calc(100% - 3.0px), 44% calc(100% - 4.5px), 34% calc(100% - 1.4px), 24% calc(100% - 2.0px), 14% calc(100% - 2.5px), 4.1px calc(100% - 3.9px), 3.6px 92%, 0.7px 75%, 2.2px 58%, 1.3px 41%, 3.5px 24%);
+  }
+  .has-word .bonus-play.is-share[data-tear="name-that-song"] {
+    --tear-face: polygon(3.9px 1.2px, 6% 1.6px, 16% 0.7px, 26% 3.2px, 36% 2.5px, 46% 3.9px, 56% 2.7px, 66% 1.8px, 76% 0.6px, 86% 1.6px, calc(100% - 2.2px) 3.0px, calc(100% - 1.3px) 8%, calc(100% - 3.7px) 25%, calc(100% - 1.5px) 42%, calc(100% - 1.4px) 59%, calc(100% - 2.8px) 76%, calc(100% - 3.7px) calc(100% - 2.5px), 94% calc(100% - 1.8px), 84% calc(100% - 0.8px), 74% calc(100% - 1.6px), 64% calc(100% - 2.0px), 54% calc(100% - 3.2px), 44% calc(100% - 0.8px), 34% calc(100% - 2.7px), 24% calc(100% - 3.7px), 14% calc(100% - 2.5px), 2.9px calc(100% - 2.4px), 2.4px 92%, 1.2px 75%, 3.6px 58%, 0.9px 41%, 1.5px 24%);
+    --tear-back: polygon(1.0px 3.1px, 6% 2.6px, 16% 4.1px, 26% 2.2px, 36% 4.0px, 46% 4.1px, 56% 0.9px, 66% 1.6px, 76% 1.9px, 86% 4.1px, calc(100% - 0.9px) 1.7px, calc(100% - 3.2px) 8%, calc(100% - 3.1px) 25%, calc(100% - 2.0px) 42%, calc(100% - 1.6px) 59%, calc(100% - 1.5px) 76%, calc(100% - 2.1px) calc(100% - 3.7px), 94% calc(100% - 4.5px), 84% calc(100% - 1.0px), 74% calc(100% - 3.3px), 64% calc(100% - 3.4px), 54% calc(100% - 2.6px), 44% calc(100% - 2.7px), 34% calc(100% - 2.0px), 24% calc(100% - 2.9px), 14% calc(100% - 2.9px), 2.0px calc(100% - 1.4px), 4.4px 92%, 1.0px 75%, 2.7px 58%, 2.6px 41%, 3.5px 24%);
+  }
+  .has-word .bonus-play.is-share[data-tear="redacted"] {
+    --tear-face: polygon(2.1px 1.4px, 6% 1.4px, 16% 2.2px, 26% 2.1px, 36% 1.1px, 46% 2.2px, 56% 1.2px, 66% 1.2px, 76% 3.6px, 86% 1.5px, calc(100% - 3.0px) 3.0px, calc(100% - 3.2px) 8%, calc(100% - 2.8px) 25%, calc(100% - 2.8px) 42%, calc(100% - 2.1px) 59%, calc(100% - 2.9px) 76%, calc(100% - 1.2px) calc(100% - 3.2px), 94% calc(100% - 1.7px), 84% calc(100% - 1.8px), 74% calc(100% - 1.9px), 64% calc(100% - 3.2px), 54% calc(100% - 3.8px), 44% calc(100% - 3.0px), 34% calc(100% - 0.9px), 24% calc(100% - 2.0px), 14% calc(100% - 2.3px), 3.6px calc(100% - 0.9px), 4.0px 92%, 2.9px 75%, 0.8px 58%, 0.8px 41%, 3.6px 24%);
+    --tear-back: polygon(3.4px 1.5px, 6% 2.7px, 16% 4.3px, 26% 3.9px, 36% 3.1px, 46% 3.4px, 56% 1.1px, 66% 0.8px, 76% 1.2px, 86% 0.9px, calc(100% - 0.9px) 1.8px, calc(100% - 3.1px) 8%, calc(100% - 2.4px) 25%, calc(100% - 1.7px) 42%, calc(100% - 0.7px) 59%, calc(100% - 3.5px) 76%, calc(100% - 0.6px) calc(100% - 3.3px), 94% calc(100% - 2.9px), 84% calc(100% - 3.5px), 74% calc(100% - 1.4px), 64% calc(100% - 3.2px), 54% calc(100% - 2.1px), 44% calc(100% - 1.5px), 34% calc(100% - 3.4px), 24% calc(100% - 2.8px), 14% calc(100% - 3.9px), 4.4px calc(100% - 1.1px), 2.1px 92%, 1.3px 75%, 4.2px 58%, 1.5px 41%, 4.1px 24%);
+  }
+  .has-word .bonus-play.is-share[data-tear="word-cloud"] {
+    --tear-face: polygon(2.3px 1.5px, 6% 0.7px, 16% 1.1px, 26% 2.8px, 36% 1.9px, 46% 3.4px, 56% 0.7px, 66% 1.7px, 76% 2.2px, 86% 2.7px, calc(100% - 1.1px) 2.1px, calc(100% - 3.6px) 8%, calc(100% - 3.9px) 25%, calc(100% - 1.4px) 42%, calc(100% - 2.2px) 59%, calc(100% - 2.3px) 76%, calc(100% - 1.2px) calc(100% - 0.8px), 94% calc(100% - 3.4px), 84% calc(100% - 1.2px), 74% calc(100% - 3.6px), 64% calc(100% - 1.1px), 54% calc(100% - 3.6px), 44% calc(100% - 2.6px), 34% calc(100% - 2.1px), 24% calc(100% - 3.3px), 14% calc(100% - 0.7px), 3.7px calc(100% - 2.5px), 2.2px 92%, 2.8px 75%, 3.0px 58%, 2.9px 41%, 1.5px 24%);
+    --tear-back: polygon(2.2px 3.3px, 6% 2.9px, 16% 2.9px, 26% 1.1px, 36% 2.2px, 46% 1.9px, 56% 1.0px, 66% 4.0px, 76% 2.8px, 86% 2.5px, calc(100% - 0.8px) 2.2px, calc(100% - 3.0px) 8%, calc(100% - 2.5px) 25%, calc(100% - 2.3px) 42%, calc(100% - 1.5px) 59%, calc(100% - 1.7px) 76%, calc(100% - 4.0px) calc(100% - 3.1px), 94% calc(100% - 2.9px), 84% calc(100% - 3.3px), 74% calc(100% - 3.8px), 64% calc(100% - 2.1px), 54% calc(100% - 1.9px), 44% calc(100% - 4.2px), 34% calc(100% - 0.6px), 24% calc(100% - 2.3px), 14% calc(100% - 2.2px), 0.9px calc(100% - 1.9px), 0.5px 92%, 2.4px 75%, 2.0px 58%, 2.1px 41%, 0.7px 24%);
+  }
+  .has-word .bonus-play.is-share[data-tear="so-many-signs"] {
+    --tear-face: polygon(1.5px 3.7px, 6% 1.8px, 16% 3.7px, 26% 1.7px, 36% 1.5px, 46% 1.5px, 56% 3.3px, 66% 1.8px, 76% 1.5px, 86% 2.0px, calc(100% - 0.9px) 0.8px, calc(100% - 1.6px) 8%, calc(100% - 2.7px) 25%, calc(100% - 1.1px) 42%, calc(100% - 3.1px) 59%, calc(100% - 3.4px) 76%, calc(100% - 0.9px) calc(100% - 1.6px), 94% calc(100% - 2.0px), 84% calc(100% - 0.6px), 74% calc(100% - 0.6px), 64% calc(100% - 4.0px), 54% calc(100% - 2.2px), 44% calc(100% - 0.6px), 34% calc(100% - 2.2px), 24% calc(100% - 3.8px), 14% calc(100% - 3.4px), 1.5px calc(100% - 3.1px), 2.3px 92%, 1.1px 75%, 3.7px 58%, 2.9px 41%, 2.5px 24%);
+    --tear-back: polygon(3.2px 1.2px, 6% 0.5px, 16% 0.8px, 26% 3.6px, 36% 2.0px, 46% 1.5px, 56% 3.1px, 66% 3.8px, 76% 2.6px, 86% 1.4px, calc(100% - 4.1px) 1.3px, calc(100% - 3.1px) 8%, calc(100% - 1.7px) 25%, calc(100% - 2.7px) 42%, calc(100% - 3.9px) 59%, calc(100% - 3.1px) 76%, calc(100% - 1.5px) calc(100% - 1.0px), 94% calc(100% - 3.8px), 84% calc(100% - 2.5px), 74% calc(100% - 2.1px), 64% calc(100% - 1.0px), 54% calc(100% - 2.3px), 44% calc(100% - 3.4px), 34% calc(100% - 4.0px), 24% calc(100% - 3.2px), 14% calc(100% - 3.3px), 2.8px calc(100% - 4.3px), 0.9px 92%, 0.5px 75%, 2.5px 58%, 2.4px 41%, 0.9px 24%);
+  }
+  .has-word .bonus-play.is-share[data-tear="running-order"] {
+    --tear-face: polygon(1.9px 1.7px, 6% 3.0px, 16% 2.7px, 26% 2.9px, 36% 1.1px, 46% 3.9px, 56% 1.7px, 66% 3.6px, 76% 3.8px, 86% 1.8px, calc(100% - 2.6px) 2.7px, calc(100% - 3.9px) 8%, calc(100% - 3.7px) 25%, calc(100% - 2.1px) 42%, calc(100% - 3.5px) 59%, calc(100% - 1.0px) 76%, calc(100% - 1.7px) calc(100% - 1.5px), 94% calc(100% - 0.9px), 84% calc(100% - 1.1px), 74% calc(100% - 3.4px), 64% calc(100% - 2.2px), 54% calc(100% - 0.7px), 44% calc(100% - 3.2px), 34% calc(100% - 2.1px), 24% calc(100% - 3.0px), 14% calc(100% - 1.1px), 1.5px calc(100% - 1.7px), 2.2px 92%, 3.9px 75%, 1.0px 58%, 3.5px 41%, 0.7px 24%);
+    --tear-back: polygon(2.0px 0.9px, 6% 1.7px, 16% 3.0px, 26% 3.8px, 36% 1.8px, 46% 4.4px, 56% 3.1px, 66% 3.2px, 76% 4.2px, 86% 3.2px, calc(100% - 1.3px) 2.1px, calc(100% - 2.4px) 8%, calc(100% - 3.2px) 25%, calc(100% - 0.9px) 42%, calc(100% - 2.7px) 59%, calc(100% - 0.6px) 76%, calc(100% - 3.3px) calc(100% - 4.2px), 94% calc(100% - 4.1px), 84% calc(100% - 3.2px), 74% calc(100% - 2.5px), 64% calc(100% - 4.2px), 54% calc(100% - 4.0px), 44% calc(100% - 1.1px), 34% calc(100% - 2.4px), 24% calc(100% - 3.9px), 14% calc(100% - 1.3px), 2.9px calc(100% - 2.5px), 0.9px 92%, 4.2px 75%, 4.1px 58%, 2.2px 41%, 2.9px 24%);
+  }
+  .has-word .bonus-play.is-share[data-tear="the-capitals"] {
+    --tear-face: polygon(2.2px 2.7px, 6% 3.8px, 16% 2.6px, 26% 2.3px, 36% 3.6px, 46% 2.6px, 56% 2.9px, 66% 2.8px, 76% 0.7px, 86% 1.9px, calc(100% - 1.7px) 2.9px, calc(100% - 3.8px) 8%, calc(100% - 3.1px) 25%, calc(100% - 1.4px) 42%, calc(100% - 1.3px) 59%, calc(100% - 3.6px) 76%, calc(100% - 0.9px) calc(100% - 2.8px), 94% calc(100% - 2.9px), 84% calc(100% - 3.8px), 74% calc(100% - 0.8px), 64% calc(100% - 0.9px), 54% calc(100% - 1.9px), 44% calc(100% - 3.9px), 34% calc(100% - 1.8px), 24% calc(100% - 3.3px), 14% calc(100% - 1.8px), 3.5px calc(100% - 1.5px), 2.4px 92%, 2.1px 75%, 2.7px 58%, 1.1px 41%, 4.0px 24%);
+    --tear-back: polygon(1.4px 3.5px, 6% 1.6px, 16% 3.9px, 26% 0.9px, 36% 0.5px, 46% 4.2px, 56% 3.0px, 66% 0.6px, 76% 4.3px, 86% 0.9px, calc(100% - 0.9px) 2.9px, calc(100% - 1.2px) 8%, calc(100% - 4.2px) 25%, calc(100% - 4.3px) 42%, calc(100% - 3.4px) 59%, calc(100% - 3.9px) 76%, calc(100% - 2.6px) calc(100% - 1.7px), 94% calc(100% - 2.8px), 84% calc(100% - 0.5px), 74% calc(100% - 3.4px), 64% calc(100% - 4.0px), 54% calc(100% - 2.5px), 44% calc(100% - 3.0px), 34% calc(100% - 4.2px), 24% calc(100% - 3.2px), 14% calc(100% - 2.3px), 4.1px calc(100% - 1.7px), 0.7px 92%, 3.4px 75%, 4.2px 58%, 2.6px 41%, 2.9px 24%);
+  }
+  .has-word .bonus-play.is-share[data-tear="track-by-track"] {
+    --tear-face: polygon(3.7px 1.0px, 6% 3.8px, 16% 1.0px, 26% 2.6px, 36% 1.9px, 46% 2.1px, 56% 0.8px, 66% 2.3px, 76% 3.0px, 86% 2.7px, calc(100% - 2.4px) 1.4px, calc(100% - 2.3px) 8%, calc(100% - 4.0px) 25%, calc(100% - 1.7px) 42%, calc(100% - 2.7px) 59%, calc(100% - 2.5px) 76%, calc(100% - 0.9px) calc(100% - 1.9px), 94% calc(100% - 3.1px), 84% calc(100% - 1.3px), 74% calc(100% - 3.3px), 64% calc(100% - 1.0px), 54% calc(100% - 3.7px), 44% calc(100% - 1.9px), 34% calc(100% - 3.5px), 24% calc(100% - 3.4px), 14% calc(100% - 2.6px), 1.8px calc(100% - 2.8px), 3.0px 92%, 3.5px 75%, 1.7px 58%, 0.8px 41%, 2.4px 24%);
+    --tear-back: polygon(2.0px 2.4px, 6% 0.8px, 16% 0.8px, 26% 2.5px, 36% 2.1px, 46% 3.9px, 56% 0.7px, 66% 3.8px, 76% 1.4px, 86% 1.2px, calc(100% - 1.0px) 3.9px, calc(100% - 2.9px) 8%, calc(100% - 0.5px) 25%, calc(100% - 3.2px) 42%, calc(100% - 3.8px) 59%, calc(100% - 1.9px) 76%, calc(100% - 0.9px) calc(100% - 4.1px), 94% calc(100% - 1.6px), 84% calc(100% - 3.1px), 74% calc(100% - 2.3px), 64% calc(100% - 1.8px), 54% calc(100% - 1.6px), 44% calc(100% - 1.8px), 34% calc(100% - 3.7px), 24% calc(100% - 2.8px), 14% calc(100% - 0.9px), 2.0px calc(100% - 4.0px), 2.9px 92%, 1.8px 75%, 1.6px 58%, 1.7px 41%, 1.4px 24%);
   }
 
   /* The loop is wider than it is tall, unlike the pencil, so it is sized off its own box rather
@@ -6490,7 +6550,21 @@
     .bonus-play-row { column-gap: 8px; }
     .bonus-play-row .bonus-play { padding-inline: 12px; }
     .bonus-play-row .bonus-play.is-endless { padding-inline: 10px; }
-    .bonus-play-row .bonus-play.is-share { width: 40px; height: 40px; padding: 0; }
+    .bonus-play-row .bonus-play.is-share { height: 40px; }
+    .bonus-play-row:not(.has-word) .bonus-play.is-share { width: 40px; padding: 0; }
+  }
+  /* The word needs more, so every phone gives a little. Under 390 wide, or with large text, the row is three words and no
+     pictures, and still one row. */
+  @media (max-width: 430px) {
+    .has-word .bonus-play { padding-inline: 12px; gap: 7px; }
+    .has-word .bonus-play.is-endless { padding-inline: 10px; gap: 6px; }
+    .has-word .bonus-play.is-share { padding-inline: 9px; gap: 5px; }
+    body[data-text-size="large"] .has-word :is(.play-nib, .play-loop, .is-share:not([data-state]) svg) { display: none; }
+  }
+  @media (max-width: 389px) { .has-word :is(.play-nib, .play-loop, .is-share:not([data-state]) svg) { display: none; } }
+  @media (max-width: 350px) {
+    body[data-text-size="large"] .has-word { column-gap: 6px; }
+    body[data-text-size="large"] .has-word .bonus-play { padding-inline: 9px; letter-spacing: 0; }
   }
   /* wide enough here for three lines of blurb, not four */
   @media (min-width: 460px) and (max-width: 640px) { .bonus-now-blurb { min-height: 4.8em; } }
@@ -8343,23 +8417,27 @@
     border-top: 1px dotted rgba(var(--line-rgb), 0.3); font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); color: var(--ink-soft);
   }
   .bg-clue-ask { letter-spacing: 0.9px; }
-  .bg-clue-pics { display: flex; gap: 4px; min-width: 124px; color: var(--ink); --sign-card: #fbf7ea; }
+  .bg-clue-pics { display: flex; gap: 7px; min-width: 140px; color: var(--ink); --sign-card: #fbf7ea; }
   :root[data-theme="dark"] .bg-clue-pics { --sign-card: #3a3226; }
-  .bg-clue-pics .sign-mark { width: 28px; height: 28px; filter: none; }
+  .bg-clue-pics .sign-mark { width: 42px; height: 42px; filter: none; }
   .bg-clue-next {
     border: 0; padding: 4px 0; background: none; cursor: pointer; font: inherit; letter-spacing: 0.4px; color: var(--red-pen);
     text-decoration: underline dashed; text-decoration-thickness: 1px; text-underline-offset: 4px;
   }
   .bg-clue-next:focus-visible { outline: 1.5px dashed currentColor; outline-offset: 3px; }
   .bg-clue .picture-keys { margin-left: auto; }
-  @media (max-width: 560px) { .bg-clue { gap: 10px; } .bg-clue-next { margin-left: auto; padding: 12px 0; margin-block: -8px; } }
-  /* A finger's reach for "another" goes up and to the sides, and the pair under it reaches down instead of up. */
+  @media (max-width: 560px) {
+    .bg-clue { gap: 6px 10px; }
+    .bg-clue-ask { flex: 1 0 100%; }
+    .bg-clue .picture-keys { margin-top: 4px; }
+    .bg-clue-next { margin-left: auto; padding: 12px 0; margin-block: -8px; }
+  }
+  /* A finger's reach for "another" goes up and to the sides, and stops short of the key under it. */
   @media (pointer: coarse) {
     .bg-clue-next { position: relative; }
     .bg-clue-next::after { content: ""; position: absolute; inset: -8px -4px -3px; }
-    .bg-clue .bracelet-action::after { inset: -3px -2px -13px; }
   }
-  @media (max-width: 360px) { .bg-clue { gap: 14px 7px; padding-top: 14px; } :is(.bg-clue-ask, .bg-clue-next) { letter-spacing: 0; } .bg-clue-pics { gap: 2px; min-width: 0; } .bg-clue-pics .sign-mark { width: 20px; height: 20px; } }
+  @media (max-width: 360px) { .bg-clue { gap: 14px 7px; padding-top: 14px; } :is(.bg-clue-ask, .bg-clue-next) { letter-spacing: 0; } .bg-clue-pics { gap: 5px; min-width: 0; } .bg-clue-pics .sign-mark { width: 34px; height: 34px; } }
 
   /* ---- The run's charms, lying on the desk under the back cover ----
      Outside the card and under the keys (see bonusCharmRow in app.js), 20px below them: the row of
@@ -11891,6 +11969,10 @@
   body.sent-open #friendTag { visibility: hidden; }
   .sent-note { margin: 14px 0 0; font-family: var(--type); font-size: calc(12.5px + var(--text-size-adjust)); line-height: 1.5; color: var(--ink); text-wrap: pretty; }
   .sent-new { margin: 14px 0 0; padding: 9px 13px 10px; background: color-mix(in srgb, #efb73e 26%, transparent); font-family: var(--hand); font-size: calc(20px + var(--text-size-adjust)); line-height: 1.2; color: var(--ink); text-wrap: pretty; }
+  /* The same line in place of the rule, on an album's page or a guest's, for a first game ever (newHereHTML in app.js). "Not
+     played yet" goes: nothing has been. */
+  .sent-new.is-rule { margin: 6px 0 0; padding: 6px 12px 7px; max-width: 460px; }
+  .chall-detail:has(.sent-new) .chall-meta { display: none; }
   /* The other ways on are the end row's own linen keys (.end-key), as wide together as the card over them. */
   .sent-stack { width: min(440px, 100vw - 28px); }
   .sent-stack .brief-card { box-sizing: border-box; width: 100%; max-width: none; margin-inline: 0; }
@@ -12803,6 +12885,21 @@
   /* A sealed page has no picture to take yet, and no pages to show. */
   .bracelet-keepsake.is-sealed > * { display: none; }
 
+  /* The nudge (offerNudge in app.js): one line in the pen over the pair, with the editor's arrow down to the first. It is
+     written in once the score has landed. Two sentences, each on its own left edge where it takes a second line. */
+  .nudge {
+    display: flex; align-items: flex-end; gap: 4px; width: fit-content; margin: 0 0 5px; padding-left: 26px; color: var(--ink);
+    font-family: var(--hand); font-weight: 700; font-size: calc(22px + var(--text-size-adjust)); line-height: 1;
+    animation: seal-score 0.8s cubic-bezier(.35, .1, .5, 1) calc(var(--press-wait, 0.4s) + 0.7s) both;
+  }
+  .nudge[hidden] { display: none; }
+  .nudge-arrow { flex: none; width: 27px; height: 28px; margin-bottom: -1px; fill: none; stroke: currentColor; stroke-width: 1.7; stroke-linecap: round; stroke-linejoin: round; }
+  .nudge-say { display: flex; flex-wrap: wrap; column-gap: 0.4em; padding-bottom: 8px; }
+  @media (max-width: 560px) { .nudge { padding-left: 14px; gap: 2px; font-size: calc(20px + var(--text-size-adjust)); } }
+  @media (max-width: 359px) { .nudge { padding-left: 0; font-size: calc(19px + var(--text-size-adjust)); } }
+  body:is([data-reduce-motion="on"], [data-anim-speed="instant"]) .nudge { animation: none; }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .nudge { animation: none; } }
+
   /* ---------- The two picture buttons: short bracelets that spell what they do ----------
      paintWordKeys in app.js strings them out of js/wordbeads.js, in the strand's own beads and letter cubes.
      The card each is threaded onto is the button. The first is the one that shares, so it is the one in colour:
@@ -12862,9 +12959,6 @@
   }
   .words-line button[data-state] { text-decoration: none; }
   .words-line button:focus-visible { outline: 1.5px dashed currentColor; outline-offset: 2px; }
-  /* Where the first card's line runs to two, the second's does as well, or it leaves a hole under it. */
-  @media (max-width: 359px) { .is-second:not([data-state]) > .wk-cap { padding: 0 24px; } }
-  @media (max-width: 414px) { body[data-text-size="large"] .is-second:not([data-state]) > .wk-cap { padding: 0 24px; } }
   body:is([data-reduce-motion="on"], [data-anim-speed="instant"]) :is(.word-key, .wk-cube) { transition: none; }
   body[data-reduce-motion="on"] :is(.word-key:hover, .word-key:hover .wk-cube) { transform: none; }
   @media (prefers-reduced-motion: reduce) {
@@ -12928,7 +13022,8 @@
     .picture-keys { width: 100%; container-type: inline-size; font-size: calc(11px + var(--text-size-adjust)); }
     .picture-keys.is-small { gap: 5px; font-size: calc(10px + var(--text-size-adjust)); }
     .bracelet-action { flex: 1 1 0; min-width: 0; padding: 3px 2px; letter-spacing: 0; font-size: inherit; }
-    .is-small .bracelet-action { min-width: 0; min-height: 30px; font-size: inherit; }
+    .is-small .bracelet-action { min-width: 0; min-height: 40px; font-size: inherit; }
+    .rl-foot .bracelet-action { min-height: 30px; }   /* the front of the Ruthless page is fitted to one screen */
     .is-small .keepsake-ic { width: 13px; height: 13px; }
     .bracelet-action:is([data-state="busy"], [data-state="failed"]) .keepsake-ic { display: none; }
     .bracelet-action[data-state="failed"] .bg-keep-lab { white-space: normal; }
@@ -12950,6 +13045,7 @@
   /* The pair in a line of its own under what it takes, with a few words or a way on at the other end. */
   .keep-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-top: 16px; font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); color: var(--ink-soft); }
   .bonus-shelf .keep-row { margin-top: 6px; }
+  .guest-rack + .keep-row { margin: -8px 0 6px; }   /* the last rail keeps room under it for a pass to swing in */
   .bonus-shelf .keep-row .bonus-charms { margin: 0 -7px 0 auto; }   /* its last letter on the page's edge, not the room round it */
 
   /* The list of pages, folded shut: the sheet's own first strip, with the crease and the back of the paper that the
@@ -19035,12 +19131,12 @@
     .credit-row { gap: 10px; padding: 11px 2px; }
     .credit-who { font-size: calc(24px + var(--text-size-adjust)); }
   }
-  /* The About tab's door to the page. A button in the feedback link's clothes, so the two
-     postscripts under the pinned notes read as a pair. */
-  button.about-credits {
+  /* The About tab's door to the page, and "Tell a friend" beside it. Buttons in the feedback link's clothes, so the
+     postscripts under the pinned notes read as one set. */
+  button.about-credits, .about-tell {
     background: none; border: 0; padding: 0; cursor: pointer; color: var(--ink-accent);
   }
-  button.about-credits + .about-feedback { margin-top: 8px; }
+  .about-feedback + .about-feedback { margin-top: 8px; }
 
   /* Index tabs: the divider that opens one family's run of themes. The tab is a paper tab
      stuck to the page, square on the left where it meets the margin and rounded off on the
@@ -21902,6 +21998,8 @@
      stands down while a field has the caret rather than sit over the dropdown. */
   @media (max-width: 560px) {
     body.is-typing .settings-gear { visibility: hidden; }   /* set in app.js, not :has(:focus): see .challenge-tab */
+    /* The how to play note is placed over that corner. */
+    body.in-game #coachmark:not([hidden]) ~ .settings-gear { visibility: hidden; }
   }
   /* And for the whole of a bonus page being played: it stands on the end of the last card, where a thumb
      reaching for an answer opened Settings. */
@@ -24093,8 +24191,10 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   @media (max-width: 340px) { .set-tab { letter-spacing: 0.6px; } body[data-text-size="large"] .set-tab { font-size: 12px; letter-spacing: 0; } }
   .set-length { flex-wrap: wrap; }   /* six a finger wide are as wide as the narrowest phone's sheet */
   .set-length-opt:first-of-type { margin-left: -15px; }   /* a finger's width of room round each must not push the first in from the words above it */
-  /* The two links under the pinned notes, side by side and each a whole target. */
+  /* The links under the pinned notes, side by side and each a whole target. Three do not fit across a phone, so the first
+     has a line of its own. */
   .about-links { display: flex; justify-content: center; gap: 28px; margin: 2px 0 -6px; }
+  @media (max-width: 560px) { .about-links { flex-wrap: wrap; row-gap: 0; } .about-tell { flex: 1 0 100%; justify-content: center; } }
   #settingsModal .about-links .about-feedback { margin: 0; min-height: 44px; line-height: 16px; --hit: 0 -14px; }
   .fr-title { font-size: calc(29px + var(--text-size-adjust)); }
   .fr-sub { font-size: calc(13px + var(--text-size-adjust)); margin-bottom: 14px; }
