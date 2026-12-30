@@ -284,6 +284,16 @@ test("a phone's keyboard can push the note off the page, and the clock still wai
   assert.match(app, /aim\) > cost \+ 1\) dismissCoachmark\(\{ noRoom: true \}\)/);
 });
 
+test('on a short phone the page goes up by the room the note lacks, and never past the words over the word', () => {
+  const up = (label, over = {}) => { let by = 0; const box = (r) => ({ getBoundingClientRect: () => r });
+    lift(APP, ['makeRoomForNote'], { coachmarkFit: { cost: 9, anchor: box({ bottom: 470 }) }, touchFirst: yes, phoneViewport: yes, pageUp: null, COACH_GAP: 10, COACH_PAD: 8, REST_DESK: 8, coachView: () => ({ bottom: 553 }), $: () => box({ height: 150 }),
+      document: { querySelector: () => box({ top: label }) }, window: { scrollY: 0, scrollBy: (o) => { by = o.top; } }, deskUnder() {}, positionCoachmark: () => 0, ...over }).makeRoomForNote(); return by; };
+  assert.equal(up(300), 85);
+  assert.equal(up(60), 52);
+  assert.equal(up(300, { pageUp: {} }), 0, 'the keyboard has the page');
+  assert.equal(up(300, { touchFirst: no }), 0);
+});
+
 test('the note holds no clock it has no business holding', () => {
   const held = (over) => noteUp(over).hold();
   assert.equal(held({ shownCoachmarkId: '' }), false, 'a phone with no room for the note');

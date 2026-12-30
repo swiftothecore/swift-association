@@ -47405,7 +47405,20 @@ function holdClockForNote(start) {
   roundClockPending = true;
   showTimerFull();
   clockHeldByNote = start;
+  makeRoomForNote();
   return true;
+}
+// A challenge's page has more over its line than any other, and on a short phone that left the note nowhere but on top of the
+// line it is about. The page goes up by what the note lacks, and never past the words over the word.
+function makeRoomForNote() {
+  if (!coachmarkFit.cost || !touchFirst() || !phoneViewport() || pageUp) return;
+  const { anchor, place, avoid, aim } = coachmarkFit, note = $("coachmark"), at = (el) => el.getBoundingClientRect();
+  const lacks = at(anchor).bottom + COACH_GAP + at(note).height + COACH_PAD - coachView().bottom;
+  const by = Math.ceil(Math.min(lacks, at(document.querySelector("#screen-game .word-label")).top - REST_DESK));
+  if (by <= 0) return;
+  deskUnder(screens.game, window.scrollY + by);
+  window.scrollBy({ top: by, behavior: "instant" });
+  coachmarkFit.cost = positionCoachmark(note, anchor, place, avoid, aim);
 }
 function releaseNoteClock() {
   const start = clockHeldByNote;
