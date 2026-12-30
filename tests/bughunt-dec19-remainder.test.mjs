@@ -97,8 +97,8 @@ test("a Ruthless run's last verdict turns to the results, a shelf game's to the 
 });
 
 test("one wrong guess in Track by Track is one false start", () => {
-  const src = cut("  const remark = best ?", "  const chase = best");
-  const say = (trackWrong, rec = { isBest: true }, secs = 61.48) => run({ trackWrong, best: false, rec, secs, roundHundredth: (n) => Math.round(n * 100) / 100, trackSecsSaid: (n) => `${n} seconds` }, src + "\nreturn remark;");
+  const { trackRemark } = lift(APP, "trackRemark", { roundHundredth: (n) => Math.round(n * 100) / 100, trackSecsSaid: (n) => `${n} seconds` });
+  const say = (wrong, rec = { isBest: true }, secs = 61.48) => trackRemark(rec, secs, wrong);
   assert.match(say(1), /^One false start,/);
   assert.match(say(2), /^A couple of false starts,/);
   // With a best to stand against, the line answers the clock first.

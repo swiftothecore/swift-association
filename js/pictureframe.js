@@ -2,8 +2,9 @@
 
    A picture is one sheet of the notebook lying on the game's desk, held down by two strips of tape: the game's name across
    the top in the hand it is signed in everywhere, whatever the picture is about, and a foot with the player's name and the
-   way to the game. js/braceletcard.js draws a bracelet on it, and js/backcard.js a bonus game's back cover. Pure of app
-   state: the caller hands over a `look` (pictureLook in js/app.js), and spreads it into whatever else its picture needs.
+   way to the game. js/braceletcard.js draws a bracelet on it, js/backcard.js a bonus game's back cover,
+   js/ruthlesscard.js a Ruthless run and its six best times, and js/trackcard.js an album written out and all twelve. Pure of
+   app state: the caller hands over a `look` (pictureLook in js/app.js), and spreads it into whatever else its picture needs.
 
      look: { vars, night, highContrast, mark, tape, signature, heartHands }
        vars        the page's own colors (cardVars)          mark   the inks of the title over the page

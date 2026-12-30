@@ -30,7 +30,7 @@ test('the title mark is drawn like every other page mark', () => {
 
 // ---------- the writing is the measurement ----------
 const env = () => ({ RL_LINE_WORDS: num('RL_LINE_WORDS'), RL_LINE_FULL: num('RL_LINE_FULL'), fnv1a });
-const lines = (lens) => [...lift(APP, ['rlRandom', 'rlWord', 'rlLines'], env()).rlLines(lens).matchAll(/--len:([\d.]+)%/g)].map((m) => +m[1]);
+const lines = (lens) => [...lift(APP, ['rlRandom', 'rlWord', 'rlWriting', 'rlLines'], env()).rlLines(lens).matchAll(/--len:([\d.]+)%/g)].map((m) => +m[1]);
 
 test('a longer section is never drawn shorter, and the last line stops where the words do', () => {
   const drawn = [...RUTHLESS_LENSES].sort((a, b) => a.median - b.median).map((l) => ({ l, at: lines(l) }));

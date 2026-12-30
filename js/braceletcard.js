@@ -8,7 +8,8 @@
                    few words in the hand, that stands to its right and the two take half the page each.
      the facts     the rest, small, in one row.
      the foot      who played, and the way to the game.
-   Pure of app state: buildCardMeta and buildTrackMeta in js/app.js say what goes on it. */
+   Pure of app state: buildCardMeta in js/app.js says what goes on it. The two games that are timed have pictures of their own
+   (js/ruthlesscard.js and js/trackcard.js). */
 
 import { tagPicture, tagStyles } from "./tradetag.js";
 import { artFor, SUIT_LOOK, MARK, RED as RED_SUIT } from "./lineupcards.js";
@@ -48,7 +49,7 @@ const STRAND_CSS = (night) =>
 // The strand's beads, for a key to them. Every one is a real bead off this very strand, so it can never be the wrong color.
 const beadsOf = (markup) => [...markup.matchAll(/<g class="b-pony"[^>]*>(.*?)<\/g>/gs)].map((m) => m[1]);
 const isClear = (bead) => /^<use [^>]*fill="#fff" fill-opacity/.test(bead);
-const beadAt = (bead, x, y, size) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(size / 26).toFixed(3)})" stroke-linejoin="round">${bead}</g>`;
+export const beadAt = (bead, x, y, size) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(size / 26).toFixed(3)})" stroke-linejoin="round">${bead}</g>`;
 // What a clear bead is and what the colors are, standing on the rule under the strand: a named page's bead, and a missed one
 // where the run has one. `gap` is the room it needs in the rule.
 function beadKey(words, markup, y, ink) {
@@ -120,7 +121,7 @@ function castNames(artists, markup, y, ink) {
 /* ---------- The score ---------- */
 // The highlighter behind a found song or a beaten score, and the red pen through a song that got away, as the results page has
 // them (.hunt-song and .hunt-strike in styles.css: keep the three in step). `w` is how wide the writing is, and cx its middle.
-function swipe(cx, y, size, w, fill, night) {
+export function swipe(cx, y, size, w, fill, night) {
   const x0 = cx - w / 2 - size * 0.2, x1 = cx + w / 2 + size * 0.2, top = y - size * 0.53, bot = y + size * 0.12, lean = (bot - top) * 0.25;
   const band = (a, b, ink) => `<path d="M${(a + lean).toFixed(1)} ${top.toFixed(1)}H${b.toFixed(1)}L${(b - lean).toFixed(1)} ${bot.toFixed(1)}H${a.toFixed(1)}Z" fill="${ink}"/>`;
   // By day the ink pools where the pen lands and lifts, and thins out of the pool along the pen's own slant.

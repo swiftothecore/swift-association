@@ -105,7 +105,7 @@ import { wordCube, wordInks, wordStrand, wordTurn, wordWidth } from "./wordbeads
 import {
   exportBraceletCard, copyBraceletCard, renderCardPng, buildCardSVG, missesInked,
 } from "./braceletcard.js";
-import { ADDRESS, fontFaceCss, measureText, inkPast, inkIn, pressedStamp, copyPng, downloadPng } from "./pictureframe.js";
+import { ADDRESS, fontFaceCss, measureText, inkPast, inkIn, copyPng, downloadPng } from "./pictureframe.js";
 import { coverPng, readCover } from "./coverpicture.js";
 import { HEART_HANDS_SVG } from "./hearthands.js";
 import { songSwipe } from "./songswipe.js";
@@ -119,6 +119,8 @@ import { renderSetlistPng } from "./setlistcard.js";
 import { renderQuiltPng } from "./quiltcard.js";
 import { renderHomePng } from "./homecard.js";
 import { liftDrawing } from "./pictureparts.js";
+import { renderRuthlessPng, renderRuthlessSheetPng } from "./ruthlesscard.js";
+import { renderTrackPng, renderTrackBoardPng } from "./trackcard.js";
 import { sfx } from "./sound.js";
 import { faviconBlobUrl, faviconSVG } from "./favicon.js";
 import { settleInkEdges, watchInkEdges, inkStart } from "./inkedge.js";
@@ -133,7 +135,7 @@ import * as F13 from "./form13.js";
 import { postmarkSVG, postmarkDate } from "./postmark.js";
 import { zineCover, hasCover } from "./zine.js";
 import { curiousLine, guestTitle, guestNote, runningCount, CURIOUS_TIMES, TYPED_CURIOUS } from "./curious.js";
-import { metronomeStill, liveMetronome } from "./metronome.js";
+import { metronomeStill, liveMetronome, PENCIL } from "./metronome.js";
 import { pageArt, heartsArt, ticketArt, passArt } from "./drawnote.js";
 import { dealBody, bonusDealTerms, ruthlessDealTerms, dealGoal, dealInk } from "./dealcard.js";
 import { ensureSignDefs, signMark } from "./signs.js";
@@ -16567,7 +16569,7 @@ function endRuthlessRun() {
         // of what made this ending read as the main game's.
         `<div class="bg-back-foot"><span>${dotted(beat ? `old best ${fmtTimeFine(rec.was)} · played ${rec.plays}`
             : `best ${fmtTimeFine(rec.best)} · ${note} · played ${rec.plays}`)}</span>` +
-          pictureButtons("rlKeepBtn", "rlSaveBtn", "bracelet", { small: true }) + `</div>` +
+          pictureButtons("rlKeepBtn", "rlSaveBtn", "finished run", { small: true }) + `</div>` +
       `</div>` +
       `<div class="bg-end-actions">` +
         endRow("ruthless", [
@@ -16591,14 +16593,14 @@ function endRuthlessRun() {
     colors: albumPalette(), total: pages.length, tieText: String(pages.length), snapPage,
     songs: pages.map((t) => t.ok ? t.title : null), words: [], times: [],
   });
-  offerPicture("rlKeepBtn", "rlSaveBtn", runPicture);
+  offerPicture("rlKeepBtn", "rlSaveBtn", ruthlessPicture);
   seatRuthlessPages();
   $("backToRuthless").addEventListener("click", () => openRuthless(ruthlessBackTarget));
   $("replayRuthless").addEventListener("click", () => startRuthlessMode(lensId));
 
-  // The finished run, written down for the bracelet keepsake, which is pressed long after
-  // `bonusGame` and `bonusScore` have been cleared: the back cover's snapshot, for that reason.
-  ruthlessCard = { beat, was: rec.was, first: !!rec.isBest && !beat, lens: lens ? lens.label : "", secs, named, pages: pages.length,
+  // The finished run, written down for its picture, which is pressed for long after `bonusGame` and
+  // `bonusScore` have been cleared: the back cover's snapshot, for that reason.
+  ruthlessCard = { at: new Date(), beat, was: rec.was, first: !!rec.isBest && !beat, best: rec.best, lensId, lens: lens ? lens.label : "", secs, named, pages: pages.length, list: pages,
     // The titles on the card again, for "Censor explicit words" switched with it up.
     relist: () => screens.results.querySelectorAll(".rl-page-title").forEach((el, i) => { el.textContent = censor(pages[i].title); }) };
   bonusGame = null;
@@ -18144,6 +18146,19 @@ function openTrackPicker(from) {
   flipAwayToScreen("tracks", () => window.scrollTo({ top: 0, behavior: "instant" }));
 }
 
+// An album with a time to show. An old entry can be missing its best.
+function trackTimed(entry) {
+  return !!entry?.plays && entry.best > 0;
+}
+// The board as a picture: the twelve sleeves with the best times on them, as they lie here, and no total (skill: track-by-track).
+function trackBoardPicture() {
+  const board = loadTracks(), albums = trackAlbums(trackIndexNow()), size = commonNameSize(albums.map(sleeveName)), dateKey = pictureDate();
+  const sleeves = albums.map((a) => { const done = trackTimed(board[a]); return { done, svg: albumSleeve(a, albumColor(a) || "#999999", done ? fmtTimeFine(board[a].best) : "", size) }; });
+  const meta = { ...pictureLook(), sleeves, footer: pictureDay(dateKey) }, done = sleeves.filter((s) => s.done).length;
+  return { noun: "album board", filename: pictureFile("track by track", `${done} of ${albums.length} albums`, dateKey), draw: () => renderTrackBoardPng(meta),
+    words: yourTurn(`I’ve written out ${outOf(done, albums.length)} Taylor Swift albums, track by track, from memory.`, `${SITE_URL}/play/track-by-track`) };
+}
+
 let trackFontsSettled = false;
 function renderTrackPicker() {
   const index = trackIndexNow();
@@ -18180,7 +18195,7 @@ function renderTrackPicker() {
       `<span class="tbt-cap">${sheet.total} tracks</span>` +
     `</button>`;
   });
-  const el = $("tracksBody");
+  const el = $("tracksBody"), kept = albums.some((a) => trackTimed(board[a]));
   el.innerHTML =
     // What a hand has to know before it starts goes over the sleeves. Under them it was more than a
     // screen down on a phone, past all twelve doors into a run.
@@ -18188,10 +18203,13 @@ function renderTrackPicker() {
     `<p class="tbt-sub"><span><span class="sub-clause">Part of a title is enough.</span> <span class="sub-clause">No suggestions,</span> ` +
       `<span class="sub-clause">no skipping,</span> <span class="sub-clause">fastest time wins.</span></span></p>` +
     `<div class="tbt-shelf">${cards}</div>` +
+    // Nothing to show anyone until one of them has a time on it.
+    (kept ? `<div class="tbt-board-keep">${pictureButtons("tbtBoardCopyBtn", "tbtBoardSaveBtn", "twelve albums and your times")}</div>` : "") +
     `<p class="tbt-foot">A wrong guess costs only the seconds it took. ` +
       `Each record runs as long as its edition here, vault and bonus tracks included.</p>`;
   el.querySelectorAll(".tbt-rec").forEach((b) =>
     b.addEventListener("click", () => startTrackRun(b.dataset.album)));
+  if (kept) offerPicture("tbtBoardCopyBtn", "tbtBoardSaveBtn", trackBoardPicture);
   /* A sleeve's labels are measured off the real writing, which cannot be done until Caveat has
      actually arrived: before that the module falls back to a counted width and the strips run a
      little loose. Draw once more when the fonts settle, and only once, so a board opened on a
@@ -18589,7 +18607,7 @@ function endTrackRun() {
      run that completes the set of twelve can count itself. endBonusRun has the same order for the
      same two reasons. */
   foldTrackCharms(snapped, rec);
-  trackCard = { at: new Date(), album: trackSheet.album, secs: snapped, total: trackSheet.total, wrong: trackWrong, rec };
+  trackCard = { at: new Date(), album: trackSheet.album, secs: snapped, total: trackSheet.total, wrong: trackWrong, rec, slow: trackLongestPause() };
   closeTrackSheet(trackEndHead(rec, snapped), bonusCharmRow());
   wireTrackKeep();
 }
@@ -18686,9 +18704,9 @@ function closeTrackSheet(head, finds = "") {
 }
 
 /* ---- The finished album as a picture ----
-   The bracelet card's own page, with the record's sleeve where the strand hangs. A finished run only:
-   one given up kept no time, so there is nothing to show. Written down as the run ends, because the
-   sheet is torn down by the time a picture might be asked for. */
+   The head of the finished sheet: the record's sleeve, the run's time, and what is said of it (js/trackcard.js). A finished
+   run only: one given up kept no time, so there is nothing to show. Written down as the run ends, because the sheet is torn
+   down by the time a picture might be asked for. */
 let trackCard = null;
 // The back cover's own three buttons.
 const trackKeepRow = () =>
@@ -18699,34 +18717,23 @@ function wireTrackKeep() {
 }
 function trackPicture() {
   const meta = buildTrackMeta(), { album, secs, total } = trackCard;
-  return { noun: "album sheet", filename: meta.filename, draw: () => renderCardPng(meta),
+  return { noun: "album sheet", filename: meta.filename, draw: () => renderTrackPng(meta),
     words: yourTurn(`I wrote out all ${total} tracks of ${albumInWords(album)} in ${fmtTimeFine(secs)}, from memory.`, `${SITE_URL}/play/track-by-track`) };
 }
 function buildTrackMeta() {
-  const { album, secs, total, wrong, rec } = trackCard, dateKey = pictureDate(trackCard.at), look = pictureLook();
-  const beat = rec.isBest && rec.plays > 1;
-  // The sleeve carries no time here: the one under it is this run's, and on a slower run the label's would be another.
-  const sleeve = albumSleeve(album, albumColor(album) || "#999999", "",
-    commonNameSize(trackAlbums(trackIndexNow()).map(sleeveName)));
-  const w = 322, h = w * 104 / 160, x = (638 - w) / 2, top = 22;
-  const stats = [{ v: String(total), l: "tracks" }, { v: String(wrong), l: "wrong" }];
-  if (beat) {
-    const by = roundHundredth(rec.was - secs);
-    stats.push({ v: by >= 60 ? fmtTimeFine(by) : by.toFixed(2), l: by >= 60 ? "faster" : "seconds faster" });
-  } else if (!rec.isBest) stats.push({ v: fmtTimeFine(rec.best), l: "your best" });
+  const { album, secs, total, wrong, rec, slow } = trackCard, dateKey = pictureDate(trackCard.at), beat = rec.isBest && rec.plays > 1;
+  // What the page tells the player, said to somebody else.
+  const remark = trackRemark(rec, secs, wrong).replace("You beat your best", "Beat the old best").replace("your best", "the best").replace("You got", "Got");
   return {
-    ...look,
-    shelf: "Track by Track",
-    title: album,
-    says: [`Every track on Taylor Swift's ${album}, in order, from memory.`, `Every track on ${albumInWords(album)}, in order, from memory.`, `Every track on ${albumInWords(album)}, in order.`],
-    // The sleeve stands where a strand would. The stamp is on a slip of its own, so it can be read over the art.
-    braceletMarkup: `<svg viewBox="0 0 638 ${h + top + 4}"><rect x="${x + 3}" y="${top + 3.5}" width="${w}" height="${h}" rx="3" fill="#2b2722" opacity="0.22"/>` +
-      sleeve.replace("<svg ", `<svg x="${x}" y="${top}" width="${w}" height="${h}" `) +
-      (beat ? pressedStamp({ ...look, night: false }, "fastest yet", x + w - 70, top + h - 19, { slip: "#f2ead8" }) : "") + `</svg>`,
-    headline: [{ v: fmtTimeFine(secs), l: "every track, in order" }],
-    stats,
-    footer: pictureDay(dateKey),
-    filename: pictureFile("track by track", album, dateKey),
+    ...pictureLook(),
+    // The sleeve carries no time here: the one beside it is this run's, and on a slower run the label's would be another.
+    sleeve: albumSleeve(album, albumColor(album) || "#999999", "", commonNameSize(trackAlbums(trackIndexNow()).map(sleeveName))),
+    // A record with a second edition says which it was: 1989 has thirteen tracks on one and twenty-one on the other.
+    edition: [trackEdition(album), total + " tracks"].filter(Boolean).join(" · ").replace(/^./, (c) => c.toUpperCase()),
+    time: fmtTimeFine(secs), wrong, beat, remark,
+    facts: [wrong ? wrong + (wrong === 1 ? " wrong guess" : " wrong guesses") : "no wrong guesses", beat ? `old best ${fmtTimeFine(rec.was)}` : rec.isBest ? "a time to beat" : `best so far ${fmtTimeFine(rec.best)}`],
+    pause: slow.title ? `longest pause: ${censor(slow.title)}, ${trackSecsSaid(slow.secs, 1)}` : "",
+    footer: pictureDay(dateKey), filename: pictureFile("track by track", album, timeInFile(fmtTimeFine(secs)), dateKey),
   };
 }
 
@@ -18735,7 +18742,7 @@ function buildTrackMeta() {
 function trackLongestPause() {
   let from = 0, slow = { n: 0, secs: 0 };
   for (const { n, t } of trackMarks) { if (t - from > slow.secs) slow = { n, secs: t - from }; from = t; }
-  return slow;
+  return { ...slow, title: trackSheet.slots.find((s) => s.n === slow.n)?.title || "" };
 }
 
 // Seconds in a sentence: "12.4 seconds", and past a minute the way every time here is written.
@@ -18751,17 +18758,20 @@ function trackEndSleeve() {
     commonNameSize(trackAlbums(trackIndexNow()).map(sleeveName)));
 }
 
+// The line in pen under the time.
+function trackRemark(rec, secs, wrong) {
+  if (rec.isBest && rec.plays > 1) return `You beat your best by ${trackSecsSaid(roundHundredth(rec.was - secs), 2)}.`;
+  // The clock is the score, so once there is a best to stand against, the line answers that first.
+  if (!rec.isBest) return secs === rec.best ? "Level with your best." : `${trackSecsSaid(roundHundredth(secs - rec.best), 2)} slower than your best.`;
+  return wrong === 0 ? "Straight down the sleeve, not a wrong word in it."
+    : wrong === 1 ? "One false start, and then the whole record."
+    : wrong <= 3 ? "A couple of false starts, and then the whole record."
+    : "You got there in the end.";
+}
 function trackEndHead(rec, secs) {
   // A first run takes the record by having nothing to beat, so it is not "fastest yet" any more
   // than its siblings' first back covers are a "new best": the stamp waits for a time to beat.
   const best = rec.isBest && rec.plays > 1;
-  const remark = best ? `You beat your best by ${trackSecsSaid(roundHundredth(rec.was - secs), 2)}.`
-    // The clock is the score, so once there is a best to stand against, the line answers that first.
-    : !rec.isBest ? (secs === rec.best ? "Level with your best." : `${trackSecsSaid(roundHundredth(secs - rec.best), 2)} slower than your best.`)
-    : trackWrong === 0 ? "Straight down the sleeve, not a wrong word in it."
-    : trackWrong === 1 ? "One false start, and then the whole record."
-    : trackWrong <= 3 ? "A couple of false starts, and then the whole record."
-    : "You got there in the end.";
   const chase = best ? `was ${fmtTimeFine(rec.was)}` : rec.isBest ? "a time to beat" : `best ${fmtTimeFine(rec.best)}`;
   const slow = trackLongestPause();
   return `<div class="tbt-end-head${best ? " is-best" : ""}">` +
@@ -18769,10 +18779,10 @@ function trackEndHead(rec, secs) {
       (best ? `<div class="tbt-stamp" aria-hidden="true">fastest yet</div>` : "") + `</div>` +
     `<div class="tbt-end-words">` +
       `<div class="tbt-end-time" role="heading" aria-level="2">${fmtTimeFine(secs)}</div>` +
-      `<p class="tbt-end-remark">${escapeHtml(remark)}</p>` +
+      `<p class="tbt-end-remark">${escapeHtml(trackRemark(rec, secs, trackWrong))}</p>` +
       `<p class="tbt-end-meta">${trackSheet.total} tracks · ${trackWrong}&nbsp;wrong` +
         (chase ? `&nbsp;· <span class="sub-clause">${chase}</span>` : "") + `</p>` +
-      (slow.n ? `<p class="tbt-end-meta">longest pause: ${escapeHtml(censor(trackSheet.slots.find((s) => s.n === slow.n).title))}, <span class="sub-clause">${trackSecsSaid(slow.secs, 1)}</span></p>` : "") +
+      (slow.title ? `<p class="tbt-end-meta">longest pause: ${escapeHtml(censor(slow.title))}, <span class="sub-clause">${trackSecsSaid(slow.secs, 1)}</span></p>` : "") +
       trackKeepRow() +
     `</div></div>`;
 }
@@ -18817,22 +18827,21 @@ function rlWord(rnd, letters) {
    Each line is dealt more words than the widest column holds and wraps the spare ones out of sight,
    so it always ends on a whole word. Seeded per lens: the sheet has to be the same sheet every time
    it is opened. */
-function rlLines(lens) {
+function rlWriting(lens) {
   const rnd = rlRandom(lens.id + "w");
   const full = lens.median / RL_LINE_WORDS, lines = Math.max(1, Math.ceil(full - 0.06));
-  let out = "";
-  for (let i = 0; i < lines; i++) {
+  return Array.from({ length: lines }, (_, i) => {
     const last = i === lines - 1;
     const len = Math.max(12, Math.min(1, full - i) * RL_LINE_FULL + (last ? 0 : rnd() * 6 - 3));
-    let words = "";
-    for (let x = 0; x < 640;) {
-      const word = rlWord(rnd, 1 + Math.floor(rnd() * rnd() * 7 + rnd() * 3.2));
-      words += `<svg class="rl-w" viewBox="0 0 ${word.width} 16" style="--w:${word.width}"><path d="${word.d}"/></svg>`;
-      x += word.width + 6;
-    }
-    out += `<span class="rl-ln" style="--len:${len.toFixed(1)}%">${words}</span>`;
-  }
-  return out;
+    const words = [];
+    for (let x = 0; x < 640; x += words.at(-1).width + 6) words.push(rlWord(rnd, 1 + Math.floor(rnd() * rnd() * 7 + rnd() * 3.2)));
+    return { len, words };
+  });
+}
+// And as it is on the page.
+function rlLines(lens) {
+  return rlWriting(lens).map(({ len, words }) => `<span class="rl-ln" style="--len:${len.toFixed(1)}%">` +
+    words.map((w) => `<svg class="rl-w" viewBox="0 0 ${w.width} 16" style="--w:${w.width}"><path d="${w.d}"/></svg>`).join("") + `</span>`).join("");
 }
 
 /* The page never scrolls. Measure what is actually left below the heading and hand it to the CSS
@@ -19023,10 +19032,14 @@ function renderRuthlessPage() {
     // The wrong guess line is printed on the page being played, where it is needed. This one says what
     // nothing else does: that the clock is about to start, and after that what the lines are for.
     `<p class="rl-foot"><svg class="rl-tip" aria-hidden="true" focusable="false"><use href="#rule-hint"/></svg>` +
-      `<span>${fresh ? "The clock starts as soon as the page turns." : "A shorter section gets to the title sooner."}</span></p>`;
+      `<span>${fresh ? "The clock starts as soon as the page turns." : "A shorter section gets to the title sooner."}</span>` +
+      // Nothing to show anyone until a section has a time.
+      (fresh ? "" : pictureButtons("rlSheetCopyBtn", "rlSheetSaveBtn", "sheet and your times", { small: true })) + `</p>`;
+  document.body.toggleAttribute("data-rl-timed", !fresh);   // a short phone gives the picture keys the desk under the page
   rlDocEl = el.querySelector(".rl-doc");
   el.querySelectorAll(".rl-sec").forEach((b) =>
     b.addEventListener("click", () => startRuthlessMode(b.dataset.lens)));
+  if (!fresh) offerPicture("rlSheetCopyBtn", "rlSheetSaveBtn", ruthlessSheetPicture);
   $("ruthlessCharmsBtn").addEventListener("click", () => openAchievements("ruthless", "ruthless"));
 }
 
@@ -21692,7 +21705,6 @@ function cardSays(friend) {
   if (gameType === "album" && focusAlbum) return [...each(`${hers("Taylor Swift")} from ${albumInWords(focusAlbum)}`), ...each(`A ${what} from ${albumInWords(focusAlbum)}`), ...each(`A ${what} from this album`)];
   if (gameType === "guest" && guestRunId) return [...each(hers(GUESTS.find((g) => g.id === guestRunId)?.name || "guest")), ...each(`A guest’s ${what}`)];
   if (gameType === "lineup") return [`${TOTAL_ROUNDS} words, ${SHELF} artists, and a hand of goals to hold.`];
-  if (gameType === "ruthless") return [`${ruthlessCard?.pages || BONUS_ROUNDS} Taylor Swift lyrics, a word a second. Name the songs fast.`];
   if (gameType === "custom") return [customInfinite() ? `${hers("Taylor Swift")} for every word, on custom rules.`
     : `${plural(customSessionLen, "word")}, on custom rules. ${hers("Taylor Swift")} for each.`];
   return each(hers("Taylor Swift"));
@@ -21725,7 +21737,6 @@ function bestBeaten() {
   if (news === "a new personal best") news = old ? plural(score - parseInt(old, 10), currentMode?.lyricOnly ? "line" : "song") + " past the old best" : "";
   return { old, news, past: $("finalScore").classList.contains("is-past") };
 }
-const offTheBest = (secs) => (secs >= 60 ? fmtTimeFine(secs) + " faster" : secs.toFixed(2) + " seconds faster");
 
 /* What a saved picture is called: what was played, how it went, and the day, so a day's runs do not all land in the
    downloads under one name. Small letters, digits, and hyphens. Anything empty is left out. */
@@ -21735,7 +21746,6 @@ const timeInFile = (time) => String(time).replace(/\.\d+$/, "").replace(":", "m"
 function runFileName(dateKey) {
   const day = dailyRunDate || dateKey, level = currentMode.label;
   if (gameType === "daily") return pictureFile("daily", +dailySerial(day) || day, dailyResultIsSealed() ? "sealed" : `${score} of ${TOTAL_ROUNDS}`);
-  if (gameType === "ruthless" && ruthlessCard) return pictureFile("ruthless", ruthlessCard.lens, timeInFile(fmtTimeFine(ruthlessCard.secs)), dateKey);
   if (gameType === "challenge" && challengeCard) return pictureFile(challengeCard.name, challengeCard.dark && "dark", challengeCard.won ? "won" : "lost", dateKey);
   if (gameType === "infinite") return pictureFile(infiniteVariant === "sudden" ? "sudden death" : "infinite", level, `page ${roundResults.length}`, dateKey);
   if (gameType === "custom") return pictureFile("custom", customPreset && customPreset.name, dateKey);
@@ -21796,13 +21806,6 @@ function buildCardMeta() {
     headline = [strung(correct, TOTAL_ROUNDS), { v: lineupCovered().length + "/" + SHELF, l: "artists" }];
     stats.push({ v: currentMode.label, l: "difficulty" });
     if (clock) stats.push(clock);
-  } else if (gameType === "ruthless" && ruthlessCard) {
-    // Read off the run's own snapshot rather than roundResults, which a Ruthless run never
-    // touches: the bonus loop keeps its pages in bonusLog and would otherwise hand the card
-    // the last classic run's thirteen. The clock is the score here (low wins), so it leads.
-    title = ruthlessCard.lens ? "Ruthless Game: " + ruthlessCard.lens : "Ruthless Game";
-    headline = [{ v: fmtTimeFine(ruthlessCard.secs), l: "total time" },   // not the time taken: a song passed up is charged on top
-      { v: ruthlessCard.named + "/" + ruthlessCard.pages, l: "songs named" }];
   } else if (gameType === "custom") {
     const finite = !customInfinite();
     title = "Custom Game";
@@ -21897,21 +21900,20 @@ function buildCardMeta() {
     stats.push({ v: currentMode.label, l: "difficulty" });
   }
 
-  // The Daily sets its bonus in the headline, and a Ruthless run never sings a line.
+  // The Daily sets its bonus in the headline.
   // A card made of nothing but lines leaves it out, as its results page does (challengeLedger).
   const linesOnly = verseRuleActive() || inkRuleActive();
-  if (verseBonus > 0 && !dailyDate && gameType !== "ruthless" && !linesOnly) stats.push({ v: "+" + verseBonus, l: "verse bonus" });
-  // Only a run that offered hints says how many it took: on any other a 0 reads as a score. A Ruthless run
-  // never touches the count, which is still the last main run's.
+  if (verseBonus > 0 && !dailyDate && !linesOnly) stats.push({ v: "+" + verseBonus, l: "verse bonus" });
+  // Only a run that offered hints says how many it took: on any other a 0 reads as a score.
   // Counted in pages, as the results page counts them (tallyTail).
   const helped = pagesHinted();
-  if (gameType !== "ruthless" && !dailyDate && (helped > 0 || runOfferedHints() || perkHints)) stats.push({ v: String(helped), l: helped === 0 ? "hints used" : helped === 1 ? "page hinted" : "pages hinted" });
+  if (!dailyDate && (helped > 0 || runOfferedHints() || perkHints)) stats.push({ v: String(helped), l: helped === 0 ? "hints used" : helped === 1 ? "page hinted" : "pages hinted" });
 
   // Records voided over the page take the best with them (showTallyBest). A Daily and a challenge keep no best here.
-  const newBest = gameType === "ruthless" ? !!ruthlessCard?.beat : !dailyDate && gameType !== "challenge" && runBeatBest && !$("newBestBanner").hidden;
-  const story = gameType === "ruthless" ? "" : storyPressed();
+  const newBest = !dailyDate && gameType !== "challenge" && runBeatBest && !$("newBestBanner").hidden;
+  const story = storyPressed();
   // How far past the old best the run went. Two stamps leave no room to write it, so there the old best itself is one of the facts.
-  const best = !newBest ? {} : gameType === "ruthless" ? { news: offTheBest(roundHundredth(ruthlessCard.was - ruthlessCard.secs)) } : bestBeaten();
+  const best = newBest ? bestBeaten() : {};
   if (headline[0] && best.past) headline[0].past = true;
   if (story && best.old) stats.push({ v: best.old, l: "old best" });
   // The friend's strand hung under this one goes along, as the page shows it (hangFriendStrand).
@@ -22090,10 +22092,6 @@ const outOf = (got, of) => got === of ? `all ${of}` : `${got} of ${of}`;
 function runWords() {
   const got = roundResults.filter(Boolean).length, game = "Swift to the Song Association", day = dailyRunDate || todayKey();
   if (gameType === "daily") return `${buildShareString(day)}\n${friendLink(day)}`;
-  if (gameType === "ruthless" && ruthlessCard) {
-    const { named, pages, secs, lens } = ruthlessCard;
-    return yourTurn(`I named ${outOf(named, pages)} songs in ${fmtTimeFine(secs)} in the Ruthless Game${lens ? `, ${lens.toLowerCase()} only` : ""}.`, `${SITE_URL}/ruthless`);
-  }
   if (gameType === "challenge" && challengeCard) {
     // The link opens the challenge itself, since a friend's dark side has to be opened by beating it.
     const { id, name } = CHALLENGE_BY_ID[currentChallenge.id], { dark, won } = challengeCard;
@@ -22104,7 +22102,7 @@ function runWords() {
   return yourTurn(`I got ${outOf(got, gameType === "custom" ? roundResults.length : TOTAL_ROUNDS)}${on && ` on ${on}`} in ${game}.`);
 }
 
-// The strand's picture, from the results page's pair and from the Ruthless card's.
+// The strand's picture, from the results page's pair.
 function runPicture() {
   if (dailyResultIsSealed() || !$("resultBracelet").innerHTML.trim()) return null;   // sealed, or nothing strung yet
   const kept = () => unlock("save-first-bracelet-keepsake");
@@ -22195,6 +22193,60 @@ function takeHomeAlbum() {
     drops, dropDefs: blot.querySelector("defs").innerHTML, found: got, foundSays: got < all ? `of ${all} Taylor Swift songs named so far` : "Taylor Swift songs, every one of them named", over: pictureDay(dateKey) };
   return { noun: "home album", filename: pictureFile("home album", album.key, dateKey), draw: () => renderHomePng(meta),
     words: yourTurn(`My home album in Swift to the Song Association is ${albumInWords(album.key)}.`) };
+}
+
+// A Ruthless run's: the time, the metronome, and the ten songs (js/ruthlesscard.js). Read off the run's own snapshot. Its songs'
+// beads are the ones on the strand over the listing, in the order they were strung, so keeping it is keeping that strand, charm and all.
+function buildRuthlessMeta() {
+  const { at, beat, was, first, best, lensId, lens, secs, named, list } = ruthlessCard, look = pictureLook(), dateKey = pictureDate(at);
+  const strand = $("resultBracelet"), beads = [...strand.querySelectorAll(".b-pony")].map((g) => g.innerHTML);
+  const took = (t) => t.note.split(":").reduce((sum, n) => sum * 60 + +n, 0), quick = list.filter((t) => t.ok).sort((a, b) => took(a) - took(b))[0];
+  const stand = beat ? `old best ${fmtTimeFine(was)}` : first ? "a time to beat" : `best so far ${fmtTimeFine(best)}`;
+  return {
+    ...look,
+    lens, lensInk: getComputedStyle(document.body).getPropertyValue("--rl-ink-" + lensId).trim(), time: fmtTimeFine(secs), beat,
+    stand: `${named} of ${list.length} named · ${stand}`.replace(/^(\d+) of \1 /, "all $1 "),
+    metronome: metronomeStill({ lod: 0, ang: 17, ground: true }),
+    songs: list.map((t, i) => ({ ok: t.ok, title: censor(t.title), words: t.words, secs: t.note.replace(/^0:0?/, ""), bead: beads[i] || "",
+      fast: t === quick, swipe: t === quick ? songSwipe(t.title, albumColor(t.album))[look.night ? 1 : 0] : "" })),
+    beadDefs: strand.querySelector("defs")?.innerHTML || "",
+    footer: pictureDay(dateKey), filename: pictureFile("ruthless", lens, timeInFile(fmtTimeFine(secs)), dateKey),
+  };
+}
+// Where its songs were opened, said at the end of a sentence.
+function ruthlessFrom(label) {
+  return label === "From the Top" ? "from the top" : `${label.toLowerCase()} only`;
+}
+function ruthlessPicture() {
+  if (!ruthlessCard) return null;
+  const meta = buildRuthlessMeta(), { named, pages, secs, lens } = ruthlessCard;
+  return { noun: "Ruthless run", filename: meta.filename, draw: () => renderRuthlessPng(meta), kept: () => unlock("save-first-bracelet-keepsake"),
+    words: yourTurn(`I named ${outOf(named, pages)} songs in ${fmtTimeFine(secs)} in the Ruthless Game, ${ruthlessFrom(lens)}.`, `${SITE_URL}/ruthless`) };
+}
+// And its page's: the six sections as they are written there, with the best time for each.
+function buildRuthlessSheetMeta() {
+  const css = getComputedStyle(document.body), dateKey = pictureDate(), pencil = {};
+  // The pencil grays are mixed on the page out of its own ink and paper, so they are read off it.
+  const probe = document.createElement("i");
+  probe.className = "mm";
+  probe.style.position = "fixed";
+  document.body.append(probe);
+  for (const k of Object.keys(PENCIL)) { probe.style.color = PENCIL[k]; pencil[k] = getComputedStyle(probe).color; }
+  probe.remove();
+  return {
+    ...pictureLook(), pencil,
+    sections: RUTHLESS_RUNNING_ORDER.map((id) => ruthlessLens(id)).filter(Boolean).map((lens) => {
+      const rec = ruthlessRecord(lens.id), ink = css.getPropertyValue("--rl-ink-" + lens.id).trim();
+      return { label: lens.label, ink, lines: rlWriting(lens), best: rec.best, time: rec.plays ? fmtTimeFine(rec.best) : "", note: rec.plays ? ruthlessNamed(rec) : "",
+        metronome: metronomeStill(rec.plays ? { stroke: ink } : { pencil: true, ang: 0 }) };
+    }),
+    footer: pictureDay(dateKey), filename: pictureFile("ruthless", "best times", dateKey),
+  };
+}
+function ruthlessSheetPicture() {
+  const meta = buildRuthlessSheetMeta(), { label, time } = meta.sections.filter((s) => s.time).sort((a, b) => a.best - b.best)[0];
+  return { noun: "Ruthless sheet", filename: meta.filename, draw: () => renderRuthlessSheetPng(meta),
+    words: yourTurn(`My best time for 10 songs in the Ruthless Game is ${time}, ${ruthlessFrom(label)}.`, `${SITE_URL}/ruthless`) };
 }
 
 // A bonus run's back cover. Its charm is its own and deliberately not the bracelet's: keeping one must never hand out

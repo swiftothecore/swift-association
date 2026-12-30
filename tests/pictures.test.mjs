@@ -134,7 +134,7 @@ test("a saved picture is named for what was played, in small letters, digits, an
 test("the line with a shared run says how it went and links to the same thing", () => {
   const { yourTurn, outOf } = new Function("SITE_URL", src.match(/^const yourTurn = [^]*?^const outOf = .*$/m)[0] + "\nreturn { yourTurn, outOf };")("https://x.y");
   const line = (over) => lift(APP, "runWords", { yourTurn, outOf, SITE_URL: "https://x.y", TOTAL_ROUNDS: 13, roundResults: [true, false, true], todayKey: () => "2026-12-28", dailyRunDate: null, focusAlbum: null,
-    albumInWords: (a) => (a === "Taylor Swift" ? "her debut album" : a), fmtTimeFine: () => "3:13.35", buildShareString: (d) => `the day ${d}`, friendLink: () => "the friend link", ruthlessCard: null, challengeCard: null,
+    albumInWords: (a) => (a === "Taylor Swift" ? "her debut album" : a), fmtTimeFine: () => "3:13.35", buildShareString: (d) => `the day ${d}`, friendLink: () => "the friend link", challengeCard: null,
     CHALLENGE_BY_ID: { "vanishing-word": { id: "vanishing-word", name: "Vanishing Word" } }, currentChallenge: { id: "vanishing-word" }, infiniteVariant: "3lives", ...over }).runWords();
   const game = "Swift to the Song Association";
   assert.equal(line({ gameType: "classic" }), `I got 2 of 13 in ${game}. Your turn: https://x.y`);
@@ -143,7 +143,6 @@ test("the line with a shared run says how it went and links to the same thing", 
   assert.equal(line({ gameType: "daily" }), "the day 2026-12-28\nthe friend link");
   assert.equal(line({ gameType: "infinite", infiniteVariant: "sudden" }), `I reached page 3 of a Sudden Death run in ${game}. Your turn: https://x.y`);
   assert.equal(line({ gameType: "challenge", challengeCard: { won: false, dark: true } }), `The dark side of Vanishing Word beat me in ${game}. Your turn: https://x.y/dare/vanishing-word`);
-  assert.equal(line({ gameType: "ruthless", ruthlessCard: { named: 7, pages: 10, secs: 1, lens: "Chorus" } }), "I named 7 of 10 songs in 3:13.35 in the Ruthless Game, chorus only. Your turn: https://x.y/ruthless");
 });
 
 test("what is said about a picture has a line of its own on every page, that an open sheet does not shut", () => {

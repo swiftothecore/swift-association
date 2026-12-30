@@ -182,13 +182,15 @@ test("a run that has ended turns to its back cover once, however often it is ask
 /* ---------- Track by Track, and Ruthless ---------- */
 
 test("a finished album can be kept as a picture, and one given up cannot", () => {
-  const meta = (rec, secs) => lift(APP, ["buildTrackMeta", "fmtTimeFine"], { pressedStamp: (_look, words) => `[${words}]`, pictureLook: () => ({}), roundHundredth, trackCard: { album: "Red", secs, total: 30, wrong: 2, rec }, albumSleeve: () => "<svg ></svg>", trackAlbums: () => ["Red"], sleeveName: String }).buildTrackMeta();
+  const meta = (rec, secs, wrong = 2) => lift(APP, ["buildTrackMeta", "trackRemark", "trackSecsSaid", "fmtTimeFine"], { pictureLook: () => ({}), roundHundredth, trackEdition: () => "Taylor's Version",
+    trackCard: { album: "Red", secs, total: 30, wrong, rec, slow: { title: "Mine", secs: 9 } }, albumSleeve: (...a) => a[2], trackAlbums: () => ["Red"], sleeveName: String, censor: String, timeInFile: String, pictureFile: (...a) => a.join(" ") }).buildTrackMeta();
   const beat = meta({ isBest: true, plays: 3, best: 100, was: 112.5 }, 100);
-  assert.deepEqual([beat.title, beat.headline[0].v, beat.stats.map((s) => `${s.v} ${s.l}`)], ["Red", "1:40.00", ["30 tracks", "2 wrong", "12.50 seconds faster"]]);
-  assert.match(beat.braceletMarkup, /\[fastest yet\]/);
-  const slower = meta({ isBest: false, plays: 3, best: 90, was: 90 }, 100);
-  assert.equal(slower.stats[2].v + " " + slower.stats[2].l, "1:30.00 your best");
-  assert.doesNotMatch(slower.braceletMarkup, /fastest/);
+  assert.deepEqual([beat.time, beat.beat, beat.edition, beat.remark, beat.facts], ["1:40.00", true, "Taylor's Version · 30 tracks", "Beat the old best by 12.50 seconds.", ["2 wrong guesses", "old best 1:52.50"]]);
+  assert.equal(beat.sleeve, "", "the label's time would be a second one");
+  const slower = meta({ isBest: false, plays: 3, best: 90, was: 90 }, 100, 1);
+  assert.deepEqual([slower.beat, slower.remark, slower.facts, slower.pause], [false, "10.00 seconds slower than the best.", ["1 wrong guess", "best so far 1:30.00"], "longest pause: Mine, 9.0 seconds"]);
+  assert.deepEqual(meta({ isBest: true, plays: 1, best: 100, was: 0 }, 100, 0).facts, ["no wrong guesses", "a time to beat"]);
+  for (const rec of [{ isBest: true, plays: 1 }, { isBest: true, plays: 2, was: 120 }, { isBest: false, best: 90 }, { isBest: false, best: 100 }]) assert.doesNotMatch(meta(rec, 100, 9).remark, /\byou/i, "somebody else is reading it");
   let head = "";
   lift(APP, "giveUpTrackRun", { trackSheet: { total: 3, slots: [{ n: 1, title: "Mine" }] }, trackAt: 0, escapeHtml, censor: String, closeTrackSheet: (h) => { head = h; }, trackKeepRow: () => "[picture]" }).giveUpTrackRun();
   assert.match(head, /no time kept/);

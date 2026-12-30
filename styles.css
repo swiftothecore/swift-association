@@ -6569,6 +6569,8 @@
   }
   .tbt-rec:hover { transform: translateY(-3px) rotate(-0.6deg); }
   .tbt-rec:focus-visible { outline: 2px dotted rgba(var(--line-rgb), 0.5); outline-offset: 3px; }
+  /* The board as a picture, once a sleeve has a time on it. */
+  .tbt-board-keep { margin: 0 0 13px; }
   .tbt-foot {
     font-family: var(--type); font-size: calc(10.5px + var(--text-size-adjust));
     color: var(--ink-soft); line-height: 1.6; margin: 0; max-width: 56ch;
@@ -6793,7 +6795,7 @@
      left edge as the list under it. */
   .tbt-end { margin: 0 0 16px; padding: 6px 0 4px; }
   .tbt-end-head { --hang: 0px; display: flex; align-items: center; gap: 0 26px; margin-bottom: calc(18px + var(--hang)); }
-  .tbt-end-head.is-best { --hang: 6px; }   /* room for what hangs off the sleeve's foot */
+  .tbt-end-head.is-best { --hang: 13px; }   /* room for what hangs off the sleeve's foot */
   .tbt-end-sleeve { position: relative; flex: none; width: 182px; }
   /* 700, like every other number this notebook writes big (the personal best, the keepsake
      counter, a challenge's name). Caveat ships 400-700 in one variable file, and this was the
@@ -6831,7 +6833,7 @@
      run that actually took the record, so it can be as loud as a stamp is. The paper and the ink are
      the sleeve's, and it is dimmed with the sleeve at night. */
   .tbt-stamp {
-    position: absolute; right: -14px; bottom: -14px; transform: rotate(-7deg);
+    position: absolute; right: -10px; bottom: -22px; transform: rotate(-7deg);
     font-family: var(--type); font-weight: 700; font-size: calc(11px + var(--text-size-adjust));
     letter-spacing: 1.4px; text-transform: uppercase; white-space: nowrap;
     color: #a8322e; background: #f2ead8; border: 2px solid; border-radius: 3px; padding: 4px 6px 3px 8px;
@@ -6842,12 +6844,12 @@
   @media (max-width: 560px) {
     .tbt-end { padding-top: 2px; }
     .tbt-end-head { flex-wrap: wrap; gap: 0 18px; margin-bottom: 13px; }
-    .tbt-end-head.is-best { --hang: 10px; }
+    .tbt-end-head.is-best { --hang: 15px; }
     .tbt-end-sleeve { width: 128px; }
     .tbt-end-sleeve, .tbt-end-time { margin-bottom: calc(8px + var(--hang)); }   /* the same under both, or they part company */
     .tbt-end-words { display: contents; }
     .tbt-end-words > :not(.tbt-end-time) { flex: 0 0 100%; }
-    .tbt-stamp { right: -10px; bottom: -14px; font-size: calc(9.5px + var(--text-size-adjust)); letter-spacing: 1px; }
+    .tbt-stamp { right: -10px; bottom: -19px; font-size: calc(9.5px + var(--text-size-adjust)); letter-spacing: 1px; }
   }
   @media (max-width: 350px) {
     .tbt-end-head { column-gap: 16px; }
@@ -9132,6 +9134,9 @@
     letter-spacing: .02em; color: var(--ink-soft); margin: 0; padding-top: clamp(6px, 1.4vh, 12px); line-height: 1.5;
     display: flex; align-items: center; gap: 7px;
   }
+  /* The sheet as a picture, once a section has a time. A phone has no room for the tip as well, and by then the times say it. */
+  .rl-foot .picture-keys { margin: 0 6px 0 auto; }   /* its right edge is the metronomes' */
+  @media (max-width: 560px) { .rl-foot:has(.picture-keys) > :not(.picture-keys) { display: none; } }
   /* The tip's bulb is the hints rule mark's own drawing, borrowed rather than redrawn, so the
      notebook keeps one lightbulb. It sits in the footnote's ink, never at rule-row weight.
      Centred by its box, the screw base hangs well under the baseline while the rays barely clear
@@ -9145,7 +9150,13 @@
 
   /* On a window too short for the whole sheet, the footnote goes before the document does: it is
      a reminder, and the six sections are the screen. */
-  @media (max-height: 640px) { .rl-foot { display: none; } }
+  @media (max-height: 640px) { .rl-foot:not(:has(.picture-keys)) { display: none; } }
+  /* On a short phone the picture keys stop short of the Settings button on this corner, so the desk kept clear for it goes to them. */
+  @media (max-width: 560px) and (max-height: 640px) {
+    .rl-foot .picture-keys { margin-right: 18px; }
+    .rl-foot:has(.picture-keys) { padding-top: 4px; }
+    body[data-screen="ruthless"][data-rl-timed] { padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)); }
+  }
   @media (max-height: 680px) { body[data-text-size="large"] .rl-foot { display: none; } }
   @media (max-width: 560px), (pointer: coarse) {
     .rl-sec { min-height: 44px; }
@@ -9169,6 +9180,7 @@
      clear of the last section. */
   @media (max-width: 560px) and (max-height: 600px) {
     :is(#screen-ruthless, [data-flip-id="screen-ruthless"]).card:not(.is-booting) { padding-top: 7px; padding-bottom: 16px; }
+    #screen-ruthless.card:has(.picture-keys):not(.is-booting) { padding-bottom: 8px; }
     :is(#screen-ruthless, [data-flip-id="screen-ruthless"]) .stats-nav { margin-bottom: 0; }
   }
   @media (max-width: 340px) {

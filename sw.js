@@ -157,6 +157,8 @@ const ASSETS = [
   "js/quiltcard.js",
   "js/homecard.js",
   "js/songswipe.js",
+  "js/ruthlesscard.js",
+  "js/trackcard.js",
   "js/backcard.js",
   "js/cluecard.js",
   "js/clipcard.js",

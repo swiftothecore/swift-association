@@ -97,7 +97,6 @@ test("the picture has a 0 only for a run that offered hints", () => {
   assert.deepEqual(card({}).stats, []);
   assert.deepEqual(card({ runOfferedHints: () => true }).stats, ["0 hints used"]);
   assert.deepEqual(card({ gameType: "daily", dailyShareTime: 12, runOfferedHints: () => true }).stats, []);
-  assert.deepEqual(card({ gameType: "ruthless", ruthlessCard: { secs: 50, named: 7, pages: 10 }, roundHinted: HINTED, runOfferedHints: () => true }).stats, [], "the last main run's hints are not its own");
 });
 
 test("an endless Custom run leads with its pages, on the page and in the picture", () => {

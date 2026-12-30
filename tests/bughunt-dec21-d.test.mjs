@@ -87,7 +87,7 @@ function cardChips(over) {
     Date, TOTAL_ROUNDS: 13, todayKey: () => '2026-12-21', GAMETYPE_LABELS: { classic: 'Classic' }, GUESTS: [{ id: 'g', name: 'A Guest' }],
     roundResults: Array(13).fill(true), roundTimes: Array(13).fill(4), gameTimedRounds: 13, gameTimeSum: 52, verseBonus: 6, hintsUsed: 0,
     currentMode: { label: 'Normal', seconds: 10 }, customInfinite: () => false, customSessionLen: 13, customPreset: null,
-    challengeCard: null, currentChallenge: null, focusAlbum: null, guestRunId: null, ruthlessCard: null, dailyResultIsSealed: () => false,
+    challengeCard: null, currentChallenge: null, focusAlbum: null, guestRunId: null, dailyResultIsSealed: () => false,
     fmtTime: (s) => `0:${s}`, fmtClock: () => '', ...over };
   const { buildCardMeta } = lift(APP, ['buildCardMeta', 'tallyTime', 'relaxedStopwatch', 'verseRuleActive', 'inkRuleActive'], env);
   const meta = buildCardMeta();
@@ -112,8 +112,6 @@ test('a saved card keeps the time and the verse bonus its results page printed',
     const chips = cardChips({ ...runs.challenge, currentChallenge: { rule } });
     assert.ok(!chips.some((c) => /verse bonus/.test(c)), `${rule}: ${chips.join(', ')}`);
   }
-  const ruthless = cardChips({ gameType: 'ruthless', ruthlessCard: { lens: 'Chorus', secs: 90, named: 8, pages: 10 } });
-  assert.ok(!ruthless.some((c) => /verse bonus/.test(c)), 'a Ruthless run sings nothing; the bonus was the last run\'s');
   assert.ok(!cardChips({ gameType: 'classic', verseBonus: 0 }).some((c) => /verse bonus/.test(c)));
 });
 

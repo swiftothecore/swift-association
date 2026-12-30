@@ -199,7 +199,7 @@ test('quitting an album goes to the board of albums, and its other doors where t
 
 function headFor({ marks = [{ n: 1, t: 3 }, { n: 2, t: 15.4 }, { n: 3, t: 17 }], wrong = 0, rec, secs }) {
   const env = { trackSheet: sheet(), trackWrong: wrong, trackMarks: marks, escapeHtml: (s) => s, censor: (s) => s, trackEndSleeve: () => '<svg></svg>' };
-  const html = lift(APP, ['trackEndHead', 'trackSecsSaid', 'trackLongestPause', 'fmtTimeFine'], { ...env, roundHundredth: (s) => Math.round(s * 100) / 100 }).trackEndHead(rec, secs);
+  const html = lift(APP, ['trackEndHead', 'trackRemark', 'trackSecsSaid', 'trackLongestPause', 'fmtTimeFine'], { ...env, roundHundredth: (s) => Math.round(s * 100) / 100 }).trackEndHead(rec, secs);
   return { html, said: html.replace(/&nbsp;/g, ' ').replace(/<[^>]+>/g, '|').replace(/\|+/g, '|') };
 }
 
