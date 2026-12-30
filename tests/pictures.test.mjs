@@ -171,7 +171,7 @@ test("the line with a shared run says what was done, for somebody who has never 
   assert.equal(line({ gameType: "classic", roundResults: pages(13), currentMode: { id: "hard", label: "Hard" } }), "I named a Taylor Swift song for all 13 words, on Hard. Your turn: https://x.y");
   assert.equal(line({ gameType: "classic", roundResults: pages(0), currentMode: { id: "ultra", label: "Ultra" } }), "13 words on Ultra, and I couldn’t name one Taylor Swift song. Your turn: https://x.y");
   assert.match(line({ gameType: "classic", currentMode: { id: "lyricist", lyricOnly: true } }), /^I remembered a Taylor Swift lyric for 9 of 13 words\./);
-  for (const [right, says] of [[1, "I named a Taylor Swift song for 1 word."], [0, "1 word, and I couldn’t name one Taylor Swift song."]]) assert.ok(line({ gameType: "custom", roundResults: pages(right, 1) }).startsWith(says), "a Custom run can be one page long");
+  for (const [right, says] of [[1, "I named a Taylor Swift song for 1 word."], [0, "1 word, and I couldn’t name a Taylor Swift song for it."]]) assert.ok(line({ gameType: "custom", roundResults: pages(right, 1) }).startsWith(says), "a Custom run can be one page long");
   assert.equal(line({ gameType: "album", focusAlbum: "Taylor Swift" }), "I named a song from Taylor Swift’s debut album for 9 of 13 words. Your turn: https://swiftassociation.com/album/taylor-swift?9-normal");
   assert.match(line({ gameType: "album", focusAlbum: "Lover", roundResults: pages(0) }), /^13 words, and I couldn’t name one song from Taylor Swift’s Lover\./);
   assert.equal(line({ gameType: "guest" }), "I named an Olivia Rodrigo song for 9 of 13 words. Your turn: https://swiftassociation.com/guest/olivia-rodrigo?9-normal");

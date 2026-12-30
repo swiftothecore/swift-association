@@ -22255,7 +22255,7 @@ function namedWords(got) {
   const pages = roundResults.length, sung = !!currentMode?.lyricOnly, what = sung ? "lyric" : "song", on = onHard();
   const song = gameType === "album" && focusAlbum ? `${what} from ${herAlbum(focusAlbum)}`
     : gameType === "lineup" ? what : `${gameType === "guest" ? guestName() : "Taylor Swift"} ${what}`;   // a lineup is everybody's songs
-  if (!got) return `${plural(pages, "word")}${on}, and I couldn’t ${sung ? "remember" : "name"} one ${song}.`;
+  if (!got) return `${plural(pages, "word")}${on}, and I couldn’t ${sung ? "remember" : "name"} ${pages === 1 ? `${withA(song)} for it` : `one ${song}`}.`;
   return `I ${sung ? "remembered" : "named"} ${withA(song)} for ${pages === 1 ? "1 word" : `${outOf(got, pages)} words`}${on && `,${on}`}.`;
 }
 // An Infinite run's: how far it got, for a friend to get past.
@@ -22355,9 +22355,9 @@ function askWordText({ word, ok, blank, time, n }) {
 function offerAskWord(recap) {
   const words = askWords(), sends = scrapSends();
   if (!words.length) return;
-  recap.insertAdjacentHTML("beforeend", `<div class="recap-ask"><span class="recap-ask-say">ask a friend</span><span class="recap-ask-word" aria-live="polite"></span>` +
+  recap.insertAdjacentHTML("beforeend", `<div class="recap-ask"><span class="recap-ask-say">ask a friend</span><span class="recap-ask-pick"><span class="recap-ask-word" aria-live="polite"></span>` +
     (words.length > 1 ? `<button type="button" class="bg-clue-next">another</button>` : "") +
-    `<button type="button" class="bracelet-action is-link">${keepsakeMark(sends ? SHARE_MARK : COPY_MARK)}<span class="bg-keep-lab">${sends ? "Send" : "Copy"} question</span></button></div>`);
+    `</span><button type="button" class="bracelet-action is-link">${keepsakeMark(sends ? SHARE_MARK : COPY_MARK)}<span class="bg-keep-lab">${sends ? "Send" : "Copy"} question</span></button></div>`);
   const row = recap.querySelector(".recap-ask"), key = row.querySelector(".bracelet-action");
   let at = 0;
   const show = () => { row.querySelector(".recap-ask-word").innerHTML = `<mark>${escapeHtml(printedWord(words[at].word))}</mark>`; };
