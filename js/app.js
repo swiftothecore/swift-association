@@ -47402,16 +47402,21 @@ function refitCoachmark() {
 // the function that starts the page, run by the first letter typed or by the note going away, whichever comes first. A note a phone's
 // keyboard pushed off the page does not start it: only the letter does.
 let clockHeldByNote = null;
+let noteShutOut = false;   // this page was to have the how to play note, and a phone's keyboard left it no room
 function noteHoldsClock() {
   return round === 1 && !roundLocked && !timerId && pageClockTotal() > 0 && !dailyPinnedClock();
 }
 function holdClockForNote(start) {
   // A note on its way out has lost its place (coachmarkFit) but not yet its id, and nothing would come to let the clock go.
-  if (shownCoachmarkId !== "guideType" || !coachmarkFit || $("songInput").value || !noteHoldsClock()) return false;
+  // The cursor is in the line of most first pages before any keyboard is up. Shut out as the page was laid, the note is asked for
+  // again here, where the page is still and can go up for it.
+  if (noteShutOut && !$("songInput").value) layTypeNote(true);
+  const up = shownCoachmarkId === "guideType" && !!coachmarkFit;
+  if (!(up || noteShutOut) || $("songInput").value || !noteHoldsClock()) return false;
   roundClockPending = true;
   showTimerFull();
   clockHeldByNote = start;
-  makeRoomForNote();
+  if (up) makeRoomForNote();
   return true;
 }
 // A challenge's page has more over its line than any other, and on a short phone that left the note nowhere but on top of the
@@ -47436,7 +47441,8 @@ function releaseNoteClock() {
 // `noRoom` is a phone's keyboard coming up over it before a letter is typed: the clock goes on waiting for the letter.
 function dismissCoachmark({ noRoom = false } = {}) {
   releasePageLines();
-  if (!noRoom) releaseNoteClock();
+  if (noRoom) noteShutOut = shownCoachmarkId === "guideType";
+  else releaseNoteClock();
   const el = $("coachmark");
   if (!el || el.hidden) return;
   if (coachmarkDismissTimer) { clearTimeout(coachmarkDismissTimer); coachmarkDismissTimer = null; }
@@ -47467,11 +47473,13 @@ function showCoachmark(id, opts) {
     `<p class="coach-body">${opts.body}</p>` +
     gotBtn;
   el.hidden = false;
-  const cost = positionCoachmark(el, anchor, opts.place, opts.avoid, opts.aim);
+  const { place, avoid, aim } = opts;
+  coachmarkFit = { anchor, place, avoid, aim, cost: positionCoachmark(el, anchor, place, avoid, aim) };
   // With a phone keyboard taking half the screen there is often nowhere left that clears the
   // word, the field and the suggestions. Better no note than one on top of the game: leave it
   // unspent, so it can come back on a page where it fits.
-  if (cost > 0 && touchKeyboardUp()) {
+  if (opts.goUp) makeRoomForNote();
+  if (coachmarkFit.cost > 0 && touchKeyboardUp()) {
     // Whatever note was up is gone now, including one whose fade this call just cancelled, so
     // the id goes too: left on "guideType", it would silence the stuck-page hint for good.
     el.hidden = true; el.innerHTML = "";
@@ -47480,7 +47488,6 @@ function showCoachmark(id, opts) {
   }
   shownCoachmarkId = id;
   markCoachmark(id);
-  coachmarkFit = { anchor, place: opts.place, avoid: opts.avoid, aim: opts.aim, cost };
   // Beat A is shown while page 1 is still turning in, so its anchor is still on the move: placed
   // once, the note was left about 50px off the input on a phone. Follow the anchor for the length
   // of a page turn, re-placing only when it has actually moved.
@@ -47557,21 +47564,27 @@ const GUIDE_BEATS = {
 };
 // Fire one beat now, bypassing every eligibility gate. Returns false if it can't anchor (the
 // board isn't open, or the beat's element is hidden); the dev previews report that.
-function showGuideBeat(id) {
+function showGuideBeat(id, goUp = false) {
   const beat = GUIDE_BEATS[id];
   const anchor = beat && beat.anchor();
   if (!anchor || anchor.hidden) return false;
   const waits = id === "guideType" && noteHoldsClock() ? " The clock starts when you&nbsp;do." : "";
-  return showCoachmark(id, { ...beat, anchor, body: beat.body() + waits, autoMs: beat.autoMs() });
+  return showCoachmark(id, { ...beat, anchor, goUp, body: beat.body() + waits, autoMs: beat.autoMs() });
 }
 
 // Beat A, the first page ever typed on: teach the core action near the input.
 function maybeGuideType() {
+  noteShutOut = false;
   if (coachmarkSeen("guideType")) return;
   if (!firstTypedPage()) return;
   if (round !== 1) return;   // only the opening page
+  layTypeNote();
+}
+function layTypeNote(goUp = false) {
   holdPageLines(true);   // before the note is placed, so it lands in their room
-  if (!showGuideBeat("guideType")) holdPageLines(false);
+  const up = showGuideBeat("guideType", goUp);
+  if (!up) holdPageLines(false);
+  noteShutOut = !up && touchKeyboardUp();   // its clock waits for the first letter all the same
 }
 // Beat B, the instant the first-ever correct match lands: celebrate near the bracelet.
 function maybeGuideMatch() {

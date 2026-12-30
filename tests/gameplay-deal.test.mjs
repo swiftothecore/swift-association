@@ -256,7 +256,7 @@ test('the hints lean to a song the player has named, then a well-known one, then
 /* ---------- The first how to play note ---------- */
 
 const noteUp = (over = {}) => {
-  const env = { shownCoachmarkId: 'guideType', coachmarkFit: {}, round: 1, roundLocked: false, timerId: null, roundClockPending: false, clockHeldByNote: null, settingsPauseActive: false, settingsDeferredRoundClock: false,
+  const env = { shownCoachmarkId: 'guideType', coachmarkFit: {}, noteShutOut: false, round: 1, roundLocked: false, timerId: null, roundClockPending: false, clockHeldByNote: null, settingsPauseActive: false, settingsDeferredRoundClock: false,
     box: { value: '' }, el: { hidden: false, classList: { add() {}, remove() {} } }, coachmarkDismissTimer: null, coachmarkFadeTimer: null, started: 0, full: 0, pageClockTotal: () => 15, dailyPinnedClock: () => null,
     showTimerFull: () => { env.full++; }, motionReduced: no, animInstant: no, setTimeout: () => 1, clearTimeout() {}, releasePageLines() {}, ...over };
   env.$ = (id) => (id === 'coachmark' ? env.el : env.box);
@@ -284,6 +284,18 @@ test("a phone's keyboard can push the note off the page, and the clock still wai
   assert.match(app, /aim\) > cost \+ 1\) dismissCoachmark\(\{ noRoom: true \}\)/);
 });
 
+test('a note a keyboard left no room for is asked for again once the page is still, and the clock waits either way', () => {
+  for (const fits of [true, false]) {
+    const { env, f, hold } = noteUp({ shownCoachmarkId: '', coachmarkFit: null, noteShutOut: true, asked: [] });
+    env.layTypeNote = (goUp) => { env.asked.push(goUp); if (fits) Object.assign(env, { shownCoachmarkId: 'guideType', coachmarkFit: {}, noteShutOut: false }); };
+    assert.equal(hold(), true);
+    assert.deepEqual([env.asked, env.started], [[true], 0]);
+    f.releaseNoteClock();
+    assert.equal(env.started, 1);
+  }
+  assert.equal(noteUp({ shownCoachmarkId: '', coachmarkFit: null, noteShutOut: true, box: { value: 'l' } }).hold(), false, 'already writing');
+});
+
 test('on a short phone the page goes up by the room the note lacks, and never past the words over the word', () => {
   const up = (label, over = {}) => { let by = 0; const box = (r) => ({ getBoundingClientRect: () => r });
     lift(APP, ['makeRoomForNote'], { coachmarkFit: { cost: 9, anchor: box({ bottom: 470 }) }, touchFirst: yes, phoneViewport: yes, pageUp: null, COACH_GAP: 10, COACH_PAD: 8, REST_DESK: 8, coachView: () => ({ bottom: 553 }), $: () => box({ height: 150 }),
@@ -296,7 +308,7 @@ test('on a short phone the page goes up by the room the note lacks, and never pa
 
 test('the note holds no clock it has no business holding', () => {
   const held = (over) => noteUp(over).hold();
-  assert.equal(held({ shownCoachmarkId: '' }), false, 'a phone with no room for the note');
+  assert.equal(held({ shownCoachmarkId: '' }), false, 'no note was wanted');
   assert.equal(held({ shownCoachmarkId: 'guideMatch' }), false);
   assert.equal(held({ coachmarkFit: null }), false, 'already on its way out, so nothing would start it again');
   assert.equal(held({ box: { value: 'l' } }), false, 'already writing');

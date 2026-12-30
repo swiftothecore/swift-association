@@ -42,7 +42,7 @@ test('Settings opened in page one\'s breath keeps the clock standing, and leavin
 });
 
 test('a how to play note already on its way out does not take hold of the clock', () => {
-  const hold = (leaving, value = '') => { const env = { shownCoachmarkId: 'guideType', noteHoldsClock: () => true, clockHeldByNote: null, coachmarkFit: leaving ? null : {}, showTimerFull() {}, $: () => ({ value }) };
+  const hold = (leaving, value = '') => { const env = { shownCoachmarkId: 'guideType', noteShutOut: false, noteHoldsClock: () => true, clockHeldByNote: null, coachmarkFit: leaving ? null : {}, showTimerFull() {}, $: () => ({ value }) };
     return lift(APP, 'holdClockForNote', env).holdClockForNote(() => {}); };
   assert.equal(hold(false), true);
   assert.equal(hold(true), false, 'nothing would ever have let go of it');
