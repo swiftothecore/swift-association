@@ -84,7 +84,7 @@ test("after a Stats void the ticket's set date never predates the void", () => {
 
 test("the ticket's date is the first game at that score, not the oldest of the five fastest", () => {
   const game = (d, over = {}) => ({ s: 13, t: "classic", m: "medium", d: d + "T09:00:00.000Z", ...over });
-  const log = [game("2026-11-20"), game("2026-09-23"), game("2026-01-01", { m: "hard" }), game("2026-01-02", { t: "daily" }), game("2026-01-03", { s: 12 })];
+  const log = [game("2026-11-20"), game("2026-09-23"), game("2026-01-01", { m: "hard" }), game("2026-01-02", { t: "daily" }), game("2026-01-03", { s: 12 }), game("2026-01-04", { sw: 1 })];
   const c = lift(vm.createContext({
     loadRecords: () => ["2026-11-01", "2026-11-04", "2026-11-09", "2026-11-12", "2026-11-20"].map((date) => ({ score: 13, date })),
     statsVoidedAt: () => "", localDayKeyOf: (iso) => String(iso).slice(0, 10), loadHistory: () => log,

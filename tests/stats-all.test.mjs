@@ -42,6 +42,11 @@ test("finishing three games after partial runs does not invent an improving tren
   assert.doesNotMatch(html, /lately|stp-up/);
 });
 
+test("a run on a friend's thirteen words is on none of the charts, as it is not on the board", () => {
+  const c = harness({ loadHistory: () => [{ s: 13, sw: 1 }, { s: 7 }, { s: 9 }].map((h) => ({ ...h, t: "classic", m: "medium", d: "2026-12-20" })) });
+  assert.deepEqual(Array.from(c.recentGames("all"), (h) => h.s), [9, 7]);
+});
+
 test("a trend compares completed scores even when abandoned runs lower the lifetime average", () => {
   const c = harness({ loadHistory: () => Array.from({ length: 15 }, () => ({ s: 10, t: "classic", m: "medium", d: "2026-12-20" })) });
   const html = c.statsGameHTML({ ...stats, played: 30 }, "all", true, null, 572);

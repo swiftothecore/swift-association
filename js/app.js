@@ -3621,10 +3621,11 @@ function statsHistory(hist = loadHistory()) {
   return since ? hist.filter((h) => h && typeof h.d === "string" && h.d >= since) : hist;
 }
 // Finished Classic games in the retained run log, oldest first. Partial runs belong to
-// the lifetime distribution but cannot be compared with these thirteen-page finishes.
+// the lifetime distribution but cannot be compared with these thirteen-page finishes. Nor is
+// a run on a friend's thirteen words (sw), which the board beside these charts does not count.
 function recentGames(viewMode) {
   return statsHistory().filter((e) =>
-    e.t === "classic" && (viewMode === "all" || e.m === viewMode)).reverse();
+    e.t === "classic" && !e.sw && (viewMode === "all" || e.m === viewMode)).reverse();
 }
 // The gist card's "mostly": the narrowest run of scores that holds at least 60% of every game
 // in this view, read off the same per-score counts the graph draws, so "mostly" is always
@@ -4055,7 +4056,7 @@ function statsBestSetDate(tokens, best, log = statsHistory()) {
     if (!first || d < first) first = d;
   }
   for (const h of log) {
-    if (!h || h.s !== best || !h.d || (h.t !== "classic" && h.t !== "infinite") || !tokens.includes(h.m)) continue;
+    if (!h || h.sw || h.s !== best || !h.d || (h.t !== "classic" && h.t !== "infinite") || !tokens.includes(h.m)) continue;
     const d = localDayKeyOf(h.d);
     if (!first || d < first) first = d;
   }
