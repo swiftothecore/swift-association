@@ -375,19 +375,22 @@ function mantel() {
 
 
 const HANGER_D = "M15 7 C33 4.4 88 4.6 105 6.6 C108.6 7 110.4 9 110.4 12.6 L112 202 C112 206.4 109.6 208.8 105.2 209 C80 210.4 38 210.6 15.4 209.6 C11 209.4 8.6 207 8.6 202.6 L9.4 12.8 C9.4 9.4 11.4 7.4 15 7 Z M60 26 C47 26 37 36 37 49 C37 62 47 72 60 72 C73 72 83.4 62 83.4 49 C83.4 36 73 26 60 26 Z";
-export function deskHangerSVG(kept) {
+export function deskHangerSVG(kept, name = "") {
+  // The print's name (escaped already), written on the top rule as on the line of a form. The longest there is, christmas
+  // tree farm, sets the size of them all.
+  const who = (ink) => `<text class="kh-hand kh-name" x="60" y="88.6" font-size="12.5" fill="${ink}">${name}</text>`;
   const edge = `stroke="#2b2722" stroke-width="1.3" stroke-linejoin="round"`;
   if (kept) {
     return `<svg viewBox="0 0 120 214" aria-hidden="true"><path fill-rule="evenodd" fill="#a8322e" ${edge} d="${HANGER_D}"/>` +
-      `<path d="M20 88 L100 87.4 M20 196 L100 195.4" fill="none" stroke="#f3dcc0" stroke-opacity=".65" stroke-linecap="round"/>` +
-      `<text class="kh-type" x="60" y="110" font-size="12.5" letter-spacing="3" fill="#fbf1dc">DO NOT</text>` +
-      `<text class="kh-hand" x="60" y="144" font-size="34" fill="#fbf1dc">disturb</text>` +
+      `<path d="M17 92 L103 91.4 M20 196 L100 195.4" fill="none" stroke="#f3dcc0" stroke-opacity=".65" stroke-linecap="round"/>` + who("#fbf1dc") +
+      `<text class="kh-type" x="60" y="112.6" font-size="12.5" letter-spacing="3" fill="#fbf1dc">DO NOT</text>` +
+      `<text class="kh-hand" x="60" y="146" font-size="34" fill="#fbf1dc">disturb</text>` +
       `<text class="kh-type" x="60" y="170" font-size="9.5" fill="#f3dcc0">staying on</text>` +
       `<text class="kh-type" x="60" y="183" font-size="9.5" fill="#f3dcc0">the desk</text></svg>`;
   }
   return `<svg viewBox="0 0 120 214" aria-hidden="true"><path fill-rule="evenodd" fill="#f2e6cc" ${edge} d="${HANGER_D}"/>` +
-    `<path d="M20 88 L100 87.4 M20 196 L100 195.4" fill="none" stroke="#a8322e" stroke-opacity=".5" stroke-linecap="round"/>` +
-    `<text class="kh-hand" x="60" y="106" font-size="23" fill="#a8322e">back</text>` +
-    `<text class="kh-hand" x="60" y="125.5" font-size="23" fill="#a8322e">tomorrow</text>` +
-    `<g transform="translate(13.6 139.6) scale(.93)">${mantel()}</g></svg>`;
+    `<path d="M17 92 L103 91.4 M20 196 L100 195.4" fill="none" stroke="#a8322e" stroke-opacity=".5" stroke-linecap="round"/>` + who("#5e5649") +
+    `<text class="kh-hand" x="60" y="109.6" font-size="21.5" fill="#a8322e">back</text>` +
+    `<text class="kh-hand" x="60" y="128.4" font-size="21.5" fill="#a8322e">tomorrow</text>` +
+    `<g transform="translate(14.6 142) scale(.91)">${mantel()}</g></svg>`;
 }

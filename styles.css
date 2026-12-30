@@ -4558,10 +4558,12 @@
     display: block; position: relative; width: 100%; height: auto; aspect-ratio: 1 / 1;
     border: 1px solid #cfc6b0; border-radius: 1px; overflow: hidden; background: #0c0a07;
   }
-  /* A full wall is twelve thousand shapes, and most of it is below the fold of the drawer. The frame's
-     size is its own and it already clips, so a print nobody has scrolled to is not styled or drawn.
+  /* A full wall is twelve thousand shapes, and most of it is below the fold of the drawer. The frame's size is its
+     own and it already clips, so a picture is held back until letPrintsIn (app.js) says so, the ones on the screen first.
      On the picture and never the cell, whose peg and corners stick out of it (see .keep-cell). */
-  .keep-wall .pol-art { content-visibility: auto; }
+  .keep-wall .pol-art { content-visibility: hidden; }
+  .keep-wall .pol-art:not(.is-in) { display: block; height: 100%; background: #56625b; }   /* the murk's own (.pol-murk), and not a black hole */
+  .keep-wall .pol-art.is-in { content-visibility: auto; }
   .polaroid-keep .pol-art svg { display: block; width: 100%; height: 100%; }
   /* The develop, as old integral film did it rather than the modern black-to-clear: a flat
      grey-green murk (.pol-murk) thins away while the picture under it (.pol-develop) comes
@@ -4628,10 +4630,11 @@
      grey mount: the frame, the artwork and the caption all go down together, so the object
      stays internally lit the way it was drawn. It also means the two caption lines keep the
      ratios they were written for and need no re-inking, which the Album Focus captions did.
-     brightness() runs in sRGB, so 0.78 lands the #f7f2e5 stock on the same dimmed cream the
-     board uses. The photo well and the locked tile keep their #0c0a07: black is black either
+     The stock starts warmer than by day (#faf0da): #f7f2e5 itself lands on a gray under it, not
+     a cream. The photo well and the locked tile keep their #0c0a07: black is black either
      way, and a filter over a black rectangle changes nothing. */
   :root[data-theme="dark"] .polaroid-keep {
+    background: #faf0da;   /* warmer than by day, or the dim turns it gray, as with the player's own photo */
     filter: var(--drawer-lamp);
     box-shadow: 0 4px 12px rgba(0, 0, 0, 0.5);
   }
@@ -4646,15 +4649,176 @@
      read as clutter. The extra width is spent on the tiles, not on more of them. */
   .keepsakes-modal .settings-card {
     width: min(880px, calc(100vw - 28px));
+    padding-top: 0; scroll-padding-top: 74px;   /* its head stays at the top of it, as Settings' does (.settings-nav) */
   }
+  /* On a big screen the drawer opens out: six prints to a line and nine stickers to a row, so both sets fill their rows. */
+  @media (min-width: 1800px) { .keepsakes-modal .settings-card { width: 1200px; } }
   .keep-lead {
     font-family: var(--type); font-size: calc(12.5px + var(--text-size-adjust)); color: var(--ink-soft);
-    line-height: 1.55; margin: 4px 0 14px; max-width: 60ch;
+    line-height: 1.55; margin: 0;
   }
-  .keep-counter { display: flex; align-items: baseline; gap: 9px; margin: 0 0 4px; }
+  .keep-counter { display: flex; align-items: baseline; gap: 7px; margin: 0; }
+  /* Safari cuts an inked figure flat at the edge of its own box, and these lean out past theirs. */
+  .keep-counter :is(.keep-counter-n, .keep-counter-d) { padding-right: 0.14em; margin-right: -0.14em; }
+  .keep-counter-n { font-family: var(--hand); font-size: calc(32px + var(--text-size-adjust)); font-weight: 700; color: var(--ink); line-height: 1; }
+  .keep-counter-d { font-family: var(--hand); font-size: calc(20px + var(--text-size-adjust)); color: var(--ink-soft); }
+  .keep-counter-l {   /* the size of Settings' own small type (--small-print), which the drawer is a page of on a phone */
+    font-family: var(--type); font-size: max(10.5px, calc(11px + var(--text-size-adjust))); letter-spacing: 1.4px;
+    text-transform: uppercase; color: var(--ink-soft);
+  }
+
+  /* ---- the head of the drawer ----
+     Two typed lines, and both counts beside them, or under them on a phone. The eyebrow is for a screen reader's list of headings,
+     since the sheet's own title says it to everybody else. */
+  .keep-head { display: grid; grid-template-columns: minmax(0, 1fr) auto auto; align-items: end; align-items: last baseline; column-gap: 30px; margin: 0 0 12px; }
+  .keep-head .chall-eyebrow { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .keep-head .keep-counter { white-space: nowrap; }
+  .keep-down { position: relative; padding: 0; border: 0; background: none; color: var(--ink-soft); cursor: pointer; }
+  .keep-down::after { content: ""; position: absolute; inset: -6px -8px; }   /* a thumb's reach, 44px, which takes no room */
+  .keep-down .keep-counter-l { text-decoration: underline; text-underline-offset: 3px; }
+  .keep-down .cta-arrow { width: 15px; height: 8px; margin: 0 -3px 0 -4px; transform: translateY(-1px) rotate(90deg); }
+  .keep-down:hover :is(.keep-counter-d, .keep-counter-l, .cta-arrow) { color: var(--ink); }
+  .keep-down:focus-visible { outline: none; }
+  .keep-down:focus-visible::after { outline: 1.5px dashed var(--ink-soft); outline-offset: -1px; }
+  @media (max-width: 760px) {
+    .keep-head { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 8px 12px; }
+    .keep-leads { flex: 1 0 100%; }
+  }
+  /* A line each while they fit. Where they do not, they run on, which is a line shorter than wrapping both. */
+  @media (max-width: 380px) { .keep-head .keep-lead { display: inline; } }
+  @media (max-width: 425px) { body[data-text-size="large"] .keep-head .keep-lead { display: inline; } }
+  /* On most small phones they fit for the sake of a pixel: the longest is 43 letters, and the sheet is 64px narrower
+     than the screen. Any narrower than this and they would be too small to read, so there they do run on. */
+  @media (min-width: 356px) and (max-width: 380px) {
+    body:not([data-text-size="large"]) .keep-head .keep-lead { display: block; font-size: min(12.5px + var(--text-size-adjust), (100vw - 64px) / 25.9); }
+  }
+  /* The narrowest phones, and larger text on the rest, so the two still stand side by side. */
+  @media (max-width: 374px) {
+    .keep-head .keep-counter { gap: 4px; }
+    .keep-head .keep-counter-n { font-size: calc(27px + var(--text-size-adjust)); }
+    .keep-head .keep-counter-d { font-size: calc(17px + var(--text-size-adjust)); }
+    .keep-head .keep-counter-l { letter-spacing: 0.2px; }
+    .keep-down::after { inset-block: -9px; }
+  }
+  @media (max-width: 425px) {
+    body[data-text-size="large"] .keep-head .keep-counter { gap: 4px; }
+    body[data-text-size="large"] .keep-head .keep-counter-n { font-size: calc(26px + var(--text-size-adjust)); }
+    body[data-text-size="large"] .keep-head .keep-counter-d { font-size: calc(16px + var(--text-size-adjust)); }
+    body[data-text-size="large"] .keep-head .keep-counter-l { letter-spacing: 0.2px; }
+  }
+  @media (max-width: 340px) {
+    .keep-head { column-gap: 6px; }
+    body[data-text-size="large"] .keep-head .keep-counter-n { font-size: calc(22px + var(--text-size-adjust)); }
+    body[data-text-size="large"] .keep-head .keep-counter-d { font-size: calc(14px + var(--text-size-adjust)); }
+    body[data-text-size="large"] .keep-head .keep-counter-l { letter-spacing: 0; }
+  }
+  .keep-last { font-family: var(--hand); font-weight: 600; font-size: 1.5em; line-height: 1; color: var(--ink); white-space: nowrap; }
+  .settings-card:has(.keep-roll) .keep-when { display: none; }   /* the stamp gives the day */
+  @media (max-width: 560px) { .keep-when { display: none; } }   /* it was a third line on a phone */
+  /* THE FILM'S WALLET. The card wallet the thirteen-minute film came in: a back, the new things standing in it, and a front with a
+     thumb's cut in its edge, written on with the cream pen that writes on the backs of the prints. Its inks are named for day and for
+     night, because the things in it take the drawer's lamp by themselves. The front's shadow is its holder's, since a clip takes a
+     thing's own away. */
+  .keep-new {
+    --pw: #2f6076; --pw-in: #214555; --pw-pen: #fbf3e2; --pw-soft: #c9d3cf; --pw-red: #a8483f; --pw-line: #e9dcc0; --pw-new: 66px;
+    --thing: 60px; --up: 52px; --front: 56px;   /* a print's picture stands clear of the pocket, and its lip is down in it */
+    position: relative; box-sizing: border-box; width: 100%; max-width: 440px; padding-top: var(--up);
+    transform: rotate(-0.6deg); transform-origin: 0 100%;
+  }
+  .pw-back { position: absolute; inset: calc(var(--up) - 24px) 0 0; background: var(--pw-in); border-radius: 4px 4px 3px 3px; box-shadow: 0 0.6px 0 rgba(43, 39, 34, 0.3), 1.6px 3.4px 6px rgba(43, 39, 34, 0.22); }
+  /* The film's name has what the things leave of the back. Where that is too little it wraps under its own edge and is not there, or a few letters looked out from behind a sticker. */
+  .pw-back > span {
+    position: absolute; left: calc(20px + var(--n) * (var(--thing) + 8px)); right: 11px; top: 7px; height: 11px; overflow: hidden; display: flex; flex-wrap: wrap; justify-content: flex-end;
+    font: 700 10.5px/11px var(--type); letter-spacing: 1.6px; text-transform: uppercase; white-space: nowrap; color: var(--pw-soft);
+  }
+  .pw-back i { width: 1px; height: 11px; }
+  .pw-things { position: absolute; left: 12px; right: 12px; top: 0; height: calc(var(--up) + 12px); }
+  .pw-thing {
+    position: absolute; top: 0; width: var(--thing); height: 100%; cursor: pointer; z-index: calc(20 - var(--i));
+    left: calc(var(--i) * min(var(--thing) + 8px, (100% - var(--thing)) / max(var(--n) - 1, 1)));
+    transform: rotate(var(--lean)); transform-origin: 50% 100%; transition: translate 0.15s ease; -webkit-tap-highlight-color: transparent;
+  }
+  .pw-thing.is-up { translate: 0 -3px; }
+  .pw-thing .polaroid-keep { width: 100%; box-sizing: border-box; padding: 4px 4px 0; border-radius: 2px; box-shadow: 0 1px 3px rgba(20, 24, 26, 0.34); }
+  .pw-thing .polaroid-keep .pol-photo { width: 100%; height: auto; aspect-ratio: 1; }
+  .pw-thing .pol-cap { height: 14px; min-height: 0; padding: 0; }
+  .pw-thing .pol-cap > * { display: none; }
+  .pw-thing .sticker { width: calc(var(--thing) + 8px); margin: -1px 0 0 -4px; translate: 0 calc(var(--drop, 0) * (var(--thing) + 8px)); }
+  .pw-front { position: relative; z-index: 21; display: flex; align-items: center; box-sizing: border-box; min-height: var(--front); padding-bottom: 6px; filter: drop-shadow(0 -1px 1.2px rgba(14, 26, 32, 0.42)); }
+  /* The red runs down the left behind NEW and on along the foot: one shape, printed once. */
+  .pw-face { position: absolute; inset: 0; 
+    background: linear-gradient(var(--pw-red), var(--pw-red)) 0 0 / var(--pw-new) 100% no-repeat, linear-gradient(var(--pw-red), var(--pw-red)) 0 100% / 100% 6px no-repeat,
+      linear-gradient(var(--pw-line), var(--pw-line)) 0 0 / calc(var(--pw-new) + 1.5px) 100% no-repeat, linear-gradient(var(--pw-line), var(--pw-line)) 0 100% / 100% 7.5px no-repeat, var(--pw); border-radius: 0 0 3px 3px;
+    clip-path: polygon(0 0, calc(50% - 31px) 0, calc(50% - 27px) 0.6px, calc(50% - 23px) 2.2px, calc(50% - 18px) 4.8px, calc(50% - 12px) 7.2px, calc(50% - 6px) 8.6px, 50% 9px, calc(50% + 6px) 8.6px, calc(50% + 12px) 7.2px, calc(50% + 18px) 4.8px, calc(50% + 23px) 2.2px, calc(50% + 27px) 0.6px, calc(50% + 31px) 0, 100% 0, 100% 100%, 0 100%); }
+  .pw-new { position: relative; flex: none; width: var(--pw-new); padding: 7px 0 0 2px; box-sizing: border-box; text-align: center; font: 700 calc(18px + var(--text-size-adjust)) / 1 var(--type); letter-spacing: 2px; text-transform: uppercase; color: var(--pw-pen); }
+  .keep-new-names {
+    position: relative; flex: 1; margin: 0; padding: 9px 12px 5px 14px; color: var(--pw-soft); text-wrap: pretty;
+    font: 600 calc(21px + var(--text-size-adjust)) / calc(22px + var(--text-size-adjust)) var(--hand);
+  }
+  .is-short .keep-new-names { padding-block: 8px 6px; font-size: calc(25px + var(--text-size-adjust)); }
+  .keep-new-name { --kb-room: -1px -6px -2px; position: relative; font: inherit; color: var(--pw-pen); background: none; border: 0; border-radius: 0; padding: 0; cursor: pointer; text-align: left; }
+  .keep-new-name i { display: inline-block; font-style: normal; color: var(--pw-soft); }   /* and no underline of its own */
+  .keep-new-name:is(:hover, .is-up) { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }
+  .keep-new-name:focus-visible { outline: 2px solid transparent; text-decoration: none; color: #2b2722; }
+  .keep-new-name:focus-visible { --highlighter: #f0c95c; }   /* solid: the marker is thinned for paper, and this is dark card */
+  .keep-new-name:focus-visible i { color: inherit; }
+  .keep-new.is-all .pw-new { align-self: flex-start; padding-top: calc(12px + var(--text-size-adjust) / 2); }
+  :root[data-theme="dark"] .keep-new { --pw: #28505f; --pw-in: #1a3541; --pw-pen: #e2d9c5; --pw-soft: #a9b3ae; --pw-red: #86392f; --pw-line: #b5a98f; }
+  :root[data-theme="dark"] .pw-back { box-shadow: 0 4px 8px rgba(0, 0, 0, 0.5); }
+  /* On a computer the wallet stands on the left, and the two typed lines and the counts keep the right. */
+  @media (min-width: 761px) {
+    .keep-head:has(.keep-new) { grid-template-columns: minmax(0, 1fr) auto auto; grid-template-rows: 1fr auto; column-gap: 26px; row-gap: 12px; margin-top: -7px; }
+    .keep-head .keep-new { grid-area: 1 / 1 / 3 / 2; align-self: end; }
+    .keep-new ~ .keep-leads { grid-area: 1 / 2 / 2 / 4; align-self: end; max-width: calc(330px + var(--text-size-adjust) * 26); }   /* the longest line, 43 letters, at either size */
+    .keep-new ~ .keep-counter { grid-row: 2; }
+    .keep-new.is-all { max-width: none; grid-area: 1 / 1 / 2 / 4; transform: rotate(-0.3deg); }
+    .keep-new.is-all ~ .keep-leads { grid-area: 2 / 1 / 3 / 2; max-width: none; }
+  }
+  @media (max-width: 760px) {
+    .keep-head .keep-new { flex: 1 0 100%; margin: -3px 0 3px; }
+    .keep-new.is-all { transform: rotate(-0.15deg); }   /* the whole list is so tall that the short one's lean ran its corner onto the margin rule */
+  }
+  @media (max-width: 560px) { .keep-new { --thing: 53px; --up: 46px; --front: 51px; --pw-new: 54px; } .pw-new { font-size: calc(15.5px + var(--text-size-adjust)); letter-spacing: 1.4px; } .keep-new-names { padding-inline: 11px 8px; } .is-short .keep-new-names { font-size: calc(24px + var(--text-size-adjust)); } }
+  @media (max-width: 389px) { .is-short .keep-new-names { font-size: calc(21px + var(--text-size-adjust)); } }   /* two short names on one line */
+  body[data-reduce-motion="on"] .pw-thing { transition: none; }
+  @media (forced-colors: active) {
+    .pw-face, .pw-back { border: 1px solid CanvasText; }
+    .keep-new .keep-new-names { line-height: 1.3; }   /* a line's plate reached up over the tails of the line above */
+    .keep-new-name i { display: inline; }   /* a block of its own has a solid plate behind it there, which cut off the letter before */
+  }
+  @media (pointer: coarse) { .keep-new-name::after { content: ""; position: absolute; inset: -7px -4px; } }   /* a finger's reach, short of the line above */
+
+  /* The finished wall's stamp, on the game's own (.bg-stamp), with a second line for the day. It is pressed on the sheet's
+     head, which stays put while the wall goes by under it, so it keeps inside: hung over the rule, it lay on whatever passed. */
+  .keep-roll { position: relative; top: -3px; margin: -14px 40px -14px auto; }
+  .keep-roll .bg-stamp {
+    position: static; display: block; padding: 5px 12px 3px; transform: rotate(-3deg);
+    font-size: calc(14px + var(--text-size-adjust)); line-height: 1.2; letter-spacing: 2.6px; text-align: center;
+  }
+  .keep-roll small { display: block; margin-top: 2px; font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 1.3px; }
+  /* A low window's head is lower too (.settings-nav), and so is the stamp in it. */
+  @media (max-height: 560px) {
+    .settings-nav .keep-roll { top: -1px; }
+    .settings-nav .keep-roll .bg-stamp { padding: 3px 9px 1px; font-size: calc(12px + var(--text-size-adjust)); line-height: 1.1; letter-spacing: 2px; transform: rotate(-2deg); }
+    .settings-nav .keep-roll small { margin-top: 1px; font-size: calc(9.5px + var(--text-size-adjust)); letter-spacing: 0.8px; }
+  }
+  /* On a phone that head is Settings' own, or has no room for it beside the close button, so there it is pressed beside the first words
+     of the drawer, squarer, with the day under the word. It takes no line of its own, and the words stand clear of it and leave what it
+     says to it. */
+  :is(#setKeepsakesBody, #keepsakesBody) { --roll: calc(108px + var(--text-size-adjust) * 7); --roll-up: 47px; }   /* how wide it is, and how far over the wall: past the row of counts */
+  @media (max-width: 374px) { :is(#setKeepsakesBody, #keepsakesBody) { --roll-up: 42px; } }
+  @media (max-width: 425px) { body[data-text-size="large"] :is(#setKeepsakesBody, #keepsakesBody) { --roll-up: 43px; } }
+  @media (max-width: 340px) { :is(#setKeepsakesBody, #keepsakesBody) { --roll: calc(96px + var(--text-size-adjust) * 7); } }
+  .keep-head + .keep-roll { top: calc(var(--roll-up) * -1); height: 0; margin: 0; display: flex; justify-content: flex-end; align-items: flex-end; }
+  .keep-head + .keep-roll .bg-stamp { width: var(--roll); box-sizing: border-box; padding: 6px 0 4px 2px; letter-spacing: 2px; }
+  .keep-head + .keep-roll small { margin-top: 1px; font-size: calc(10px + var(--text-size-adjust)); line-height: 1.15; letter-spacing: 0.5px; white-space: normal; text-wrap: balance; }
+  .keep-head:has(+ .keep-roll) .keep-leads { box-sizing: border-box; min-height: calc(50px + var(--text-size-adjust) * 6); padding-right: calc(var(--roll) + 16px); align-content: center; text-wrap: balance; }
+  .keep-head:has(+ .keep-roll) .keep-lead:not(:last-child) { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+
   /* The door from the shelf to the cover the stickers actually live on. */
   .stick-cover-cta { margin-top: 20px; text-align: center; }
   .stick-cover-line {
+    text-wrap: balance;
     font-family: var(--hand); font-size: calc(17px + var(--text-size-adjust));
     color: var(--ink-soft); margin: 0;
   }
@@ -4669,6 +4833,7 @@
     box-shadow: inset 7px 0 0 #6a5029, 2px 3px 0 rgba(43, 39, 34, 0.2);
     transform: rotate(-0.6deg);
   }
+  @media (hover: none), (max-width: 560px) { .cover-strip { min-height: 44px; } }
   .cover-strip::after { content: ""; position: absolute; top: -3px; bottom: -3px; right: 14px; width: 8px; border-radius: 2px; background: #2b2622; }
   .cover-strip::before {
     content: ""; position: absolute; top: -5px; right: 34px; width: 9px; height: calc(100% + 13px);
@@ -4684,16 +4849,50 @@
   :root[data-theme="dark"] .cover-strip::after { background: #0c0a07; }
   :root[data-theme="dark"] .cover-strip::before { background: color-mix(in srgb, var(--cover-ribbon, #b23a3a) 82%, #000); }
   :root[data-theme="dark"] .cover-strip:is(:hover, :focus-visible) { box-shadow: inset 7px 0 0 #574222, 3px 5px 0 rgba(0, 0, 0, 0.34); }
+  /* A contrast theme takes the board, the ribbon, and the elastic, which were all that said it can be pressed. */
+  @media (forced-colors: active) {
+    .cover-strip { padding-inline: 22px; border: 2px solid ButtonText; }
+    .cover-strip::before, .cover-strip::after { display: none; }
+  }
+  /* The second strip is the same board with the book's furniture off it: no ribbon and no elastic. */
+  .cover-strip--choose { padding-right: 20px; margin-left: 14px; transform: rotate(0.5deg); }
+  .cover-strip--choose::before, .cover-strip--choose::after { content: none; }
+  .cover-strip--choose:hover, .cover-strip--choose:focus-visible { transform: rotate(1.3deg) translateY(-2px); }
+  .stick-cover-foot + .cover-strip--choose { margin-left: 0; }
+  @media (max-width: 560px) { .cover-strip--choose { margin-left: 0; } }
   .stick-cover-foot {
     font-family: var(--type); font-size: calc(11px + var(--text-size-adjust));
     color: var(--ink-soft); opacity: 0.85; margin: 7px 0 0;
   }
-  .keep-counter-n { font-family: var(--hand); font-size: calc(38px + var(--text-size-adjust)); font-weight: 700; color: var(--ink); line-height: 1; }
-  .keep-counter-d { font-family: var(--hand); font-size: calc(22px + var(--text-size-adjust)); color: var(--ink-soft); }
-  .keep-counter-l {
-    font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 1.4px;
-    text-transform: uppercase; color: var(--ink-soft);
+  /* The player's own notebook, shut, lying beside the way to it. The cover keeps its real size inside and is scaled whole. */
+  .stick-cover-cta.has-book { display: grid; grid-template: 1fr auto auto auto 1fr / auto auto; justify-content: center; justify-items: start; column-gap: 40px; margin-top: 30px; }
+  .has-book > .stick-cover-line { grid-area: 2 / 2; max-width: 300px; text-align: left; }
+  .has-book > .cover-strip { grid-area: 3 / 2; }
+  .has-book > .cover-strip--choose { grid-area: 4 / 2; margin-left: 0; }
+  .small-cover {
+    grid-area: 1 / 1 / -1 / 2; position: relative; cursor: pointer;
+    width: calc(var(--w) * var(--k)); height: calc(var(--h) * var(--k));
+    transform: rotate(-3deg); transition: transform 0.18s ease;
+    background: #bb9c69; border-radius: 2px 3px 3px 2px;
+    box-shadow: 3px 4px 0 rgba(43, 39, 34, 0.2);
   }
+  .small-cover:hover, .small-cover:has(~ .cover-strip[data-close-notebook]:is(:hover, :focus-visible)) { transform: rotate(-4.4deg) translateY(-3px); }
+  .small-cover-board {
+    position: absolute; left: 0; top: 0; width: var(--w); height: var(--h); transform: scale(var(--k)); transform-origin: 0 0;
+    text-align: center; font-family: var(--hand); font-size: calc(24px + var(--text-size-adjust)); pointer-events: none;
+  }
+  .small-cover .nb-cover-tagline { visibility: visible; }
+  .small-cover .nb-cover-opening { display: none; }
+  @media (forced-colors: active) { .small-cover { forced-color-adjust: none; } }   /* a picture of the book: without its board a few stickers float on black */
+  :root[data-theme="dark"] .small-cover { background: #6f5c3b; box-shadow: 3px 4px 0 rgba(0, 0, 0, 0.4); }
+  @media (max-width: 560px) {
+    .stick-cover-cta.has-book { grid-template: none / auto; justify-items: center; }
+    .has-book > :is(.small-cover, .stick-cover-line, .cover-strip, .cover-strip--choose) { grid-area: auto; }
+    .has-book > .stick-cover-line { margin-top: 18px; text-align: center; }
+  }
+  body[data-reduce-motion="on"] .small-cover { transition: none; }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .small-cover { transition: none; } }
+
   /* The column floor is set by the CAPTION, not by the artwork. At 96px the frame held a
      photo perfectly well and then broke "the holiday house" over three lines and "got a long
      list of ex-lovers" over three more, which is where the wall's raggedness came from: the
@@ -4711,8 +4910,10 @@
   .keep-wall {
     position: relative; display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
     gap: 22px 26px; align-items: start; padding: 18px 4px 6px;
-    --line-l: 26px; --line-r: 18px;
+    --line-l: 26px; --line-r: 10px;   /* clear of a 12px scrollbar */
   }
+  /* The narrowest sheet still hangs three to a line. At 150px it fell to two, and drew them bigger than the widest one does. */
+  @media (min-width: 561px) and (max-width: 660px) { .keep-wall { grid-template-columns: repeat(auto-fill, minmax(125px, 1fr)); } }
   /* No content-visibility here, deliberately: `auto` also applies PAINT containment, which
      clips each cell to its own box, and both the peg above a print and the swung print's
      corners stick out of it. A wall of 22 inline SVGs paints fine without it; if the set ever
@@ -4720,6 +4921,7 @@
   .keep-cell {
     position: relative; z-index: 1; display: flex; flex-direction: column; align-items: center;
     padding-top: calc(var(--py, 14px) + 4px);
+    -webkit-tap-highlight-color: transparent;   /* what a tap brings up is its answer, as it is for tapes and tickets */
   }
   .keep-cell .polaroid-keep { transform-origin: calc(50% + var(--px, 0%)) 0; box-shadow: 0 4px 10px rgba(43, 39, 34, 0.15); }
   /* The peg's jaw bites about 11px down onto the print's top edge, and the twine runs behind
@@ -4736,10 +4938,12 @@
   .keep-peg .kp-grain { fill: none; stroke: #c4a273; stroke-width: 0.5; stroke-linecap: round; }
   .keep-peg .kp-wire { fill: none; stroke: #6c6862; stroke-width: 1.05; stroke-linecap: round; }
   .keep-peg .kp-glint { fill: none; stroke: #e9e6df; stroke-width: 0.45; stroke-linecap: round; }
-  /* An unearned keepsake: its peg, empty, with the number pencilled under it. */
-  /* Tiles the desk can take. Without this the drawer's look-closer cursor says the wrong thing. */
+  /* A print that can be taken down. Without this the drawer's look-closer cursor says the wrong thing. */
   .keep-cell[role="button"] { cursor: pointer; }
-  .keep-cell[role="button"]:focus-visible { outline: 1.5px dashed var(--ink-soft); outline-offset: 2px; }
+  /* The keyboard's line goes round the thing on the peg, not its square of the grid, so it hangs as crooked as the print
+     does. The room is for the peg, which stands above the cell, and for the line. */
+  .keep-cell[role]:focus-visible { outline: none; scroll-margin: 40px 0 26px; }
+  .keep-cell:focus-visible > :is(.polaroid-keep, .keep-hanger) { outline: 1.5px dashed var(--ink-soft); outline-offset: 3px; }
   /* The print on the desk leaves its peg, because it cannot be in two places. A door hanger takes
      its place, and a door hanger has two sides: do not disturb when the player kept it out, back
      tomorrow when it is only today's turn. */
@@ -4747,13 +4951,41 @@
     transition: transform 0.17s ease-in, opacity 0.05s linear 0.12s; }
   .keep-hanger.is-turning { transform: perspective(600px) rotateY(90deg); opacity: 0; }
   .keep-hanger svg { display: block; width: 100%; height: auto; overflow: visible; filter: drop-shadow(0 3px 5px rgba(43,39,34,0.16)); }
-  :root[data-theme="dark"] .keep-hanger svg { filter: brightness(0.78) drop-shadow(0 4px 8px rgba(0,0,0,0.5)); }
+  :root[data-theme="dark"] .keep-hanger svg { filter: var(--drawer-lamp) drop-shadow(0 4px 8px rgba(0,0,0,0.5)); }
   .keep-hanger text { text-anchor: middle; }
   .keep-hanger .kh-hand { font-family: var(--hand); font-weight: 700; }
   .keep-hanger .kh-type { font-family: var(--type); }
+  .keep-hanger .kh-name { font-weight: 600; }
+  /* An unearned keepsake: its peg, empty, with the number pencilled under it. */
   .keep-num {
     margin-top: 22px; font-family: var(--hand); font-size: calc(18px + var(--text-size-adjust));
     color: var(--ink-soft); opacity: 0.85; transform: rotate(var(--nr, 0deg));
+  }
+  /* Today's clue, on one of the empty pegs: a corner torn off the notebook's own page, ruled and with its red margin, on the pegs'
+     side of the light at night like everything else on the line. The shadow is the holder's, since a clip takes a thing's own away. */
+  .keep-clue {
+    position: relative; display: block; width: 100%; box-sizing: border-box; padding: 27px 17px 25px 27px; min-height: 132px;
+    transform: rotate(var(--tilt, 1deg)); transform-origin: calc(50% + var(--px, 0%)) 0;
+    filter: drop-shadow(0 3px 4px rgba(43, 39, 34, 0.2)) drop-shadow(0 0 0.6px rgba(43, 39, 34, 0.5));
+  }
+  .kc-torn, .kc-face { position: absolute; inset: 0; background: #fffefa; }
+  .kc-face {
+    right: 2px; bottom: 2.5px;
+    background: linear-gradient(90deg, transparent 17px, rgba(178, 58, 58, 0.45) 17px 18.5px, transparent 18.5px),
+      repeating-linear-gradient(transparent 0 23px, rgba(43, 39, 34, 0.13) 23px 24px) 0 13px, #fbf5e6;
+  }
+  .kc-say { position: relative; display: block; text-align: left; color: #2b2722; }
+  .kc-say b { display: block; font: 700 calc(10px + var(--text-size-adjust))/1.2 var(--type); letter-spacing: 1.2px; text-transform: uppercase; color: #6a5f4f; }
+  .kc-say span { display: block; margin-top: 7px; font: 600 calc(20px + var(--text-size-adjust))/1.14 var(--hand); text-wrap: pretty; }
+  .keep-clue + .keep-num { margin-top: 12px; }
+  :root[data-theme="dark"] .kc-face { background-color: #faf0da; }   /* warmer to begin with, or the dim turns it gray */
+  :root[data-theme="dark"] .keep-clue { filter: var(--drawer-lamp) drop-shadow(0 4px 7px rgba(0, 0, 0, 0.5)); }
+  @media (max-width: 560px) {
+    .keep-clue { padding: 25px 10px 22px 21px; }
+    .kc-face { background: linear-gradient(90deg, transparent 12px, rgba(178, 58, 58, 0.45) 12px 13.5px, transparent 13.5px),
+      repeating-linear-gradient(transparent 0 23px, rgba(43, 39, 34, 0.13) 23px 24px) 0 13px, #fbf5e6; }
+    .kc-say b { letter-spacing: 0.4px; }
+    .kc-say span { font-size: calc(18px + var(--text-size-adjust)); }
   }
   .keep-twine { position: absolute; z-index: 0; overflow: visible; pointer-events: none; }
   .keep-twine .tw { fill: none; stroke: #8b7254; stroke-width: 1.6; stroke-linecap: round; }
@@ -4775,6 +5007,7 @@
      a zoom that never happens. `help` is the fallback for anything that refuses the image,
      since a question mark is the honest second choice. An empty peg keeps the plain arrow:
      its tooltip only says the keepsake is unearned, which is what the empty peg says. */
+  .stick-cell[data-says],
   .keep-cell[data-state="developed"],
   .keep-cell[data-state="developing"] { cursor: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='26' height='26' viewBox='0 0 26 26'%3E%3Cg fill='none' stroke='%23fdfbf4' stroke-width='4.4' stroke-linecap='round'%3E%3Cpath d='M16.4 5.6a6.6 6.6 0 1 1-9.5 9.1 6.6 6.6 0 0 1 9.5-9.1z'/%3E%3Cpath d='M16.2 15.9 22.4 22.2'/%3E%3C/g%3E%3Cg fill='none' stroke='%232b2721' stroke-width='2.1' stroke-linecap='round'%3E%3Cpath d='M16.4 5.6a6.6 6.6 0 1 1-9.5 9.1 6.6 6.6 0 0 1 9.5-9.1z'/%3E%3Cpath d='M16.2 15.9 22.4 22.2'/%3E%3C/g%3E%3C/svg%3E") 11 11, help; }
   @media (max-width: 560px) {
@@ -4784,17 +5017,122 @@
        three lines. Two properly-sized polaroids beat three unreadable ones.
        The 26px gutter does NOT shrink with the columns: it is sized against the swing, which
        moves a print's corners the same distance however narrow the phone is. The twine runs
-       out less far, because the phone card's padding is narrower. */
-    .keep-wall { grid-template-columns: repeat(auto-fill, minmax(112px, 1fr)); --line-l: 20px; --line-r: 10px; }
-    .keep-counter-n { font-size: calc(32px + var(--text-size-adjust)); }
+       out less far, because the phone card's padding is narrower, and its pins stand 10px off both edges. */
+    .keep-wall { grid-template-columns: repeat(auto-fill, minmax(min(112px, 50% - 13px), 1fr)); --line-l: 20px; --line-r: 4px; }
   }
+
+  /* A print taken down to be looked at (takeDown in app.js). It lies over the drawer, and under a print on
+     its way between the two (.desk-flyer, 210). Its proportions are the desk print's, a real one's: 88 by 107. */
+  .held-print {
+    position: fixed; inset: 0; z-index: 205; outline: none; overflow: hidden;
+    display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 26px;
+    --w: min(372px, calc(100vw - 56px), calc((100vh - 132px) / 1.2159));
+  }
+  .held-scrim { position: absolute; inset: 0; background: rgba(34, 24, 12, 0.5); animation: fade 0.2s ease; }
+  :root[data-theme="dark"] .held-scrim { background: rgba(9, 6, 3, 0.7); }
+  .held-card {
+    position: relative; flex: none; width: var(--w); height: calc(var(--w) * 1.2159); cursor: pointer;
+    transform: rotate(-1.6deg); transition: transform 0.15s cubic-bezier(0.15, 0.55, 0.4, 1);
+  }
+  .held-card.is-back { transform: rotate(1.3deg); }
+  .held-card.is-turning { transform: rotate(0deg) scaleX(0.03); transition-timing-function: cubic-bezier(0.6, 0, 0.85, 0.45); }
+  .held-card .polaroid-keep {
+    height: 100%; transform: none; border: 0; border-radius: 3px; padding: calc(var(--w) * 0.0568) calc(var(--w) * 0.0568) 0;
+    box-shadow: 0 10px 24px rgba(30, 20, 8, 0.34);
+  }
+  .held-card .pol-photo { border: 0; box-shadow: inset 0 0 0 1px #cfc6b0; }
+  .held-card .pol-cap { min-height: 0; height: calc(var(--w) * 0.2727); padding: 0 4px calc(var(--w) * 0.012); gap: calc(var(--w) * 0.008); }
+  .held-card .pol-lip-main { font-size: calc(var(--w) * 0.1 + var(--text-size-adjust)); }
+  .held-card .pol-lip-sub { font-size: calc(var(--w) * 0.061 + var(--text-size-adjust)); }
+  /* The back of instant film: the white frame folded round the edge, the black backing, and the flap at the
+     foot the chemistry came out of. Written on with a cream pen, and numbered by the film. */
+  .held-back {
+    height: 100%; box-sizing: border-box; padding: calc(var(--w) * 0.02); background: #f7f2e5; border-radius: 3px;
+    box-shadow: 0 10px 24px rgba(30, 20, 8, 0.34); display: flex; flex-direction: column; color: #f3ead6;
+  }
+  .held-back p { margin: 0; }
+  .held-sheet {
+    flex: 1; min-height: 0; background: #282420; border-radius: 2px 2px 0 0; padding: 0 calc(var(--w) * 0.075) calc(var(--w) * 0.03);
+    display: flex; flex-direction: column; justify-content: center;
+  }
+  .held-name { font-family: var(--hand); font-weight: 700; font-size: calc(var(--w) * 0.132 + var(--text-size-adjust)); line-height: 1.05; transform: rotate(-1.2deg); transform-origin: 0 50%; }
+  .held-sheet .held-no { margin: calc(var(--w) * 0.085) 0 calc(var(--w) * 0.022); }
+  .held-how { font-family: var(--hand); font-weight: 600; font-size: calc(var(--w) * 0.092 + var(--text-size-adjust)); line-height: 1.14; text-wrap: balance; }
+  .held-foot {
+    flex: none; margin-top: -1px; height: calc(var(--w) * 0.2); background: #322d27; border-top: 1.5px solid #14110e; border-radius: 0 0 2px 2px;
+    padding: 0 calc(var(--w) * 0.075); display: flex; align-items: center; justify-content: space-between; gap: 12px;
+  }
+  .held-day { font-family: var(--hand); font-weight: 600; font-size: calc(var(--w) * 0.074 + var(--text-size-adjust)); line-height: 1; white-space: nowrap; }
+  .held-no { font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); letter-spacing: 1.2px; text-transform: uppercase; color: #b9ad98; white-space: nowrap; }
+  /* It is in the hand, so night takes it down less than the prints on the line. */
+  :root[data-theme="dark"] .held-card :is(.polaroid-keep, .held-back) { filter: brightness(var(--print-lamp)); box-shadow: 0 10px 26px rgba(0, 0, 0, 0.6); }
+  .held-deck { position: relative; animation: fade 0.25s ease; }
+  .held-deck .tape-deck-bar { gap: 8px; padding: 8px 8px 6px; }
+  .held-deck .deck-slot { flex: 1 0 auto; }
+  .held-deck .deck-key { width: 100%; min-height: 44px; padding: 2px 14px; cursor: pointer; }
+  .held-deck .deck-lab { font-size: calc(13px + var(--text-size-adjust)); font-weight: 700; white-space: nowrap; }
+  /* Its edge was all shadow, which a contrast theme takes away. */
+  @media (forced-colors: active) { .held-card :is(.polaroid-keep, .held-back) { outline: 1px solid CanvasText; } }
+  /* Its own peg waits for it, empty. */
+  .keep-cell.is-held .polaroid-keep { visibility: hidden; }
+  .desk-flyer .held-card { transition: none; }
+  @media (max-width: 560px) { .held-print { gap: 20px; } .held-deck .deck-key { padding-inline: 10px; } }
+  /* A phone on its side has no height to spare for the keys, so they stand beside it. */
+  @media (max-height: 460px) and (orientation: landscape) {
+    .held-print { flex-direction: row; gap: 22px; --w: min(372px, calc((100vh - 36px) / 1.2159)); }
+    .held-deck .tape-deck-bar { flex-direction: column; }
+  }
+  body[data-reduce-motion="on"] :is(.held-scrim, .held-deck) { animation: none; }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) :is(.held-scrim, .held-deck) { animation: none; } }
 
   /* Stickers: the die-cut vinyl shelf, a second family in the keepsakes drawer and never
      mixed into the polaroid wall above it. The art (js/stickers.js) carries fill as a
      presentation attribute on every path; .ln only ever sets STROKE, so a fill is never
      overridden from here. The die cut and the locked silhouette are the two shared filters
-     in index.html, applied once per sticker rather than drawn into fifteen SVGs. */
-  .stick-shelf { margin: 26px 0 4px; padding-top: 20px; border-top: 1px solid var(--rule-soft, rgba(var(--line-rgb), 0.14)); }
+     in index.html, applied once per sticker rather than drawn into every SVG. */
+  .stick-shelf { margin: 40px 0 4px; }
+  .stick-shelf:focus { outline: none; }   /* the count that goes down to it carries the keyboard there */
+  #keepsakesBody .stick-shelf { scroll-margin-top: 12px; }   /* and stops with some page showing over the sheet's top edge */
+  /* THE STICKER SHEET. A sheet as a shop hangs it: a printed band across the top with the slot it hung from, and
+     the backing under it. The slot is really cut, so the notebook's own ruled page shows through. The paper is one
+     layer, painted behind everything, so the band and the backing cannot part at a fraction of a pixel. The sheet
+     lies square to the page: tilted, every die cut on it would be drawn twice and come out nibbled. At night its two
+     inks are named and not dimmed with a filter, because the stickers on it already take the drawer's lamp. */
+  .stick-sheet {
+    --sheet: #d9e3de; --band: #a8483f; --band-ink: #fbf3e2; --sheet-ink: #4a524e; --band-h: calc(66px + var(--text-size-adjust) * 1.5);
+    position: relative; container: stick-sheet / inline-size; border-radius: 7px;
+    box-shadow: 0 0.6px 0 rgba(43, 39, 34, 0.28), 1.6px 3.4px 6px rgba(43, 39, 34, 0.18);
+  }
+  .stick-sheet::before {
+    content: ""; position: absolute; inset: 0; border-radius: inherit;
+    background: linear-gradient(var(--band) var(--band-h), var(--sheet) var(--band-h));
+    --slot: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 60 18'%3E%3Cpath d='M5 6 H22.4 C23.6 2.6 26.4.6 30 .6 C33.6.6 36.4 2.6 37.6 6 H55 A5 5 0 0 1 55 16 H5 A5 5 0 0 1 5 6 Z'/%3E%3C/svg%3E") 50% var(--slot-y, 11px) / 60px 18px no-repeat;
+    -webkit-mask: var(--slot), linear-gradient(#000, #000); -webkit-mask-composite: xor;
+    mask: var(--slot), linear-gradient(#000, #000); mask-composite: exclude;
+  }
+  .stick-sheet > * { position: relative; }
+  .stick-head { display: grid; grid-template: var(--band-h) auto / 1fr auto; align-items: center; padding: 0 24px; }
+  .stick-head .chall-eyebrow {
+    margin: 0; font-family: var(--hand); font-weight: 700; font-size: calc(33px + var(--text-size-adjust)); line-height: 1;
+    letter-spacing: 0; text-transform: none; white-space: nowrap; color: var(--band-ink);
+  }
+  .stick-head .keep-lead { grid-row: 2; grid-column: 1 / -1; margin: 15px 0 0; text-wrap: pretty; color: var(--sheet-ink); }
+  .stick-head .keep-counter { grid-row: 1; grid-column: 2; }
+  .stick-head :is(.keep-counter-n, .keep-counter-d, .keep-counter-l) { color: var(--band-ink); }
+  .stick-head .keep-counter-n { font-size: calc(33px + var(--text-size-adjust)); }
+  .stick-head .keep-counter-d { font-size: calc(22px + var(--text-size-adjust)); }
+  @media (max-width: 560px) {
+    .stick-sheet { --band-h: calc(80px + var(--text-size-adjust) * 1.5); --slot-y: 9px; }
+    .stick-head { padding: 0 16px; }
+    .stick-head :is(.chall-eyebrow, .keep-counter) { padding-top: 20px; }   /* under the slot, which there is no room to sit beside */
+    .stick-head :is(.chall-eyebrow, .keep-counter-n) { font-size: calc(29px + var(--text-size-adjust)); }
+    .stick-head .keep-counter-l { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* 11 / 27 beside the title says it */
+  }
+  :root[data-theme="dark"] .stick-sheet {
+    --sheet: #39403c; --band: #7a342d; --band-ink: #efe4cd; --sheet-ink: #bcc3ba;
+    box-shadow: 0 0.6px 0 rgba(0, 0, 0, 0.5), 1.2px 2.4px 5px rgba(0, 0, 0, 0.45);
+  }
+
   .sticker { display: block; line-height: 0; transform: rotate(var(--rot, 0deg)); }
   .sticker svg {
     /* overflow MUST stay visible: the die cut is a dilation drawn outside the artwork's own
@@ -4802,59 +5140,93 @@
     display: block; width: 100%; height: auto; overflow: visible;
     filter: url(#stickCut);
   }
+  .sticker-locked { position: relative; }
   .sticker-locked svg { filter: url(#stickCutLocked); }
+  /* The faint parts of a drawing (a beam, a seam) are made solid here, so the flood can keep the edge's own soft pixel. */
+  .sticker-locked [opacity] { opacity: 1; }
+  /* Loose cream left outside a traced sticker's outline: nothing on the earned one, a second outline once it is flooded black.
+     The hair of stroke closes the seams between a trace's pieces, which show as pinholes in a black shape. */
+  .sticker-locked .rim { display: none; }
+  .sticker-locked .rim ~ path { stroke: #000; stroke-width: 0.5; }
+  /* A shape that is only a disc or a box has one clue cut out of its black, in the cream of its own edge. */
+  .sticker-locked .stick-clue { position: absolute; inset: 0; filter: none; fill: none; stroke: #fbf6e9; stroke-width: 3.4; stroke-linecap: round; stroke-linejoin: round; }
+  .stick-clue .bar { stroke-width: 5.2; }
+  .stick-clue .dot { stroke-width: 9.4; }
+  .stick-clue .hub { stroke-width: 15; }
+  .stick-clue .pin { stroke-width: 4; }
+  .stick-clue .seed { fill: #fbf6e9; stroke-width: 0.8; }
   /* At night an earned sticker is dimmed to the light the polaroids hang in (.polaroid-keep), on every
      page. The closed cover's stickers are not these and have a light of their own (.cover-sticker).
      A locked one goes down much further, or its cream cut glows brighter than the ones you have and
-     the black shape inside it, which is the clue, is lost. High contrast's page is blacker still, and
-     the cut is all that draws the shape there, so it stays brighter. */
+     the black shape inside it, which is the clue, is lost. High contrast's page is as black as the
+     shape is, so there, and in a dark contrast theme, the shape itself is what is pale, with no cut,
+     and a clue cut out of it is the page's black. */
   :root[data-theme="dark"] .sticker:not(.sticker-locked) > svg { filter: url(#stickCut) var(--drawer-lamp); }
   :root[data-theme="dark"] .sticker-locked svg { filter: url(#stickCutLocked) brightness(0.42) sepia(0.35); }
-  :root[data-theme="dark"] body[data-contrast="high"] .sticker-locked svg { filter: url(#stickCutLocked) brightness(0.62) sepia(0.35); }
+  :root[data-theme="dark"] .sticker-locked .stick-clue { filter: brightness(0.42) sepia(0.35); }
+  :root[data-theme="dark"] body[data-contrast="high"] .sticker-locked svg { filter: url(#stickShape); }
+  :root[data-theme="dark"] body[data-contrast="high"] .sticker-locked .stick-clue { filter: none; stroke: #17130d; }
+  :root[data-theme="dark"] body[data-contrast="high"] .sticker-locked .stick-clue .seed { fill: #17130d; }
+  @media (forced-colors: active) and (prefers-color-scheme: dark) {
+    :root[data-theme] body .sticker-locked svg { filter: url(#stickShape); }
+    :root[data-theme] body .sticker.sticker-locked .stick-clue { filter: none; stroke: Canvas; }
+    :root[data-theme] body .sticker.sticker-locked .stick-clue .seed { fill: Canvas; }
+  }
   .sticker .ln { stroke: #2b2722; stroke-width: 2.3; stroke-linecap: round; stroke-linejoin: round; }
   .sticker .ln.t { stroke-width: 1.4; }   /* interior detail */
   .sticker .ln.h { stroke-width: 1.7; }   /* between the two */
-  .stick-grid {
-    /* 84px of artwork per cell. The floor is 64px and it is not a suggestion: below it the
-       crowded stickers (the bathtub, the matchbook) stop being their object and become "an
-       object with detail", and at doodle size the whole family fails.
-       The 132px column is chosen against the SET SIZE rather than the artwork: on the wider
-       drawer it lands five across, which is the only count that divides fifteen stickers into
-       full rows. At 112px the same shelf fell into 6 + 6 + 3 and the short row read as a gap
-       in the sheet. Revisit this number if STICKERS ever stops being fifteen. */
-    display: grid; grid-template-columns: repeat(auto-fill, minmax(132px, 1fr));
-    gap: 20px 12px; align-items: start; padding: 16px 4px 12px; justify-items: center;
+  /* 94px of artwork to a sticker, and 70px on a phone. The floor is 64px and it is not a suggestion: below it the
+     crowded stickers (the bathtub, the matchbook) stop being their object and become "an object with detail", and
+     at doodle size the whole family fails.
+     Five and four by turns, each row of four set in by half a sticker (.is-in, stickerShelfHTML in app.js), so
+     twenty-seven fills every row. A narrow sheet has three across and the widest nine, which it fills as well, and
+     there a row left short stands in the middle. It goes by the sheet's own width and not the window's. */
+  .stick-grid { display: flex; flex-wrap: wrap; gap: 20px 0; align-items: start; padding: 26px 16px 28px; }
+  .stick-cell { position: relative; display: flex; flex-direction: column; align-items: center; gap: 7px; width: 20%; padding: 0 6px; -webkit-tap-highlight-color: transparent; }
+  .stick-cell.is-in { margin-left: 10%; }
+  @container stick-sheet (max-width: 600px) {
+    .stick-grid { justify-content: center; }
+    .stick-cell { width: 33.333%; }
+    .stick-cell.is-in { margin-left: 0; }
   }
-  .stick-cell { position: relative; display: flex; flex-direction: column; align-items: center; gap: 7px; width: 100%; max-width: 118px; }
+  @container stick-sheet (min-width: 1000px) {
+    .stick-grid { justify-content: center; }
+    .stick-cell { width: 11.111%; }
+    .stick-cell.is-in { margin-left: 0; }
+  }
+  /* A stop for its note only: the same dashed line as a print you can press, round the sticker and not its caption. The
+     note can be three lines with its date, so the sticker is brought up far enough for all of them to go below its name. */
+  .stick-cell:focus-visible { outline: none; scroll-margin: 24px 0 78px; }
+  .stick-cell:focus-visible .sticker { outline: 1.5px dashed var(--ink-soft); outline-offset: 6px; }
   /* iOS only sends a tap's mouse events to something it takes for a control, and the tip hangs on them */
   @media (hover: none) {
     :is(.stick-cell, .keep-cell, .stp-idx p, .stp-ps-st, .rec-take i, .rule-slot)[data-tip] { cursor: pointer; }
     .screen .gloss-term { cursor: pointer; }   /* and the click that writes a glossary slip */
   }
-  .stick-cell .sticker { width: 84px; }
+  .stick-cell .sticker { width: 94px; }
   /* The caption lines are flex items, so pin them to the cell: without this a long source
      line would be free to take its own min-content width and lean over the stickers either
      side of it. The break-word is for the narrow mobile column, where a single long word
      ("Department") is wider than the cell it sits under. */
   .stick-cap { display: flex; flex-direction: column; align-items: center; gap: 1px; text-align: center; max-width: 100%; }
-  .stick-cap-name, .stick-cap-sub { max-width: 100%; overflow-wrap: break-word; }
+  .stick-cap-name, .stick-cap-sub { max-width: 100%; overflow-wrap: break-word; text-wrap: balance; }
   .stick-cap-name {
     font-family: var(--hand); font-weight: 600; font-size: calc(16px + var(--text-size-adjust));
     line-height: 1.05; color: var(--ink);
   }
   .stick-cap-sub {
-    font-family: var(--hand); font-weight: 500; font-size: calc(12px + var(--text-size-adjust));
-    line-height: 1.1; color: var(--ink-soft);
+    font-family: var(--hand); font-weight: 500; font-size: calc(14px + var(--text-size-adjust));
+    line-height: 1.1; color: var(--sheet-ink);
   }
   @media (max-width: 560px) {
-    /* Three across. 68px of artwork is still above the 64px floor; going to two fat columns
-       instead left the shelf reading as a list of objects rather than as a sheet of stickers.
+    /* Going to two fat columns instead of three left the shelf reading as a list of objects rather
+       than as a sheet of stickers.
        It no longer matches the polaroid wall above, which drops to two on a phone: the two
        families want different things at this width: a sticker is one shape and survives being
        small, a polaroid is carrying two lines of handwriting and does not. */
-    .stick-grid { grid-template-columns: repeat(auto-fill, minmax(80px, 1fr)); gap: 16px 8px; }
-    .stick-cell { max-width: 100px; }
-    .stick-cell .sticker { width: 68px; }
+    .stick-grid { gap: 16px 0; padding: 20px 6px 22px; }
+    .stick-cell { padding: 0 3px; }
+    .stick-cell .sticker { width: 70px; }
   }
   body[data-reduce-motion="on"] .sticker { transform: none; }
   @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .sticker { transform: none; } }
@@ -13067,6 +13439,7 @@
   /* The pair in a line of its own under what it takes, with a few words or a way on at the other end. */
   .keep-row { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 14px; margin-top: 16px; font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); color: var(--ink-soft); }
   .bonus-shelf .keep-row { margin-top: 6px; }
+  .keep-wall + .keep-row { margin-top: 22px; }
   .guest-rack + .keep-row { margin: -8px 0 6px; }   /* the last rail keeps room under it for a pass to swing in */
   .bonus-shelf .keep-row .bonus-charms { margin: 0 -7px 0 auto; }   /* its last letter on the page's edge, not the room round it */
 
@@ -16903,6 +17276,7 @@
     margin-right: 0.55em; vertical-align: 0.01em; background: currentColor;
     -webkit-mask: var(--mark-cross) center / contain no-repeat; mask: var(--mark-cross) center / contain no-repeat;
   }
+  @media (forced-colors: active) { .btn-close::before { forced-color-adjust: none; background: ButtonText; } }
   /* ---------- Stats, taped in ----------
      A scrapbook spread rather than a dashboard: every number is stuck in on the object it
      would be written on (statsBoardHTML in app.js has the cast list and the why). Six tracks
@@ -18170,12 +18544,21 @@
     border-radius: 3px; box-shadow: 2px 2px 0 rgba(43,39,34,0.22);
     pointer-events: none; opacity: 0; visibility: hidden;
     transition: opacity 0.1s ease;
+    white-space: pre-line;   /* a date under what earned a thing has a line of its own, or it broke wherever the words ran out */
   }
   /* By day a hint is a small dark slip. Paper and ink trade places at night and would make it a bright
      cream one, so it is a brown card with cream words, a step lighter than the cards on the page. High
      contrast keeps the full trade. */
   :root[data-theme="dark"] body:not([data-contrast="high"]) .tip-pop { background: #584c3a; color: #f6eedd; box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.5); }
   .tip-pop.show { opacity: 1; visibility: visible; }
+  /* A note in the drawer, tied to the name above it by a notch in its own edge (tipOnThing). */
+  .tip-pop.is-tied { max-width: min(252px, 65vw); text-wrap: balance; }
+  .is-told :is(.pol-lip-sub, .stick-cap-sub) { visibility: hidden; }
+  .tip-pop.is-tied::before {
+    content: ""; position: absolute; left: var(--nub, 50%); bottom: calc(100% - 0.5px); width: 12px; height: 6px;
+    background: inherit; clip-path: polygon(50% 0, 100% 100%, 0 100%); transform: translateX(-50%);
+  }
+  .tip-pop.is-tied.is-over::before { bottom: auto; top: calc(100% - 0.5px); clip-path: polygon(0 0, 100% 0, 50% 100%); }
   /* ---------- Penned achievement charms ----------
      Charms (charmMarkup → <span class="charm">) are hand-inked doodles: pure pen
      outline (the old gold bead fill is gone), a faint drawn-by-hand wobble, and a
@@ -18205,7 +18588,7 @@
   }
 
   /* the drawer's own night light, on a toast's print and on the results page's copy of it */
-  :root[data-theme="dark"] .pol-thumb { filter: var(--drawer-lamp); }
+  :root[data-theme="dark"] .pol-thumb { background: #faf0da; filter: var(--drawer-lamp); }   /* the same stock as on the wall */
   /* ---------- Guided-round coachmarks ----------
      A small pencil note pinned near the thing it teaches. Non-modal, light-touch, never
      covers the board. Positioned by app.js (fixed left/top from the anchor's rect); a little
@@ -22304,6 +22687,11 @@
     :is(.chall-rule, .chall-goal, .chall-aside-note) > .chall-swap-d, .chall-detail.is-peeking .chall-sec .chall-eyebrow) { color: #e2d0ff; }
   body[data-contrast="high"] :is(.keep-num, .quit-btn, .pen-label, .chall-margin-said, .fm-tab small, .bg-nash-pass) { opacity: 1; }
   body[data-contrast="high"] .pol-lip-sub { color: #35302a; }
+  /* High contrast makes the page white and darkens its ruling, and the prints' own edge was mixed for cream. The Charms page's ink (.ach). */
+  :root:not([data-theme="dark"]) body[data-contrast="high"] .keep-cell :is(.polaroid-keep, .pol-photo) { border-color: color-mix(in srgb, var(--ink) 46%, #f7f2e5); }
+  :root:not([data-theme="dark"]) body[data-contrast="high"] .stick-cell .sticker:not(.sticker-locked) > svg { filter: url(#stickCutLine); }
+  :root:not([data-theme="dark"])[data-sticker-holo] body[data-contrast="high"] .stick-cell .sticker:not(.sticker-locked) > svg { filter: url(#stickHoloLine); }
+  :root body[data-contrast="high"] .stick-sheet { --sheet-ink: var(--ink); }
   body[data-contrast="high"] .bg-scrap-cut { opacity: 0.85; }
   body[data-contrast="high"] .bg-scrap.is-best .bg-scrap-count { color: #5c4500; }
   :root[data-theme="dark"] body[data-contrast="high"] .bg-scrap.is-best .bg-scrap-count { color: #ffd070; }
@@ -22805,12 +23193,12 @@
   .settings-title { font-family: var(--hand); font-weight: 700; font-size: calc(28px + var(--text-size-adjust)); color: var(--ink); transform: rotate(-0.8deg); }
   /* In Settings the head stays at the top of the sheet while the page slides under it. It takes the sheet's
      own paper, whose lines hold still too, so the ruling and the margin run through it without a join. */
-  #settingsModal .settings-nav {
+  :is(#settingsModal, #keepsakesModal) .settings-nav {
     position: sticky; top: 0; z-index: 20;   /* over the photo (12) and the nameplate (10) */
     margin: 0 -24px 14px -48px; padding: 20px 24px 8px 48px; background: inherit;
   }
-  @media (max-height: 560px) { #settingsModal .settings-nav { padding-block: 6px 4px; } }
-  @media (max-width: 560px) { #settingsModal .settings-nav { margin: 0 -14px 10px -30px; padding: 6px 14px 4px 30px; } }
+  @media (max-height: 560px) { :is(#settingsModal, #keepsakesModal) .settings-nav { padding-block: 6px 4px; } }
+  @media (max-width: 560px) { :is(#settingsModal, #keepsakesModal) .settings-nav { margin: 0 -14px 10px -30px; padding: 6px 14px 4px 30px; } }
   /* These two wave on a click like an inside page's title (wirePageTitles), so they get the same
      unselectable, plain-arrow treatment as .stats-nav .stats-title. */
   :is(#keepsakesModal, #settingsModal) .settings-title { cursor: default; -webkit-user-select: none; user-select: none; }
@@ -24509,16 +24897,42 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   :root[data-theme="dark"] :is(.rec-notes-x:focus-visible, .sb-card-head:focus-visible .sb-word)::before { --kb-ink: rgba(240, 186, 44, 0.62); }
   :root[data-theme="dark"] .sb-line-song { --highlighter: rgba(240, 186, 44, 0.62); }   /* a word's card stays pale at night too */
 
-  /* The charm or the sticker a door was opened for has its name swiped too, once, whatever opened it. */
+  /* One yellow in the keepsakes drawer. A mark in it took the color of the era on the page behind, which was a gray smudge on
+     two of them, and on Red the color of a miss. A print and a door hanger stay pale at night, where the night marker is mixed
+     for dark paper, so theirs goes deeper, as the notes sheet's does. */
+  :is(#keepsakesBody, #setKeepsakesBody) { --highlighter: rgba(247, 201, 72, 0.55); }
+  :root[data-theme="dark"] :is(#keepsakesBody, #setKeepsakesBody) { --highlighter: rgba(240, 196, 90, 0.32); }
+  :root[data-theme="dark"] :is(.pol-lip-main, .keep-hanger) { --highlighter: rgba(240, 186, 44, 0.62); }
+
   .sb-song-open.is-asked .sb-title { color: var(--ink); }
-  :is(.is-asked .stick-cap-name, .ach.is-asked .ach-nm, .sb-song-open.is-asked .sb-title) { position: relative; isolation: isolate; }
-  :is(.is-asked .stick-cap-name, .ach.is-asked .ach-nm, .sb-song-open.is-asked .sb-title)::before {
+  /* The charm, the print, or the sticker a door was opened for has its name swiped too, once, whatever opened it, and so has
+     everything in the drawer that is new. */
+  :is(:is(.is-asked, .is-new) :is(.stick-cap-name, .pol-lip-main), .ach.is-asked .ach-nm, .sb-song-open.is-asked .sb-title, .keep-new-name:focus-visible) { position: relative; isolation: isolate; }
+  :is(:is(.is-asked, .is-new) :is(.stick-cap-name, .pol-lip-main), .ach.is-asked .ach-nm, .sb-song-open.is-asked .sb-title, .keep-new-name:focus-visible)::before {
     content: ""; position: absolute; z-index: -1; inset: var(--kb-room); background: var(--highlighter);
     -webkit-mask: var(--kb-in) 0 0 / 9px 100% no-repeat, var(--kb-mid) 6px 0 / calc(100% - 12px) 100% no-repeat, var(--kb-out) 100% 0 / 9px 100% no-repeat;
     mask: var(--kb-in) 0 0 / 9px 100% no-repeat, var(--kb-mid) 6px 0 / calc(100% - 12px) 100% no-repeat, var(--kb-out) 100% 0 / 9px 100% no-repeat;
   }
-  .is-asked .stick-cap-name { --kb-room: -1px -8px -2px; color: var(--ink); }
+  :is(.is-asked, .is-new) .pol-lip-main { --kb-room: -1px -8px; color: #2b2722; }   /* the print's own ink: it hangs in day colors at night */
+  :is(.is-asked, .is-new) .stick-cap-name { --kb-room: -1px -8px -2px; color: var(--ink); }
   .ach.is-asked .ach-nm { --kb-room: 0 -8px -2px -7px; width: fit-content; }
+  /* Opened from the results page on one of them, only that one is gone over: it is the answer to what was pressed. */
+  :is(#keepsakesBody, #setKeepsakesBody):has(.is-asked) .is-new:not(.is-asked) :is(.stick-cap-name, .pol-lip-main, .keep-hanger)::before { content: none; }
+  /* A print that is out on the desk has no name to go over, so the one on its door hanger is. Laid over the card and
+     multiplied, as a marker is. The red side has typed words on it and is left plain. */
+  .keep-cell:is(.is-asked, .is-new) .keep-hanger:not(:has(.kh-type))::before {
+    content: ""; position: absolute; z-index: 1; inset: 36.2% 11% 56.6% 11%; background: var(--highlighter); mix-blend-mode: multiply;
+    -webkit-mask: var(--kb-in) 0 0 / 9px 100% no-repeat, var(--kb-mid) 6px 0 / calc(100% - 12px) 100% no-repeat, var(--kb-out) 100% 0 / 9px 100% no-repeat;
+    mask: var(--kb-in) 0 0 / 9px 100% no-repeat, var(--kb-mid) 6px 0 / calc(100% - 12px) 100% no-repeat, var(--kb-out) 100% 0 / 9px 100% no-repeat;
+  }
+  /* A contrast theme takes the marker's color, so the names wear the theme's own marker and the ink that goes on it. The
+     hanger is a drawing, which keeps its colors there, and so does the mark on it. */
+  @media (forced-colors: active) {
+    :is(:is(.is-asked, .is-new) :is(.stick-cap-name, .pol-lip-main), .ach.is-asked .ach-nm) { forced-color-adjust: none; color: MarkText; }
+    :is(:is(.is-asked, .is-new) :is(.stick-cap-name, .pol-lip-main), .ach.is-asked .ach-nm)::before { background: Mark; }
+    :is(#keepsakesBody, #setKeepsakesBody):has(.is-asked) .is-new:not(.is-asked) :is(.stick-cap-name, .pol-lip-main) { forced-color-adjust: auto; }
+    .keep-hanger::before { forced-color-adjust: none; }
+  }
 
   /* ---------- The keyboard's other marks ----------
      Everything that is an object and not just words is pointed at by what kind of object it is, so

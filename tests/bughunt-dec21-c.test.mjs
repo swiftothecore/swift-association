@@ -119,7 +119,7 @@ test('Escape that closes Settings over a verdict does not hold the countdown too
   let open = true, held = 0;
   const modal = (id) => ({ classList: { contains: () => id === 'settingsModal' && open } });
   const env = { $: modal, closeSettings: () => { open = false; }, closeCustomModal() {}, closeKeepsakes() {} };
-  const close = keydownListener('? closeSettings', env);
+  const close = keydownListener('.contains("open") ? closeSettings', env);
   const hold = keydownListener('pauseAutoAdvanceForReading();\n  });', {
     $: modal, screens: { game: { classList: { contains: () => false } }, bonusplay: { classList: { contains: () => true } } },
     roundLocked: false, countdownId: null, bonusLocked: true, bonusEnded: false, bonusCdId: 1,

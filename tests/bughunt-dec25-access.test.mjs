@@ -2,6 +2,8 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { POLAROIDS } from "../js/polaroidlist.js";
+import { drawer, some, words } from "./helpers/drawer.mjs";
 import { lift, liftSource } from "./helpers/lift.mjs";
 
 const APP = "../../js/app.js";
@@ -50,7 +52,17 @@ test("every page's title is a heading", () => {
 test("what a tap's bubble says is there to be read as well", () => {
   assert.match(liftSource(APP, "tipSaid"), /class="sr-only"/);
   for (const name of ["takeRowHTML", "stickerShelfHTML"]) assert.match(liftSource(APP, name), /tipSaid\(/, name);
-  assert.match(app, /peg \+ print \+ \(act \|\| state === "locked" \? "" : tipSaid\(tip\)\)/);
+  // A print on the wall is a button, so it says only its name. What it was for is on its back, and nowhere on an empty peg.
+  const d = drawer({ polaroids: some(POLAROIDS, 2) }, { window: { matchMedia: () => ({ matches: true }) } }).open();
+  for (const p of POLAROIDS.slice(0, 2)) {
+    const peg = d.peg(p.id);
+    assert.ok(peg.getAttribute("aria-label").includes(p.name), p.name);
+    peg.click();
+    d.doc.document.querySelector('.held-print [data-held="turn"]').click();
+    assert.ok(words(d.doc.document.querySelector(".held-card")).includes(p.how), p.name);
+    d.back();
+  }
+  for (const p of POLAROIDS.slice(2)) assert.ok(!words(d.peg(p.id)).includes(p.how) && !words(d.peg(p.id)).includes(p.name), p.name);
 });
 
 test("a gap in the line is spoken until there is a word in it", () => {

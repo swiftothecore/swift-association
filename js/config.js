@@ -3063,7 +3063,7 @@ export const MASTERY_REWARDS = [
   // the kind of thing it wants. Level 10 then stops nudging and tells you outright, about the
   // other family. Deliberately weaker than its neighbour, because the silhouette IS the
   // question the sticker shelf asks and handing over the trigger would answer it.
-  { level: 9, id: "sticker-hints", kind: "unlock", name: "Sticker hints", icon: "sticker", desc: "Nudges you toward every sticker you have not stuck down." },
+  { level: 9, id: "sticker-hints", kind: "unlock", name: "Sticker hints", icon: "sticker", desc: "Nudges you toward every sticker you have not found." },
   // Secret hints: a level-10 milestone (grants no toggle). Once earned, the achievements
   // page reveals how to earn each still-locked secret charm (its desc, name kept masked).
   { level: 10, id: "reveal-hints", kind: "unlock", name: "Secret hints", icon: "key", desc: "Reveals how to earn every secret charm." },
@@ -6479,7 +6479,7 @@ export const GLOSSARY = [
   { term: "skill", slug: "skill", seen: "always", also: ["mastery"],
     defn: "One of five kinds of progress that grow from how you play rather than what you score: Instinct, Quick Pen, By Heart, The Long Game, and Discography. Together they feed Mastery." },
   { term: "sticker", slug: "sticker", seen: "stickerEarned", also: ["charm", "keepsake"],
-    defn: "A die-cut collectible, stuck to the closed cover of the notebook. Charms are for doing well; stickers are for noticing things, and none is ever earned by a score. Once stuck, a sticker never moves." },
+    defn: "A die-cut collectible, stuck to the closed cover of the notebook. Some are for noticing things, and some are for playing well. Once stuck, a sticker never moves." },
   { term: "suggestion", slug: "suggestion", seen: "always", also: ["hint"],
     defn: "The list of matching titles that drops down as you type, on the modes that allow it. It costs nothing and you never ask for it, which is what makes it not a hint." },
   { term: "take", slug: "take", seen: "always", also: ["run"],

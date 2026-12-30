@@ -4,6 +4,8 @@ import { readFileSync } from "node:fs";
 import vm from "node:vm";
 import { rewardBoardHTML } from "../js/rewardboard.js";
 import { CHALLENGES, byShelf } from "../js/config.js";
+import { POLAROIDS } from "../js/polaroidlist.js";
+import { drawer, some } from "./helpers/drawer.mjs";
 
 const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
 const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
@@ -148,31 +150,21 @@ test("voiding Settings redraws an open Mastery, ink tray or Album Focus page wit
 /* ---------- The keepsakes wall ---------- */
 
 test("keeping a print on the desk from the keyboard leaves focus on that print", () => {
-  const made = [];
-  const cell = (id) => {
-    const c = { dataset: { id, state: "earned" }, querySelector: () => null, focused: false };
-    c.focus = () => { c.focused = true; ctx.document.activeElement = c; };
-    return c;
-  };
-  const old = cell("p3");
-  const body = {
-    querySelector: (sel) => {
-      if (sel === ".keep-wall") return {};
-      const m = sel.match(/data-id="([^"]+)"/);
-      return m ? made.find((c) => c.dataset.id === m[1]) : null;
-    },
-  };
-  const ctx = vm.createContext({
-    document: { activeElement: old }, CSS: CSSstub, setTimeout,
-    deskNow: () => ({ id: "p1", kept: null, phase: "ready" }), loadDeskPrint: () => ({}), saveDeskPrint() {},
-    todayKey: () => "2026-12-16", renderDeskPrint() {}, deskOpenOnClose: false, deskHangerSVG: () => "",
-    hangKeepsakeWall() {}, landDeskFlights() {}, deskSwapMoves: () => false,
-    renderKeepsakesPage: () => { ctx.document.activeElement = null; made.length = 0; made.push(cell("p1"), cell("p3")); },
-  });
-  vm.runInContext(source("deskWallTap"), ctx);
-  ctx.old = old; ctx.body = body;
-  vm.runInContext("deskWallTap(old, body)", ctx);
-  assert.equal(ctx.document.activeElement, made[1], "focus fell out of the drawer with the old cell");
+  const d = drawer({ polaroids: some(POLAROIDS, 7) });
+  d.env.saveDeskPrint({ opened: "2026-12-01" });
+  d.open();
+  const was = d.body.querySelector(".keep-cell.is-out"), peg = d.body.querySelector(".keep-cell[role]:not(.is-out)");
+  peg.focus(); peg.press("Enter");
+  const keep = d.doc.document.querySelector('.held-print [data-held="desk"]');
+  assert.ok(d.active().closest(".held-print"), "the print in the hand has the keyboard");
+  keep.focus(); keep.press("Enter"); d.settle();
+  assert.ok(peg.classList.contains("is-out"), "it is out on the desk");
+  assert.equal(d.active(), peg, "focus fell out of the drawer with the print that left");
+  assert.ok(!was.classList.contains("is-out") && was.isConnected);
+  // And turned over where it hangs, by the same key.
+  peg.press("Enter");
+  assert.equal(d.active(), peg);
+  assert.equal(d.env.loadDeskPrint().kept, null);
 });
 
 /* ---------- The era card ---------- */

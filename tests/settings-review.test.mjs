@@ -126,7 +126,7 @@ test("a second line erased takes the first one's undo, and gives back only its o
 
 test("closing the menu is what makes a void final", () => {
   const env = { lastVoid: { which: "hof" }, pendingRestore: {}, $: () => ({ classList: classes("open"), setAttribute() {}, focus() {} }),
-    document: { body: { classList: classes("modal-open") }, contains: () => true }, lastFocusedBeforeSettings: null };
+    document: { body: { classList: classes("modal-open") }, contains: () => true }, lastFocusedBeforeSettings: null, shelfAfterSettings: false };
   lift(APP, "closeSettings", env).closeSettings();
   assert.equal(env.lastVoid, null);
   assert.equal(env.pendingRestore, null, "and a backup nobody answered for is let go with it");
@@ -288,19 +288,23 @@ function tab(at = "/", { screen = "start", android = false, iphone = false, stat
   const modal = { classList: classes() };
   const env = { location, history, sheetStep: null, steppingOff: null, routing: false, goingHome: false, leavingForRun: false, routeOwned: false,
     PANEL_ROUTES: { stats: "stats", mastery: "mastery", challenges: "challenges" }, window: android || iphone ? { CloseWatcher: class {} } : {}, noHover: () => android || iphone, onIPhone: () => iphone,
-    activeScreenName: () => env.screen, screen, setTimeout: () => 0, dispatchEvent: () => page.push("again"), PopStateEvent: class {}, document: { body: modal },
-    entryNow: () => JSON.stringify([location.href, { ...history.state, sheet: 0 }]),
+    activeScreenName: () => env.screen, screen, setTimeout: () => 0, held: null, dispatchEvent: () => page.push("again"), PopStateEvent: class {}, document: { body: modal },
     notebookStillShut: () => false, openSettings: () => { modal.classList.add("open", "modal-open"); env.stepOntoSheet(modal, env.closeSettings); },
     closeSettings: () => { if (!modal.classList.contains("open")) return; modal.classList.remove("open", "modal-open"); env.stepOffSheet(modal); } };
-  lift(APP, ["stepOntoSheet", "stepOffSheet", "leaveSheetStep", "stepHistory", "steppedOff", "sheetStepped", "pushRoute", "currentRouteSlug"], env);
+  lift(APP, ["stepOntoSheet", "stepOffSheet", "leaveSheetStep", "stepHistory", "steppedOff", "sheetStepped", "entryNow", "pushRoute", "currentRouteSlug"], env);
   const land = (by) => { i += by; if (!env.sheetStepped()) page.push(location.pathname); };
   const settle = () => { while (later.length) land(later.shift()); };
   return { env, page, entries, isOpen: () => modal.classList.contains("open"), settle, where: () => [i, location.pathname],
     press: (by = -1) => { land(by); settle(); } };
 }
 
-test("entryNow is what the test above says it is", () => {
-  assert.match(app, /const entryNow = \(\) => JSON\.stringify\(\[location\.href, \{ \.\.\.history\.state, sheet: 0 \}\]\);/);
+test("a sheet's own marks on a step do not make it another page, and anything else does", () => {
+  const on = (state, href = "/stats") => lift(APP, "entryNow", { location: { href }, history: { state } }).entryNow();
+  const under = on({ panel: "stats" });
+  for (const marks of [{ sheet: "stats" }, { sheet: "stats", of: "settingsModal" }, { sheet: "stats", of: "keepsakesModal", held: 1 }]) assert.equal(on({ panel: "stats", ...marks }), under);
+  assert.notEqual(on({ panel: "records" }), under);
+  assert.notEqual(on({ panel: "stats", deal: true }), under);
+  assert.notEqual(on({ panel: "stats" }, "/"), under);
 });
 
 test("back closes the menu and does nothing else, over any page and over a run", () => {

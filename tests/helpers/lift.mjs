@@ -6,12 +6,29 @@
 // variable lands back on `env`, where the test can read it.
 import { readFileSync } from 'node:fs';
 
+const read = new Map();
+const sourceOf = (file) => read.get(file) || read.set(file, readFileSync(new URL(file, import.meta.url), 'utf8')).get(file);
+
 export function liftSource(file, name) {
-  const source = readFileSync(new URL(file, import.meta.url), 'utf8');
+  const source = sourceOf(file);
   const start = source.search(new RegExp(`^(?:async )?function ${name}\\(`, 'm'));
   if (start < 0) throw new Error(`no top-level function ${name} in ${file}`);
   const end = source.indexOf('\n}\n', start);
   return source.slice(start, end + 2);
+}
+
+// A top-level `const` or `let` on its own, as the expression it is set to: a one-line helper, or a number the page goes by.
+function liftValue(file, name) {
+  const at = sourceOf(file).match(new RegExp(`^(?:const|let) ${name} = ([^]*?);(?=[ \\t]*(?://[^\\n]*)?\\n(?:[^\\s}]|\\n))`, 'm'));
+  return at && at[1];
+}
+
+// Found once each: a test that stands the same page up twenty times would read the source through twenty times over.
+const found = new Map();
+function expressionOf(file, name) {
+  const key = `${file} ${name}`;
+  if (!found.has(key)) found.set(key, liftValue(file, name) || liftSource(file, name));
+  return found.get(key);
 }
 
 const blackhole = new Proxy(function () {}, {
@@ -32,7 +49,7 @@ export function lift(file, names, env = {}) {
   });
   const list = [].concat(names);
   // As expressions, so each name is bound to its function rather than looked up through `scope`.
-  const body = list.map((n) => `${JSON.stringify(n)}: (${liftSource(file, n)})`).join(',\n');
+  const body = list.map((n) => `${JSON.stringify(n)}: (${expressionOf(file, n)})`).join(',\n');
   // eslint-disable-next-line no-new-func
   const fns = new Function('scope', `with (scope) { return {\n${body}\n}; }`)(scope);
   for (const n of list) env[n] = fns[n];

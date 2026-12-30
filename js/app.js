@@ -88,7 +88,7 @@ import { tapeVars } from "./tapeprints.js";
 import { drawRandom, drawDifficulty, levelLean, poolSummary } from "./random.js";
 // The polaroids' names only: their pictures (js/polaroids.js) and the desk's birthday prints
 // (js/dayprints.js) are imported when first wanted, by loadPolaroidArt and loadDayPrints.
-import { POLAROIDS, POLAROID_BY_ID } from "./polaroidlist.js";
+import { POLAROIDS, POLAROID_BY_ID, POLAROID_CLUES } from "./polaroidlist.js";
 import { dealPrint, sheetStage, creaseSvg, deskHangerSVG, smooth } from "./deskprint.js";
 import { laySnowCaps, clearSnowCaps, snowCapsStale } from "./snowcap.js";
 import { rememberDesk } from "./deskmemory.js";
@@ -115,6 +115,7 @@ import { renderPassPng } from "./passcard.js";
 import { renderSealPng } from "./sealcard.js";
 import { renderGuestListPng } from "./guestlistcard.js";
 import { renderShelfPng } from "./shelfcard.js";
+import { renderWallPng } from "./wallcard.js";
 import { renderSetlistPng } from "./setlistcard.js";
 import { renderQuiltPng } from "./quiltcard.js";
 import { renderHomePng } from "./homecard.js";
@@ -2629,7 +2630,7 @@ let goingHome = false;
 let leavingForRun = false;
 // An open sheet can hold a step of history of its own (stepOntoSheet), so it hears of a press before the page
 // does: this one is listening before the page's own (below), and keeps from it what was only the sheet's.
-let sheetStep = null;   // { modal, close, under }: the sheet holding one, and the entry beneath it
+let sheetStep = null;   // { modal, close, under, beneath }: the sheet holding one, the entry it stands on, and the sheet under it
 addEventListener("popstate", (e) => { if (sheetStepped()) e.stopImmediatePropagation(); });
 // Screen key -> slug, the inverse of PANEL_ROUTES. Panel openers and back-targets speak in
 // screen keys ("achievements"), the bar speaks in slugs ("charms"); this is the translation.
@@ -2649,6 +2650,7 @@ let steppingOff = null;
 // that then takes the same entry over keeps saying it.
 function pushRoute(slug, over = null) {
   if (routing || !Object.prototype.hasOwnProperty.call(PANEL_ROUTES, slug)) return;
+  stepOffBook();
   // A page opened from inside a sheet: its address goes on the entry under the sheet's step, once that has gone.
   if (Array.isArray(steppingOff)) { steppingOff.push(() => pushRoute(slug, over)); return; }
   goingHome = leavingForRun = false;
@@ -3051,7 +3053,7 @@ function shutNotebook(onDone) {
    anywhere on the cover and Escape both do the same thing, because a closed notebook you cannot
    get out of is a trap. */
 
-let coverAdmireBack = null;   // where focus goes when the notebook opens again
+let coverAdmireBack = null;   // what comes back when the notebook opens again: focus, to an element, or the drawer (drawerBehind)
 
 function admiringCover() { return !!$("loading") && $("loading").classList.contains("is-admiring"); }
 // Shut because the songs have not landed yet (or would not land), not shut again to be admired.
@@ -3072,6 +3074,8 @@ function openCoverAdmire(back) {
   loading.setAttribute("aria-label", "your notebook, shut");
   loading.addEventListener("click", closeCoverAdmire);
   document.addEventListener("keydown", coverAdmireKey, true);
+  watchSheetBack(loading, closeCoverAdmire);
+  stepOntoSheet(loading, closeCoverAdmire);   // back opens the book again, as it shuts a sheet
   shutNotebook(() => {
     if (!admiringCover()) return;   // Escape while the cover was still coming over
     const tab = $("coverOpenTab");
@@ -3090,6 +3094,7 @@ function endCoverAdmire() {
   loading.setAttribute("aria-label", "opening the notebook");
   loading.removeEventListener("click", closeCoverAdmire);
   document.removeEventListener("keydown", coverAdmireKey, true);
+  dropSheetBack(loading);
   if (tab) tab.hidden = true;
   if ($("coverPictureTab")) $("coverPictureTab").hidden = true;
   coverAdmireBack = null;
@@ -3147,9 +3152,27 @@ function closeCoverAdmire() {
   // Taken off BEFORE the turn: revealNotebook clones the cover into the flip sheet, and a tag
   // riding round on the turning page would be the one thing out there that is not the cover.
   const back = endCoverAdmire();
+  if (back?.sheet) passStepOn($("loading"), back.sheet, back.close);
+  else stepOffSheet($("loading"));
   revealNotebook(() => {
-    if (back && typeof back.focus === "function" && document.contains(back)) back.focus();
+    if (back?.sheet) back.open();
+    else if (back && typeof back.focus === "function" && document.contains(back)) back.focus();
   });
+}
+
+// The drawer the book was shut from, for openCoverAdmire: once it is open again the drawer comes back up, at the strip that was
+// pressed. On a phone the drawer is a divider of Settings.
+function drawerBehind(inSettings) {
+  const sheet = $(inSettings ? "settingsModal" : "keepsakesModal");
+  return { sheet, close: inSettings ? closeSettings : closeKeepsakes, open: () => {
+    if (activeScreenName() !== "start") return;   // another page was opened while the cover was turning
+    $(inSettings ? "settingsGear" : "keepsakesGear").focus({ preventScroll: true });
+    if (inSettings) { openSettings(); showSettingsPanel("keepsakes"); } else openKeepsakes();
+    const card = sheet.querySelector(".card");
+    const strip = () => $(inSettings ? "setKeepsakesBody" : "keepsakesBody")?.querySelector("[data-close-notebook]");
+    revealAfterFlip(strip, { keepWindow: true, within: () => card, pad: card.clientHeight - 110 });
+    strip()?.focus({ preventScroll: true });
+  } };
 }
 
 /* Left some other way: a corner link or the gear's pages put another screen up over the shut
@@ -3157,6 +3180,7 @@ function closeCoverAdmire() {
    handlers go with it: a capture-phase Escape left standing would go on eating the key on every
    page after this one, and the front page would come back as a cover with no way out but a click. */
 function dropCoverAdmire() {
+  stepOffBook();
   if (!admiringCover()) return;
   endCoverAdmire();
   hideCover();
@@ -5903,15 +5927,61 @@ function ensureTipEl() {
 function positionTip(el, target) {
   const r = target.getBoundingClientRect();
   el.style.left = "0px"; el.style.top = "0px";   // measure unclamped
+  const sheet = tieTip(el, target);
   const tr = el.getBoundingClientRect();
   let left = r.left + r.width / 2 - tr.width / 2;
   left = Math.max(6, Math.min(left, window.innerWidth - tr.width - 6));
   let top = r.top - tr.height - 8;
   if (top < 6) top = r.bottom + 8;               // flip below if no room above
+  const own = sheet && tipOnThing(sheet, target, tr);
+  if (own) {
+    ({ left, top } = own);
+    el.style.setProperty("--nub", own.nub + "px");
+    el.classList.toggle("is-over", own.over);
+    el.classList.toggle("show", own.seen);
+    target.classList.toggle("is-told", own.seen && !own.over);
+  }
   el.style.left = left + "px";
   el.style.top = top + "px";
 }
+/* In the keepsakes drawer a bubble over the thing lay on the names of the row above, and one flipped under
+   it hung from the next print's peg. So there it goes on the thing itself, tied under its name, and it keeps
+   to the paper you can see: below the sheet's head, above the sheet's foot. Where the foot leaves no room
+   under the name it goes over the name (.is-over), or over a black shape that has none, never on it. The quip it covers steps aside
+   while it is up (.is-told), or half a line of handwriting stuck out from behind it. */
+function tieTip(el, target) {
+  const card = target.matches(".keep-cell, .stick-cell") && target.closest(".settings-card");
+  el.classList.toggle("is-tied", !!card);
+  el.style.width = "";
+  if (!card) return null;
+  // Two lines leave a box as wide as it is allowed to be, so it is cut to the words, and lies on less of what is beside it.
+  const words = document.createRange();
+  words.selectNodeContents(el);
+  const pad = el.offsetWidth - el.clientWidth + parseFloat(getComputedStyle(el).paddingLeft) * 2;
+  el.style.width = Math.ceil(Math.max(...[...words.getClientRects()].map((r) => r.width)) + pad + 0.5) + "px";
+  return card;
+}
+function tipOnThing(card, target, tr) {
+  const c = card.getBoundingClientRect(), cell = target.getBoundingClientRect();
+  const head = Math.max(c.top, 0, card.querySelector(".settings-nav")?.getBoundingClientRect().bottom || 0) + 6;
+  const foot = Math.min(c.bottom, window.innerHeight) - 8;
+  const named = target.querySelector(".pol-lip-main, .stick-cap-name");
+  // A black shape has no name of its own, so it takes the line under the names beside it, not the line they are on.
+  const level = !named && [...target.parentElement.children].find((el) => el.offsetTop === target.offsetTop && el.querySelector(".stick-cap-name"));
+  const hanger = target.querySelector(".keep-hanger");
+  const name = (named || hanger || target.querySelector(".sticker") || target).getBoundingClientRect();
+  const mid = name.left + name.width / 2;
+  const left = Math.max(c.left + 6, Math.min(mid - tr.width / 2, c.left + card.clientWidth - tr.width - 6));
+  // A door hanger has no name either, and under it is the next row's peg, so its note lies across its own foot.
+  let top = level ? level.querySelector(".stick-cap-name").getBoundingClientRect().bottom + 4
+    : hanger ? name.bottom - tr.height - 5 : name.bottom + (named ? 4 : 11);
+  const over = !hanger && top + tr.height > foot;
+  if (over) top = name.top - tr.height - (named ? 6 : 11);
+  return { left, over, top: Math.max(head, Math.min(top, foot - tr.height)),
+    nub: Math.max(12, Math.min(mid - left, tr.width - 12)), seen: cell.bottom > head && cell.top < foot };
+}
 function showTip(target) {
+  _tipTarget?.classList.remove("is-told");
   if (!target.isConnected) return;   // target removed before a delayed show fired
   const text = target.getAttribute("data-tip");
   if (!text) return;
@@ -5948,6 +6018,7 @@ function hideTip() {
   clearTimeout(_tipTimer);
   clearInterval(_tipWatch);
   _tipWatch = 0;
+  _tipTarget?.classList.remove("is-told");
   _tipTarget = _tipPut = null;
   if (_tipEl) _tipEl.classList.remove("show");
 }
@@ -6534,17 +6605,19 @@ function foundRecapHTML(items) {
 /* The drawer, open on the very thing that was pressed. The press may have asked for that thing's note
    as well (the bubble waits 120ms), and it would come up over the drawer and stay, since a finger never
    moves off what it tapped. So it is put down first, and a phone raises it again over the thing itself. */
-function openFound(from) {
-  const [kind, id] = from.dataset.found.split(":");
+function openFound(from, byKey) {
   hideTip();
   openKeepsakes();
   const card = $("keepsakesModal").querySelector(".card");
-  const cell = $("keepsakesBody").querySelector(`.${kind === "sticker" ? "stick" : "keep"}-cell[data-id="${CSS.escape(id)}"]`);
+  const cell = drawerThing(from.dataset.found, $("keepsakesBody"));
   if (!cell) return;
+  drawerAsked = from.dataset.found;
   cell.classList.add("is-asked");
-  revealAfterFlip(() => cell, { keepWindow: true, within: () => card, pad: Math.max(18, (card.clientHeight - cell.offsetHeight) / 2) });
+  // The keyboard goes to it as well, off the close button, or the next Tab would start from the top of the drawer.
+  focusThing(cell, byKey, from.ariaLabel);
+  revealAfterFlip(() => cell, { keepWindow: true, within: () => card, pad: roomOver(card, cell) });
   // Not on _tipTimer: the drawer's own scroll to the place takes that one down.
-  if (noHover()) setTimeout(() => { if (cell.getClientRects().length) { showTip(cell); _tipPut = cell; } }, 420);
+  if (noHover() || cell.matches(":focus-visible")) setTimeout(() => { if (cell.getClientRects().length) { showTip(cell); _tipPut = cell; } }, 420);
 }
 // A name's dot trails it, so a list that wraps left one hanging on the end of a line. Hidden there, it keeps its
 // room and nothing moves. The list is measured again whenever it changes size, and as it unfolds.
@@ -6558,7 +6631,7 @@ function wireFoundRecap(el) {
   if (list) nameWatch?.observe(list);
   // Every picture and every name in the found line is the same request, "show me this one", so they all
   // open the drawer on it. "and 5 more" unfolds the rest in place rather than sending the player off to find them.
-  el.querySelectorAll("[data-found]").forEach((c) => c.addEventListener("click", () => openFound(c)));
+  el.querySelectorAll("[data-found]").forEach((c) => c.addEventListener("click", (e) => openFound(c, !e.detail)));
   // A name lifts its picture, as a charm's does.
   el.querySelectorAll(".found-recap-name").forEach((name) => {
     const lift = (up) => () => el.querySelector(`.found-chip[data-found="${CSS.escape(name.dataset.found)}"]`)?.classList.toggle("is-up", up);
@@ -9810,7 +9883,7 @@ function polaroidHTML(photo, caption, opts = {}) {
   // two-line caption, and one of two develop states. It shares the frame and tilt with the
   // profile polaroid below; only the photo well and caption block differ. An unearned
   // keepsake is not a frame at all: the drawer shows it as an empty peg (renderKeepsakesPage).
-  //   developing: earned <13min ago: the photo still coming up out of the murk.
+  //   developing: earned <13min ago: the photo still coming up out of the murk, and the wait written under its name.
   //   developed:  earned 13min+ ago: the fully cleared photo + both caption lines.
   // `tape: false` leaves the washi strip off, for the drawer, where a peg holds the print.
   if (opts.keepsake) {
@@ -9834,8 +9907,10 @@ function polaroidHTML(photo, caption, opts = {}) {
     const shows = (String(opts.art || "").match(/<title>([^<]*)/)?.[1] || "").replace(/"/g, "&quot;");
     const well = `<span class="pol-photo pol-art"${shows ? ` role="img" aria-label="${shows}"` : ""}>` +
       `${shows ? art.replace('role="img"', 'aria-hidden="true"') : art}</span>`;
-    const lines = `<span class="pol-lip-main">${escapeHtml(cap)}</span>` +
-      (state === "developed" && opts.sub ? `<span class="pol-lip-sub">${escapeHtml(opts.sub)}</span>` : "");
+    const second = state === "developing"
+      ? `<span class="pol-lip-sub pol-lip-wait" data-ready="${Date.now() + total - elapsed}">${readyIn(total - elapsed)}</span>`
+      : opts.sub ? `<span class="pol-lip-sub">${escapeHtml(opts.sub)}</span>` : "";
+    const lines = `<span class="pol-lip-main">${escapeHtml(cap)}</span>${second}`;
     return `<span class="${cls}" style="--tilt:${tilt}deg">` +
       (opts.tape === false ? "" : `<span class="pol-tape" aria-hidden="true"></span>`) +
       well +
@@ -9903,13 +9978,18 @@ function keepsakePolaroidHTML(p, opts = {}) {
 // Re-render the Keepsakes wall wherever it is open: its modal, or its divider in a phone's
 // settings (otherwise a no-op).
 function refreshKeepsakes() {
-  // The wall also redraws itself, when a print finishes developing. A keyboard resting on a cell
-  // or on "Look at the cover" is handed the new one, or it falls to the page body.
-  const held = document.activeElement?.closest?.(".keep-cell[data-id], [data-close-notebook]");
-  const within = held && ["keepsakesBody", "setKeepsakesBody"].map($).find((b) => b && b.contains(held));
+  // The wall also redraws itself, when a print finishes developing or something lands. A keyboard resting on anything
+  // in it is handed the new one, or it falls to the page body.
+  const at = document.activeElement?.closest?.(".keep-cell[data-id], .stick-cell[data-id], [data-close-notebook], .stick-shelf, button");
+  const within = at && ["keepsakesBody", "setKeepsakesBody"].map($).find((b) => b && b.contains(at));
+  const spot = !within ? "" : at.dataset.id ? `[data-id="${CSS.escape(at.dataset.id)}"]`
+    : at.dataset.new ? `.keep-new-name[data-new="${CSS.escape(at.dataset.new)}"], .keep-new-more`   // or, tucked away again, what brings it out
+    : "closeNotebook" in at.dataset ? "[data-close-notebook]"
+    : at.id ? "#" + at.id : "." + [...at.classList].join(".");
   if ($("keepsakesModal") && $("keepsakesModal").classList.contains("open")) renderKeepsakesPage();
   if (settingsKeepsakesShowing()) renderKeepsakesPage($("setKeepsakesBody"));
-  if (within) within.querySelector(held.dataset.id ? `.keep-cell[data-id="${CSS.escape(held.dataset.id)}"]` : "[data-close-notebook]")?.focus({ preventScroll: true });
+  sawKeepsakes();
+  if (spot && document.activeElement !== at) within.querySelector(spot)?.focus({ preventScroll: true });
   renderDeskPrint();
 }
 // Dev-only: grant `id` backdated `agoMs` milliseconds (0 = fresh/developing, >13min = developed).
@@ -9955,7 +10035,7 @@ function earnPolaroid(id) {
 // It prints what you did, as every prize's toast does: several of them (the whale, the impostor
 // flag, a discovery three games old) fire far enough from what earned them that the name alone
 // reads as a mystery. In the DRAWER the same line hangs off an earned tile's hover
-// title; a locked cell there gets nothing, because it is meant to be the question.
+// title, and is on the print's back; a locked cell there gets nothing, because it is meant to be the question.
 function showKeepsakeToast(p) {
   const t = document.createElement("div");
   t.className = "toast toast-keepsake";
@@ -10042,6 +10122,119 @@ function newKeepsakeCount() {
   for (const s of STICKERS) if (sti[s.id] && !seen.stickers[s.id]) n++;
   return n;
 }
+// What the badge was counting when the drawer was opened, and anything that has landed since: "polaroid:seven" and
+// when it was earned. The badge goes out as the drawer opens, so this is what is left to say WHICH ones were new. It is
+// read before they are marked seen, outlives the wall being drawn again, and is dropped when the drawer closes.
+const drawerNew = new Map();
+// The one thing the results page opened the drawer on (openFound), named the same way and kept for as long.
+let drawerAsked = "";
+const drawerThing = (key, body) => {
+  const [kind, id] = key.split(":");
+  return body.querySelector(`.${kind === "sticker" ? "stick" : "keep"}-cell[data-id="${CSS.escape(id)}"]`);
+};
+// How far under the top of the sheet a thing is put when the sheet is run to it: in the middle of what the head, which stays, leaves.
+function roomOver(card, cell) {
+  const head = card.querySelector(".settings-nav").offsetHeight;
+  return Math.max(head + 32, (card.clientHeight + head - cell.offsetHeight) / 2);
+}
+// The keyboard put on a thing in the drawer. A sticker on a touch screen is no stop of its own, so there it is made one,
+// with `says` for its name where it has none. The browser would guess at who gets its dashed line, and drew it for a finger too.
+function focusThing(cell, byKey, says = "") {
+  if (!cell.matches("button, [tabindex]")) {
+    cell.tabIndex = -1;
+    if (says) { cell.setAttribute("role", "group"); cell.setAttribute("aria-label", says); }
+  }
+  cell.focus({ preventScroll: true, focusVisible: byKey });
+}
+// Everything in here that is marked: what was asked for, what is new, and the line at the top that lists the new. Called whenever the
+// wall is drawn, the whole of it or a few pegs, so it marks only what is not marked and lays the line only where there is none.
+function pointOutNew(body) {
+  const seen = loadKeepsakesSeen();
+  for (const [kind, had, old, all] of [["polaroid", loadKeepsakes(), seen.polaroids, POLAROIDS], ["sticker", loadStickers(), seen.stickers, STICKERS]]) {
+    for (const x of all) if (had[x.id] && !old[x.id]) drawerNew.set(`${kind}:${x.id}`, { name: x.name, at: String(had[x.id]) });
+  }
+  if (drawerAsked) drawerThing(drawerAsked, body)?.classList.add("is-asked");
+  const things = [...drawerNew].filter(([key]) => drawerThing(key, body).dataset.state !== "locked")
+    .sort((a, b) => b[1].at.localeCompare(a[1].at));
+  things.forEach(([key]) => markNew(drawerThing(key, body)));
+  if (things.length && !body.querySelector(".keep-new")) layWallet(body, things);
+}
+function markNew(cell) {
+  if (cell.classList.contains("is-new")) return;
+  cell.classList.add("is-new");
+  if (cell.hasAttribute("aria-label")) cell.setAttribute("aria-label", "New. " + cell.getAttribute("aria-label"));
+  else cell.insertAdjacentHTML("afterbegin", `<span class="sr-only">New. </span>`);
+}
+// `things` is drawerNew's own pairs, newest first.
+// The wallet the film came in, which is thirteen-minute film. The new things stand in its pocket, newest in front, and their names are
+// written across it with the cream pen that writes on the backs of the prints. The things are for a pointer: a keyboard and a screen reader have the names, which do the same.
+const WALLET_HOLDS = 9;
+let walletOpen = false;   // its whole list is out, and stays out when the wall is drawn again. Forgotten with drawerNew
+function filmWalletHTML(things, names) {
+  const earned = loadKeepsakes(), up = things.slice(0, WALLET_HOLDS);
+  const thing = ([key], i) => {
+    const [kind, id] = key.split(":"), tilt = (mulberry32(fnv1a(key + ":wallet"))() - 0.5) * 7, p = POLAROID_BY_ID[id];
+    const art = kind === "sticker" ? stickerMarkup(STICKER_BY_ID[id], false)
+      : polaroidHTML(null, "", { keepsake: true, state: polaroidState(id, earned), elapsed: Date.now() - Date.parse(earned[id]), art: p.art, tilt: 0, tape: false });
+    return `<span class="pw-thing is-${kind}" data-new="${key}" style="--i:${i};--lean:${tilt.toFixed(1)}deg">${art}</span>`;
+  };
+  return `<div class="keep-new${things.length < 3 && things.reduce((n, [, x]) => n + x.name.length, 0) < 26 ? " is-short" : ""}" style="--n:${up.length}"><span class="pw-back" aria-hidden="true"><span><i></i><span>13-minute film</span></span></span>` +
+    `<span class="pw-things" aria-hidden="true">${up.map(thing).join("")}</span>` +
+    `<div class="pw-front"><span class="pw-face" aria-hidden="true"></span><b class="pw-new"><span class="sr-only">what’s </span>new</b><p class="keep-new-names">${names}</p></div></div>`;
+}
+// A sticker is cut to its own shape, so each is stood on the same floor and not left hanging in the middle of its square. Its shape can
+// only be measured on the screen, and the drawer is drawn before it is up, so opening it asks for this again (openKeepsakes).
+function standStickers(wallet) {
+  if (!wallet?.offsetWidth) return;
+  wallet.querySelectorAll(".sticker > svg").forEach((svg) => {
+    const b = svg.getBBox?.();
+    if (b?.height) svg.closest(".pw-thing").style.setProperty("--drop", (Math.max(0, 91 - b.y - b.height) / 100).toFixed(3));
+  });
+}
+function layWallet(body, things) {
+  const name = ([key, x]) => `<button type="button" class="keep-new-name" data-new="${key}">${escapeHtml(x.name)}</button>`;
+  const list = (all) => {
+    const shown = things.length > 4 && !all ? 3 : things.length, bits = things.slice(0, shown).map(name);
+    if (shown < things.length) bits.push(`<button type="button" class="keep-new-name keep-new-more">${things.length - shown} more</button>`);
+    if (bits.length < 3) return bits.join(" and ");
+    // The comma is inside the button: a line may break after a button, and a comma left outside could start the next line.
+    return bits.slice(0, -1).map((b) => b.replace("</button>", '<i aria-hidden="true">,</i></button>')).join(" ") + " and " + bits.at(-1);
+  };
+  body.querySelector(".keep-head").insertAdjacentHTML("afterbegin", filmWalletHTML(things, list(walletOpen)));
+  const wallet = body.querySelector(".keep-new"), names = wallet.querySelector(".keep-new-names");
+  wallet.classList.toggle("is-all", walletOpen && things.length > 4);
+  standStickers(wallet);
+  // A name and the thing standing over it answer together.
+  for (const type of ["pointerover", "pointerout", "focusin", "focusout"]) wallet.addEventListener(type, (e) => {
+    const key = e.target.closest("[data-new]")?.dataset.new;
+    if (key) wallet.querySelectorAll(`[data-new="${CSS.escape(key)}"]`).forEach((x) => x.classList.toggle("is-up", type === "pointerover" || type === "focusin"));
+  });
+  let openedAt = -Infinity;
+  wallet.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-new], button"), byKey = !e.detail;
+    if (!b) return;
+    if (!byKey && performance.now() - openedAt < 400) return;   // the second half of a double-click on "more", which a name is under by now
+    if (b.dataset.new) { goToNew(b.dataset.new, body, byKey); return; }
+    const at = names.children.length - 1;   // the first of the ones that were tucked away
+    walletOpen = true;
+    openedAt = performance.now();
+    names.innerHTML = list(true);
+    wallet.classList.add("is-all");
+    if (byKey) names.children[at].focus({ preventScroll: true });
+  });
+}
+// The sheet runs to it, and the keyboard goes along if it was a key that asked.
+function goToNew(key, body, byKey) {
+  const cell = drawerThing(key, body), card = cell.closest(".card");
+  const at = card.scrollTop + cell.getBoundingClientRect().top - card.getBoundingClientRect().top;
+  card.scrollTo({ top: at - roomOver(card, cell), behavior: motionReduced() ? "auto" : "smooth" });
+  if (drawerAsked) {   // the one mark goes along to what was asked for last
+    body.querySelector(".is-asked")?.classList.remove("is-asked");
+    drawerAsked = key;
+    cell.classList.add("is-asked");
+  }
+  if (byKey) focusThing(cell, true);
+}
 // Mark everything currently earned as looked at. Called when the drawer opens, which is the
 // only honest moment for it: the shelves are one scrolling body, so opening it puts the whole
 // collection in front of the player. A developing polaroid still counts as seen; the player
@@ -10054,6 +10247,12 @@ function markKeepsakesSeen() {
   for (const p of POLAROIDS) if (pol[p.id]) seen.polaroids[p.id] = true;
   for (const s of STICKERS) if (sti[s.id]) seen.stickers[s.id] = true;
   saveKeepsakesSeen(seen);
+}
+// Something landed on the wall while it was open. It is only seen if this is the tab being looked at.
+function sawKeepsakes() {
+  if (document.hidden || !($("keepsakesModal")?.classList.contains("open") || settingsKeepsakesShowing()) || !newKeepsakeCount()) return;
+  markKeepsakesSeen();
+  updateKeepsakesNav();
 }
 // Drop one shelf's seen record. Only the dev resets need this: wiping a shelf's earned store
 // while its seen ids stay behind would leave the badge silent the next time those same ids are
@@ -10128,8 +10327,8 @@ function keepPegSVG(rng) {
   const y1 = +w(25.4, 0.6), y2 = w(28, 0.6);
   return `<svg viewBox="0 0 20 60">` +
     // the side strip first, so the face's outline sits on top of the shared edge
-    `<path class="kp-side" d="M12.7 3.4 C${w(13.4)} 2.1 15.6 1.9 16.5 ${w(3.2)} L${w(17)} 43.4 ` +
-    `C15.4 44 15.3 47.8 17 48.4 L17 55.6 C16.9 57.6 15 58.6 12.6 58.5 Z"/>` +
+    `<path class="kp-side" d="M12.7 3.4 C${w(13.4)} 2.1 15.6 1.9 16.5 ${w(3.2)} L${w(17)} 39.6 ` +
+    `C15.4 40.2 15.3 44 17 44.6 L17 55.6 C16.9 57.6 15 58.6 12.6 58.5 Z"/>` +
     `<path class="kp-gap" d="M${w(14.9)} 30 L13.9 2.7 L${w(16.2)} 3 Z"/>` +
     `<path class="kp-split" d="M14.9 30.5 C${w(15)} 40 ${w(14.8)} 50 15 58.2"/>` +
     `<path class="kp-face" d="M3.4 3.6 C3.5 2 5.4 1.3 8.2 ${w(1.3)} C11 1.3 12.6 1.9 12.8 3.4 L${w(13.1)} 54.4 ` +
@@ -10207,7 +10406,26 @@ function hangKeepsakeWall(wall) {
   const twine = lines.map(({ svg }, ri) =>
     svg.replace(`aria-hidden="true">`, `aria-hidden="true" style="top: ${tops[ri]}px; left: ${-extL}px;">`));
   wall.insertAdjacentHTML("afterbegin", twine.reverse().join(""));
+  letPrintsIn(wall);
   wall.dataset.hung = `${W}x${H}`;
+}
+// Styling a full wall's twelve thousand shapes is most of what opening the drawer costs, and content-visibility: auto
+// does not save it alone: a browser gets everything within a screen and a half ready. So the wall comes up with only the
+// prints that are on the screen, and the rest are let in one a frame once it is there. A slow phone can be scrolled to one
+// before its turn, so a picture still waiting is the gray-green of film that has not begun to come up (styles.css).
+function letPrintsIn(wall) {
+  const waiting = [...wall.querySelectorAll(".pol-art:not(.is-in)")], sheet = wall.closest(".settings-card");
+  if (!waiting.length || !sheet) return;
+  const { top, bottom } = sheet.getBoundingClientRect();
+  const inSight = waiting.map((art) => art.getBoundingClientRect()).map((r) => r.bottom >= top && r.top <= bottom);
+  waiting.forEach((art, i) => { if (inSight[i]) art.classList.add("is-in"); });
+  const later = waiting.filter((art, i) => !inSight[i]);
+  const next = () => {
+    if (!wall.isConnected || !later.length) return;
+    later.shift().classList.add("is-in");
+    requestAnimationFrame(next);
+  };
+  requestAnimationFrame(() => requestAnimationFrame(next));
 }
 function watchKeepsakeWall(body, wall) {
   if (!keepWallObserver) {
@@ -10237,11 +10455,13 @@ function openKeepsakes() {
   containDialogBackground(m);
   openSheetAtTop(m);
   watchSheetBack(m, closeKeepsakes);
+  stepOntoSheet(m, closeKeepsakes);
   // The wall was rendered while the modal was still display:none, so its first hang found no
   // width and bailed. Hang it now, before the first paint, rather than leave the twine to the
   // ResizeObserver, whose rAF puts it a whole (heavy) frame behind the pegs and prints.
   const wall = $("keepsakesBody")?.querySelector(".keep-wall");
   if (wall) hangKeepsakeWall(wall);
+  standStickers($("keepsakesBody")?.querySelector(".keep-new"));
   const close = $("keepsakesCloseBtn");
   if (close) { try { close.focus({ preventScroll: true }); } catch (_) { close.focus(); } }
   sweepWhenShelfShows();
@@ -10249,6 +10469,10 @@ function openKeepsakes() {
 function closeKeepsakes() {
   const m = $("keepsakesModal");
   if (!m.classList.contains("open")) return;
+  drawerNew.clear();
+  walletOpen = false;
+  drawerAsked = "";
+  dropHeld();
   // The develop watch is left running: the print on the desk may be waiting on it.
   stopShelfSweepWatch();
   landDeskFlights();
@@ -10257,11 +10481,12 @@ function closeKeepsakes() {
   // Only unfreeze the page if no other modal is still holding it open.
   if (!$("settingsModal").classList.contains("open")) document.body.classList.remove("modal-open");
   releaseDialogBackground(m);
+  stepOffSheet(m);
   const back = lastFocusedBeforeKeepsakes;
   lastFocusedBeforeKeepsakes = null;
   const target = (back && typeof back.focus === "function" && document.contains(back)) ? back : $("keepsakesGear");
   if (target) { try { target.focus({ preventScroll: true }); } catch (_) { target.focus(); } }
-  if (deskOpenOnClose) { deskOpenOnClose = false; openDeskBall(); }
+  if (deskOpenOnClose) { deskOpenOnClose = false; openBallInSight(); }
 }
 
 /* ---------- The print on the desk ----------
@@ -10378,6 +10603,7 @@ async function renderDeskPrint(force = false) {
   if (!polaroidArtLoaded && Object.keys(loadKeepsakes()).length) waits.push(loadPolaroidArt());
   if (!DAY_PRINTS && loadDeskPrint().opened && (anniversaryNote(todayKey(), TS_MILESTONES) || guestDayNote(todayKey(), GUEST_DAYS))) waits.push(loadDayPrints());
   if (waits.length) { await Promise.all(waits); return renderDeskPrint(force); }
+  if (ballWatch) openBallInSight();   // a run came between: nothing crosses the edge of the screen when one ends
   const now = deskNow(), print = $("deskPrint");
   document.body.setAttribute("data-desk-print", now.phase);
   // A print still in its thirteen minutes holds at the stage it was laid down at (styles.css), so
@@ -10397,6 +10623,7 @@ async function renderDeskPrint(force = false) {
       ? polaroidHTML(null, p.name, { keepsake: true, state: "developed", art: p.art, sub: p.sub, tilt: 0, tape: false })
       : keepsakePolaroidHTML(p, { tilt: 0 });
     if (p && now.creased) print.firstElementChild.insertAdjacentHTML("beforeend", `<span class="desk-creases">${creaseSvg()}</span>`);
+    if (stage === "developing") writePrintWaits();   // only now is its line there to be written
     if ($("deskMenu")) renderDeskMenu();
     return;
   }
@@ -10437,6 +10664,20 @@ function deskEaseBall(now) {
     deskEasing = false;
     if (done) saveDeskPrint({ ...loadDeskPrint(), eased: true });
   }, DESK_EASE_DELAY);
+}
+// A print picked in the drawer opens the ball as the drawer shuts. It only ever opens once, so where the
+// page has been scrolled past the desk it waits until most of it is on the screen.
+let ballWatch = null;
+function forgetBall() { ballWatch?.disconnect(); ballWatch = null; }
+function openBallInSight() {
+  forgetBall();
+  if (typeof IntersectionObserver !== "function") { openDeskBall(); return; }
+  ballWatch = new IntersectionObserver((seen) => {
+    if (!seen.some((e) => e.isIntersecting) || document.body.classList.contains("in-game")) return;
+    forgetBall();
+    openDeskBall();
+  }, { threshold: 0.6 });
+  ballWatch.observe($("deskBall"));
 }
 // The click the whole thing has been waiting for. Runs the crush backwards and lands on the real
 // print's own pixels, so swapping to the keepsake frame at the end cannot be seen.
@@ -10531,8 +10772,11 @@ function wireDeskPrint() {
   });
   document.addEventListener("click", closeDeskMenu);   // a press on a toast never gets this far (wireToasts)
   document.addEventListener("keydown", (e) => { if (e.key === "Escape") closeDeskMenu(); });
-  window.matchMedia("(min-width: 1120px)").addEventListener("change", () => renderDeskPrint(true));
-  document.addEventListener("visibilitychange", () => renderDeskPrint());
+  window.matchMedia("(min-width: 1120px)").addEventListener("change", () => {
+    renderDeskPrint(true);
+    refreshKeepsakes();   // an open drawer offers the desk only while there is one
+  });
+  document.addEventListener("visibilitychange", () => { renderDeskPrint(); sawKeepsakes(); });
   const toasts = $("toastLayer");
   if (toasts) new MutationObserver(() => { if (!toasts.firstElementChild) renderDeskPrint(); }).observe(toasts, { childList: true });
   let queued = false;
@@ -10635,41 +10879,42 @@ function deskSnowLifts() {
     [{ opacity: 0 }, { opacity: 0, offset: 0.35 }, { opacity: 1 }], { duration: 2600 });
 }
 
-// A tap on the wall. A print on the line goes out and stays out. The hanger either turns over, when
-// the same print is still the one on the desk afterwards, or that print goes back on its peg.
+// The desk's end of the wall: a print sent out from the hand (heldToDesk), or a tap on the hanger. A print sent out stays
+// out. The hanger either turns over, when the same print is still the one on the desk afterwards, or that print goes back
+// on its peg.
 function deskWallTap(cell, body) {
   if (cell.dataset.state === "locked") return;
   landDeskFlights();
   const id = cell.dataset.id, was = deskNow(), ds = loadDeskPrint();
   ds.kept = was.id === id && was.kept ? null : id;
   if (was.dated) ds.skipDay = todayKey();
+  else if (!ds.kept) ds.skipDay = null;   // hung back up, so a day with a print of its own has it back
   saveDeskPrint(ds);
   deskOpenOnClose = was.phase === "ready" && !!ds.kept;
+  if (!deskOpenOnClose) forgetBall();   // hung back up before the ball had come into sight
   const now = deskNow();
   // Where everything is standing has to be read before either end is drawn again.
   const printOf = (pid) => pid && body.querySelector(`.keep-cell[data-id="${CSS.escape(pid)}"] .polaroid-keep`);
   const moves = now.id !== was.id && deskSwapMoves(), leaving = moves && printOf(now.id);
-  const from = leaving && pegSpot(leaving, body);
+  const from = leaving && (heldFrom || pegSpot(leaving, body));
   const setAside = moves && was.dated ? deskPrintCopy() : null;
   renderDeskPrint();
   const hanger = cell.querySelector(".keep-hanger");
   if (hanger && now.id === id) {
     hanger.classList.add("is-turning");
+    sayHowOnPeg(id, body);
     setTimeout(() => {
-      hanger.innerHTML = deskHangerSVG(!!now.kept);
+      hanger.innerHTML = deskHangerSVG(!!now.kept, escapeHtml(POLAROID_BY_ID[id].name));
       hanger.classList.remove("is-turning");
-      cell.title = deskHangerTip(!!now.kept);
-      cell.setAttribute("aria-label", cell.title);
+      hanger.title = deskHangerTip(!!now.kept, POLAROID_BY_ID[id].name);
+      cell.setAttribute("aria-label", hanger.title);
     }, 180);
     return;
   }
-  // The wall is drawn again, which takes the pressed cell with it. A keyboard press hands focus
-  // to the new cell for the same print, or it falls to <body> and out of the drawer's Tab trap.
-  const hadFocus = document.activeElement === cell;
-  renderKeepsakesPage(body);
+  // The pegs themselves stay in the page while what hangs from them is changed, so a keyboard keeps its place.
+  renderKeepsakesPage(body, [id, was.id, now.id]);
   hangKeepsakeWall(body.querySelector(".keep-wall"));
-  const again = hadFocus && body.querySelector(`.keep-cell[data-id="${CSS.escape(id)}"]`);
-  if (again) { try { again.focus({ preventScroll: true }); } catch (_) { again.focus(); } }
+  sayHowOnPeg(id, body);
   if (!moves) return;
   const desk = deskSpot(now.phase), flat = now.phase === "out", back = printOf(was.id);
   playSound("cardslide", { level: 0.63 });
@@ -10678,6 +10923,8 @@ function deskWallTap(cell, body) {
     const peg = pegSpot(back, body);
     flyPrint(wallPrintCopy(back, peg.w), desk, peg, { real: back, over: -1, landed: () => swingFromPeg(back, 4) });
   } else if (setAside) flyPrint(setAside, desk, offTheDesk(desk));
+  // The day's own print has no peg to come from. It comes back from off the desk, where it was slid to.
+  if (now.dated && flat) flyPrint(deskPrintCopy(), offTheDesk(desk), desk, { real: $("deskPrint").firstElementChild });
   if (from) {
     flyPrint(flat ? deskPrintCopy() : wallPrintCopy(leaving, from.w), from, desk,
       { real: flat ? $("deskPrint").firstElementChild : null, tug: true, fade: flat ? 180 : 0 });
@@ -10689,33 +10936,276 @@ function deskWallTap(cell, body) {
     }
   }
 }
-const deskHangerTip = (kept) => kept ? "Staying on the desk. Tap to hang it back up" : "Out on the desk today. Tap to keep it there";
+// A name as a sentence of its own. Some end in a mark already ("yes, whale!"), and a second was read out after it.
+const nameStop = (name) => name + (/[.!?]$/.test(name) ? "" : ".");
+const deskHangerTip = (kept, name) => (kept ? `Staying on the desk: ${nameStop(name)} Tap to hang it back up.`
+  : `Out on the desk today: ${nameStop(name)} Tap to keep it there.`);
 
-// The polaroid wall: a lead, the found counter, then the drying line (see polaroidHang). Every
+/* ---------- A print in the hand ----------
+   Tapping a print takes it down off its peg to be looked at: big, in front of the drawer, with the peg
+   left empty behind it. It turns over, and its back says what earned it and when. The desk is one more
+   press away. The hanger keeps its own tap, since its print is not on the wall to be taken down.
+   This is also where a screen reader hears what a print shows. On the wall the peg is a button, and a button
+   is only its name. In here the picture's own words are the dialog's description, said once as it opens;
+   after that the card says for itself what is turned up on it. */
+let held = null;   // { id, body, back, el, turning }, and what drawHeld last drew: `said` and `desk`
+const heldMoves = () => polaroidArtLoaded && !motionReduced() && !animInstant();
+const heldCell = () => held?.body.querySelector(`.keep-cell[data-id="${CSS.escape(held.id)}"]`);
+// The prints still on the line, in the wall's order. The one out on the desk is not there to be reached.
+const heldLine = () => [...held.body.querySelectorAll(".keep-cell[role]:not(.is-out)")].map((c) => c.dataset.id);
+function heldFaceHTML(id, back) {
+  const p = POLAROID_BY_ID[id], earned = loadKeepsakes();
+  if (!back) return keepsakePolaroidHTML(p, { earned, tilt: 0 });
+  return `<div class="held-back"><div class="held-sheet"><p class="held-name">${escapeHtml(p.name)}</p>` +
+    `<p class="held-no">how you earned it</p><p class="held-how">${escapeHtml(p.how || p.sub)}</p></div>` +
+    `<div class="held-foot"><p class="held-day">${pictureDay(localDayKeyOf(earned[id]))}</p>` +
+    `<p class="held-no">no. ${POLAROIDS.indexOf(p) + 1}</p></div></div>`;
+}
+function heldKeysHTML(desk) {
+  const key = (does, says) =>
+    `<div class="deck-slot"><button type="button" class="deck-key" data-held="${does}"><span class="deck-lab">${says}</span></button></div>`;
+  return key("turn", "turn it over") + (desk ? key("desk", "keep it on the desk") : "") + key("hang", "hang it up");
+}
+// Draws the face that is up, the keys, and the bare peg. The wall calls it too, whenever it draws itself again.
+function drawHeld() {
+  if (!held) return;
+  held.body = $(held.body.id) || held.body;   // Settings may have drawn its page again, wall and all
+  const { el, id, back } = held, card = el.querySelector(".held-card"), keys = el.querySelector(".tape-deck-bar");
+  const said = [id, back, polaroidState(id), polaroidArtLoaded].join("|");   // the pictures may still be on their way
+  if (held.said !== said) {
+    card.innerHTML = heldFaceHTML(id, back);
+    card.querySelector(".pol-photo")?.setAttribute("id", "heldShows");
+    held.said = said;
+  }
+  card.classList.toggle("is-back", back);
+  el.setAttribute("aria-label", POLAROID_BY_ID[id].name);
+  const desk = deskShows() && deskNow().phase !== "film" && held.body.id !== "setKeepsakesBody";
+  if (held.desk !== desk) {
+    const was = document.activeElement?.closest?.("button[data-held]")?.dataset.held;
+    keys.innerHTML = heldKeysHTML(desk);
+    held.desk = desk;
+    if (was) (keys.querySelector(`[data-held="${was}"]`) || keys.querySelector("button")).focus({ preventScroll: true });
+  }
+  keys.querySelector(".deck-lab").textContent = back ? "turn it back" : "turn it over";
+  held.body.querySelectorAll(".keep-cell.is-held").forEach((c) => c.classList.remove("is-held"));
+  heldCell()?.classList.add("is-held");
+}
+// A press on the wall.
+function takeDown(cell, body) {
+  if (cell.classList.contains("is-out")) return deskWallTap(cell, body);
+  if (held || cell.dataset.state === "locked") return;
+  hideTip();
+  landDeskFlights();
+  const peg = pegSpot(cell.querySelector(".polaroid-keep"), body);
+  const el = document.createElement("div");
+  el.className = "held-print open";
+  el.tabIndex = -1;
+  el.setAttribute("role", "dialog");
+  el.setAttribute("aria-modal", "true");
+  el.setAttribute("aria-describedby", "heldShows");
+  el.innerHTML = `<div class="held-scrim" data-held="hang"></div><div class="held-card" data-held="turn"></div>` +
+    `<div class="tape-deck held-deck"><div class="tape-deck-bar"></div></div>`;
+  held = { id: cell.dataset.id, body, back: false, el };
+  document.body.append(el);
+  drawHeld();
+  const card = el.querySelector(".held-card");
+  card.setAttribute("aria-live", "polite");   // only now: the dialog has said this first face already
+  containDialogBackground(el);
+  watchSheetBack(el, hangUp);
+  stepOntoSheet(el, hangUp);
+  const since = performance.now();
+  el.addEventListener("click", (e) => {
+    // The second half of a double-click lands on the dark, or on the card on its way up, and hung it straight back.
+    if (!e.target.closest("button") && performance.now() - since < 400) return;
+    const does = e.target.closest("[data-held]")?.dataset.held;
+    if (does === "turn") turnHeld();
+    else if (does === "hang") hangUp();
+    else if (does === "desk") heldToDesk();
+  });
+  el.addEventListener("keydown", (e) => {
+    e.stopPropagation();   // Escape is this print's, and not the drawer's under it
+    trapDialogTab(e, el, el);
+    if (e.key === "Escape") { e.preventDefault(); hangUp(); }
+    else if (e.key === "ArrowRight" || e.key === "ArrowLeft") { e.preventDefault(); nextHeld(e.key === "ArrowRight" ? 1 : -1); }
+  });
+  // A finger drags it aside for the next one, as the arrow keys do.
+  let from = null;
+  el.addEventListener("touchstart", (e) => { from = e.touches.length === 1 ? e.touches[0] : null; }, { passive: true });
+  el.addEventListener("touchend", (e) => {
+    const to = e.changedTouches[0], dx = from ? to.clientX - from.clientX : 0;
+    if (Math.abs(dx) <= 48 || Math.abs(dx) <= 2 * Math.abs(to.clientY - from.clientY)) return;
+    e.preventDefault();
+    nextHeld(dx < 0 ? 1 : -1);
+  });
+  el.querySelector("button").focus({ preventScroll: true });
+  if (!heldMoves()) return;
+  playSound("cardslide", { level: 0.63 });
+  flyPrint(heldCopy(card), peg, printSpot(card), { real: card, tug: true });
+}
+function heldCopy(card) {
+  const c = card.cloneNode(true);
+  c.style.cssText = `--w:${card.offsetWidth}px;transform:none`;
+  return c;
+}
+// Edge on and back, the way the tag on the bracelet turns. There is only ever one side of it in the page.
+function turnHeld() {
+  if (!held || held.turning) return;
+  const { el } = held, card = el.querySelector(".held-card");
+  landDeskFlights();
+  const flip = () => { if (held?.el === el) { held.back = !held.back; drawHeld(); } };
+  if (!heldMoves()) return flip();
+  held.turning = true;
+  card.classList.add("is-turning");
+  setTimeout(() => { flip(); card.classList.remove("is-turning"); if (held) held.turning = false; }, 150 * animScale());
+}
+function nextHeld(step) {
+  const line = heldLine(), id = line[(line.indexOf(held.id) + step + line.length) % line.length];
+  if (held.turning || !id || id === held.id) return;
+  landDeskFlights();
+  held.id = id;
+  held.back = false;
+  drawHeld();
+  heldCell().scrollIntoView({ block: "center", behavior: "instant" });   // so it goes back to a peg that can be seen
+  if (!heldMoves()) return;
+  held.el.querySelector(".held-card").animate([{ translate: `${26 * step}px 0`, opacity: 0 }, { translate: "0 0", opacity: 1 }],
+    { duration: 170 * animScale(), easing: "ease-out" });
+}
+// Takes it off the screen and hands the keyboard back to its peg, which it returns. The drawer shutting comes this way too.
+function dropHeld() {
+  if (!held) return null;
+  const { el } = held, cell = heldCell();
+  cell?.classList.remove("is-held");
+  releaseDialogBackground(el);
+  el.classList.remove("open");
+  stepOffSheet(el);
+  el.remove();
+  held = null;
+  cell?.focus({ preventScroll: true });
+  return cell;
+}
+function hangUp() {
+  if (!held) return;
+  landDeskFlights();
+  const card = held.el.querySelector(".held-card"), from = printSpot(card), body = held.body, moves = heldMoves();
+  if (held.back) { held.back = false; drawHeld(); }
+  const copy = moves && heldCopy(card), print = dropHeld()?.querySelector(".polaroid-keep");
+  if (!moves || !print) return;
+  playSound("cardslide", { level: 0.63 });
+  flyPrint(copy, from, pegSpot(print, body), { real: print, over: -1, fade: 140, landed: () => swingFromPeg(print, 4) });
+}
+let heldFrom = null;   // where the print the desk is about to take is standing
+function heldToDesk() {
+  const body = held.body, card = held.el.querySelector(".held-card");
+  landDeskFlights();
+  heldFrom = printSpot(card);
+  const cell = dropHeld();
+  if (cell) deskWallTap(cell, body);
+  heldFrom = null;
+}
+// A touch screen this wide has a desk, and nothing to rest on a door hanger with to be told what its print was for. So a tap
+// on one also raises that note, on its peg, and has it read out, since the bubble is only drawn. A print sent out from the
+// hand has its back to say so.
+function sayHowOnPeg(id, body) {
+  const cell = noHover() && !heldFrom && body.querySelector(`.keep-cell[data-id="${CSS.escape(id)}"]`), how = POLAROID_BY_ID[id]?.how;
+  if (!cell || !how) return;
+  cell.dataset.tip = how;
+  showTip(cell);
+  _tipPut = cell;
+  sayKept(how);
+}
+// The peg with today's clue on it. Dealt by date, the way the print on the desk is, from the prints that were still missing
+// when the day began: one earned today takes the scrap's place, and no other peg gets a clue before tomorrow. With nothing up
+// yet it is always Paris, the easiest there is.
+function cluePeg(earned) {
+  const today = todayKey(), missing = POLAROIDS.filter((p) => !earned[p.id] || localDayKeyOf(earned[p.id]) >= today).map((p) => p.id);
+  const id = missing.length === POLAROIDS.length ? "paris" : dealPrint(missing, today);
+  return id && !earned[id] ? id : "";
+}
+// A corner torn off one of the notebook's own pages. The paper under the ruled face is the white the tear leaves.
+function keepClueHTML(p, swing) {
+  const tear = clueTear(p.id);
+  return `<span class="keep-clue" style="--tilt:${swing}deg"><span class="kc-torn" style="clip-path:${tear}"></span><span class="kc-face" style="clip-path:${tear}"></span>` +
+    `<span class="kc-say"><b>Today’s clue</b> <span>${POLAROID_CLUES[p.id]}</span></span></span>`;
+}
+// Its top and left are the page's own edges, and it is torn down the right and across the foot.
+function clueTear(id) {
+  const r = mulberry32(fnv1a("clue:" + id)), pts = ["0 0"], ragged = (n, at) => {
+    for (let k = 0, walk = r() * 3; k <= n; k++) {
+      walk = Math.max(0, Math.min(5, walk + (r() - 0.5) * 3.2));
+      pts.push(at(k / n, walk + r() * 1.7));
+    }
+  };
+  ragged(22, (t, d) => `calc(100% - ${d.toFixed(1)}px) ${(t * 94).toFixed(1)}%`);
+  ragged(30, (t, d) => `${((1 - t) * 97).toFixed(1)}% calc(100% - ${(d * 1.5 + (1 - t) * 5).toFixed(1)}px)`);
+  return `polygon(${pts.join(",")})`;
+}
+
+// With all of them up and developed, the head of the drawer is stamped with the day the last was earned: beside its title,
+// or on a phone, where that is Settings' own or has no room for it, over the wall. Pressed the first time it is seen, and simply
+// there after that.
+const ROLL_NARROW = "(max-width: 560px)";
+function pressRoll(body, earned) {
+  const card = body.closest(".settings-card"), onWall = body.id === "setKeepsakesBody" || window.matchMedia(ROLL_NARROW).matches;
+  card.querySelector(".keep-roll")?.remove();
+  if (!POLAROIDS.every((p) => polaroidState(p.id, earned) === "developed")) return;
+  const last = POLAROIDS.map((p) => localDayKeyOf(earned[p.id])).sort().at(-1), seen = loadKeepsakesSeen();
+  const stamp = `<div class="keep-roll"><span class="bg-stamp${seen.roll ? " is-down" : ""}">Full set` +
+    `<small>developed ${recordDateLabel(last)}, ${last.slice(0, 4)}</small></span></div>`;
+  if (onWall) body.querySelector(".keep-wall").insertAdjacentHTML("beforebegin", stamp);
+  else card.querySelector(".settings-nav .title-group").insertAdjacentHTML("afterend", stamp);
+  if (!seen.roll) saveKeepsakesSeen({ ...seen, roll: true });
+}
+
+window.matchMedia(ROLL_NARROW).addEventListener("change", () => {
+  if ($("keepsakesModal").classList.contains("open")) pressRoll($("keepsakesBody"), loadKeepsakes());
+});
+
+// What a finished set says in the place of its instructions: which one came last, and the day it did.
+function lastOneIn(set, earned) {
+  const when = (x) => Date.parse(earned[x.id]) || 0, last = set.reduce((a, b) => (when(b) >= when(a) ? b : a));
+  const day = when(last) ? localDayKeyOf(earned[last.id]) : "", year = day.slice(0, 4);
+  return `The last one was <span class="keep-last">${escapeHtml(last.name)}</span>` +
+    (day ? `, on ${longDailyDay(day).replace(" ", " ")}${year === todayKey().slice(0, 4) ? "" : ", " + year}.` : ".");
+}
+
+// The whole drawer: two lines and the two counts, then the drying line (see polaroidHang), then the sticker shelf. Every
 // keepsake has a peg; an earned one hangs its print at the current develop state, an unearned
 // one is the empty peg and its pencilled number.
-function renderKeepsakesPage(body = $("keepsakesBody")) {
+// `only` is the prints that have changed places: those pegs are hung again and the rest of the wall is left as it is.
+function renderKeepsakesPage(body = $("keepsakesBody"), only = null) {
   if (!body) return;
   const earned = loadKeepsakes();
   const found = keepsakeCount(earned);
 
-  const intro =
-    `<p class="chall-eyebrow">Your keepsakes</p>` +
-    `<p class="keep-lead">Polaroids from the notebook, earned by playing. A fresh one develops like real ` +
-    `instant film, so give a new photo thirteen minutes to come through.</p>`;
+  const stuck = stickerCount(loadStickers()), inSettings = body.id === "setKeepsakesBody";
 
-  // The wall only talks about the desk where there is one to send a print to, so never on a phone,
-  // and not before the ball is ready to open.
-  const now = deskNow(earned);
-  const deskOn = deskShows() && now.phase !== "film" && body.id !== "setKeepsakesBody";
-  const deskLead = deskOn ? `<p class="keep-lead">Tap a print to keep it on the desk. Otherwise a new one comes out each day.</p>` : "";
+  // One line for what is in here, and one for what a tap does, or, with nothing up to tap, what an empty peg is.
+  const developing = POLAROIDS.some((p) => polaroidState(p.id, earned) === "developing");
+  const says = developing ? "A new print develops in thirteen minutes."
+    : found >= POLAROID_TOTAL ? `All ${found} are up.<span class="keep-when"> ${lastOneIn(POLAROIDS, earned)}</span>`
+    : "Polaroids and stickers, earned by playing.";
+  const does = found ? "Tap a print to take it down and look."
+    : "Every empty peg is one you have not earned.";
+  const leads = `<p class="chall-eyebrow" role="heading" aria-level="3">Your keepsakes</p>` +
+    `<p class="keep-lead">${says}</p> <p class="keep-lead">${does}</p>`;
 
+  // Both counts, since the stickers start several screens down. Theirs is the way to them.
   const counter =
-    `<div class="keep-counter"><span class="keep-counter-n">${found}</span>` +
+    `<div class="keep-counter" role="img" aria-label="${found} of ${POLAROID_TOTAL} polaroids"><span class="keep-counter-n">${found}</span>` +
     `<span class="keep-counter-d">/ ${POLAROID_TOTAL}</span>` +
-    `<span class="keep-counter-l">hung up</span></div>`;
+    `<span class="keep-counter-l">polaroids</span></div>` +
+    `<button type="button" class="keep-counter keep-down" aria-label="${stuck} of ${STICKER_TOTAL} stickers. Go down to them">` +
+    `<span class="keep-counter-n">${stuck}</span>` +
+    `<span class="keep-counter-d">/ ${STICKER_TOTAL}</span>` +
+    `<span class="keep-counter-l">stickers</span>${CTA_ARROW}</button>`;
 
+  // A hanger is only for where there is a desk its print can be out on, so never on a phone, and not before the ball is
+  // ready to open.
+  const now = deskNow(earned);
+  const deskOn = deskShows() && now.phase !== "film" && !inSettings;
+  const clue = cluePeg(earned);
   const tiles = POLAROIDS.map((p, i) => {
+    if (only && !only.includes(p.id)) return "";
     const state = polaroidState(p.id, earned);
     const h = polaroidHang(p.id);
     // An earned tile says what you did for it, the way the sticker shelf and the unlock toast
@@ -10725,40 +11215,100 @@ function renderKeepsakesPage(body = $("keepsakesBody")) {
     // had just read. An empty peg stays the question.
     const feat = p.how || p.name;
     const label = state === "locked" ? "a keepsake not yet earned"
-      : state === "developing" ? feat + " (still developing)" : feat;
-    const peg = `<span class="keep-peg" style="--pr:${h.pr}deg" aria-hidden="true">${keepPegSVG(h.rng)}</span>`;
+      : state === "developing" ? feat + " (still developing)"
+      : now.dated && now.kept === p.id ? feat + ". Back on the desk tomorrow"
+      : feat;
     const out = deskOn && state !== "locked" && p.id === now.id;
+    const tip = escapeHtml(out ? deskHangerTip(!!now.kept, p.name) : label + earnedOn(earned[p.id]));
+    const peg = `<span class="keep-peg" style="--pr:${h.pr}deg" aria-hidden="true">${keepPegSVG(h.rng)}</span>`;
+    // A hanger's tip is on the hanger, inside the button, because the button has the same words for its name: as the
+    // button's own title they were read out twice.
     const print = state === "locked"
-      ? `<span class="keep-num" style="--nr:${h.nr}deg" aria-hidden="true">no. ${i + 1}</span>`
-      : out ? `<span class="keep-hanger" style="--tilt:${(h.swing * 1.6).toFixed(2)}deg">${deskHangerSVG(!!now.kept)}</span>`
+      ? (p.id === clue ? keepClueHTML(p, h.swing) : "") + `<span class="keep-num" style="--nr:${h.nr}deg" aria-hidden="true">no. ${i + 1}</span>`
+      : out ? `<span class="keep-hanger" style="--tilt:${(h.swing * 1.6).toFixed(2)}deg" title="${tip}">${deskHangerSVG(!!now.kept, escapeHtml(p.name))}</span>`
       : keepsakePolaroidHTML(p, { earned, state, tilt: h.swing });
-    const tip = out ? deskHangerTip(!!now.kept) : label;
-    const act = deskOn && state !== "locked" ? ` role="button" tabindex="0" aria-label="${escapeHtml(out ? tip : p.name + ". Keep it on the desk")}"` : "";
-    return `<div class="keep-cell${out ? " is-out" : ""}" data-id="${p.id}" data-state="${state}" style="--px:${h.px}%" title="${escapeHtml(tip)}"${act || (state === "locked" ? "" : tapTip(tip))}>` +
-      peg + print + (act || state === "locked" ? "" : tipSaid(tip)) + `</div>`;
+    const press = state === "locked" ? "" : ` role="button" tabindex="0" aria-label="${out ? tip : escapeHtml(nameStop(p.name)) + " Take it down"}"`;
+    return `<div class="keep-cell${out ? " is-out" : ""}" data-id="${p.id}" data-state="${state}" style="--px:${h.px}%"` +
+      `${out ? "" : ` title="${tip}"`}${press}>${peg}${print}</div>`;
   }).join("");
 
-  body.innerHTML = intro + deskLead + counter + `<div class="keep-wall">${tiles}</div>` + stickerShelfHTML();
-  watchKeepsakeWall(body, body.querySelector(".keep-wall"));
-  if (deskOn) {
-    const wall = body.querySelector(".keep-wall");
-    wall.addEventListener("click", (e) => { const cell = e.target.closest(".keep-cell[role]"); if (cell) deskWallTap(cell, body); });
-    wall.addEventListener("keydown", (e) => {
-      const cell = e.target.closest(".keep-cell[role]");
-      if (cell && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); deskWallTap(cell, body); }
-    });
+  if (only) {
+    const made = document.createElement("template");
+    made.innerHTML = tiles;
+    for (const cell of [...made.content.children]) {
+      const old = body.querySelector(`.keep-cell[data-id="${CSS.escape(cell.dataset.id)}"]`);
+      cell.style.setProperty("--py", old.style.getPropertyValue("--py"));   // where the twine runs at this peg
+      cell.tabIndex = old.tabIndex;                                         // and whether it is the wall's stop (walkDrawer)
+      // The cell itself stays and takes on what is new: putting another in its place has the browser style the whole wall again.
+      for (const name of old.getAttributeNames()) if (!cell.hasAttribute(name)) old.removeAttribute(name);
+      for (const { name, value } of [...cell.attributes]) old.setAttribute(name, value);
+      old.replaceChildren(...cell.childNodes);
+      old.querySelector(".pol-art")?.classList.add("is-in");
+    }
+    pointOutNew(body);
+    return;
   }
-  // "Look at the cover" (never "close the notebook"; the in-run quit button owns that phrase):
-  // the drawer is a modal over the front page, so it has to get out of the way first, and focus
-  // comes back to the keepsakes icon once the book reopens.
+  const copyId = body.id + "Copy", saveId = body.id + "Save";
+  const picture = found < WALL_FROM ? "" :
+    `<div class="keep-row"><span>${found === POLAROID_TOTAL ? "The whole wall" : `Your ${found} polaroids`}, in one picture.</span>` +
+    `${pictureButtons(copyId, saveId, "polaroids")}</div>`;
+  body.innerHTML = `<div class="keep-head"><div class="keep-leads">${leads}</div>${counter}</div>` +
+    `<div class="keep-wall">${tiles}</div>` + picture + stickerShelfHTML();
+  if (picture) offerPicture(copyId, saveId, ofNotebook(wallPicture));
+  pointOutNew(body);
+  const wall = body.querySelector(".keep-wall");
+  watchKeepsakeWall(body, wall);
+  const press = (e) => {
+    const cell = e.target.closest(".keep-cell[role]");
+    if (!cell) return;
+    e.preventDefault();
+    takeDown(cell, body);
+  };
+  wall.addEventListener("click", press);
+  wall.addEventListener("keydown", (e) => { if (e.key === "Enter" || e.key === " ") press(e); });
+  pressRoll(body, earned);
+  body.querySelectorAll(".keep-wall, .stick-grid").forEach(walkDrawer);
+  body.querySelector("[data-choose-cover]")?.addEventListener("click", () => openCoverChooser(inSettings));
+  // "Look at the cover" (never "close the notebook"; the in-run quit button owns that phrase): the drawer is a modal over
+  // the front page, so it has to get out of the way first. In a phone's settings it is a divider, so it is settings that does.
   const shut = body.querySelector("[data-close-notebook]");
-  // In a phone's settings the drawer is a divider, so it is settings that gets out of the way.
-  const inSettings = body.id === "setKeepsakesBody";
+  watchSmallCover(body.querySelector(".small-cover"), shut);
   if (shut) shut.addEventListener("click", () => {
-    if (inSettings) closeSettings(); else closeKeepsakes();
-    openCoverAdmire($(inSettings ? "settingsGear" : "keepsakesGear"));
+    const back = drawerBehind(inSettings);
+    if (!admiringCover()) passStepOn(back.sheet, $("loading"), closeCoverAdmire);   // over a book that is shut already, it only goes away
+    back.close();
+    openCoverAdmire(back);
+  });
+  body.querySelector(".keep-down").addEventListener("click", (e) => {
+    const shelf = body.querySelector(".stick-shelf");
+    shelf.scrollIntoView({ behavior: motionReduced() ? "auto" : "smooth", block: "start" });
+    carryFocusTo(e, shelf);
   });
   scheduleKeepsakeDevWatch();   // re-arm the develop watch for the next tile due to finish
+  drawHeld();   // one in the hand still has its peg bare, and may have just come clear
+}
+
+// One press of Tab for the wall and one for the shelf, as a row of answers has in Settings (walkAnswerRow).
+// The stop is the first of them, and it goes along with whatever is walked to.
+function walkDrawer(box) {
+  const cells = () => [...box.querySelectorAll("[tabindex]")];
+  const seat = (at) => cells().forEach((c) => { c.tabIndex = c === at ? 0 : -1; });
+  seat(cells()[0]);
+  box.addEventListener("focusin", (e) => { const at = e.target.closest("[tabindex]"); if (at) seat(at); });
+  box.addEventListener("keydown", (e) => {
+    const all = cells(), i = all.indexOf(e.target), last = all.length - 1;
+    if (i < 0 || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey) return;
+    const mid = (c) => c.offsetLeft + c.offsetWidth / 2, from = all[i];
+    // the nearest thing in the next row that has anything to land on
+    const row = (way) => all.filter((c) => (c.offsetTop - from.offsetTop) * way > 0)
+      .sort((a, b) => (a.offsetTop - b.offsetTop) * way || Math.abs(mid(a) - mid(from)) - Math.abs(mid(b) - mid(from)))[0];
+    const to = { ArrowRight: () => all[Math.min(i + 1, last)], ArrowLeft: () => all[Math.max(i - 1, 0)],
+      ArrowDown: () => row(1), ArrowUp: () => row(-1), Home: () => all[0], End: () => all[last] }[e.key];
+    if (!to) return;
+    e.preventDefault();
+    e.stopPropagation();   // or Up and Down would turn the divider in a narrow window's Settings
+    to()?.focus();
+  });
 }
 
 // The develop runs continuously in pure CSS, so the only thing the watch still does is
@@ -10766,8 +11316,27 @@ function renderKeepsakesPage(body = $("keepsakesBody")) {
 // timeout for the soonest pending tile; none at all when nothing is developing. Derived from
 // stored unlock times, so it never earns anything.
 let keepsakeDevTimer = null;
+// The wait written on a print that is still coming up. Each line knows when its print is ready, so once a minute only
+// the words are written again: drawing the wall again would start every develop over.
+const readyIn = (left) => {
+  const m = Math.ceil(left / 60000);
+  return m > 1 ? `ready in ${m} minutes` : "ready in a minute";
+};
+let printWaitTimer = null;
+function writePrintWaits() {
+  clearTimeout(printWaitTimer);
+  let next = Infinity;
+  document.querySelectorAll(".pol-lip-wait").forEach((el) => {
+    const left = el.dataset.ready - Date.now();
+    if (left <= 0) return;   // the develop watch is about to give it its own line
+    el.textContent = readyIn(left);
+    next = Math.min(next, left % 60000 || 60000);
+  });
+  if (next < Infinity) printWaitTimer = setTimeout(writePrintWaits, next + 50);
+}
 function scheduleKeepsakeDevWatch() {
   stopKeepsakeDevWatch();
+  writePrintWaits();
   const earned = loadKeepsakes();
   let soonest = Infinity;
   for (const p of POLAROIDS) {
@@ -10814,7 +11383,7 @@ function stickerTilt(id) {
 // nothing else about the markup changes, so the two states share a footprint exactly.
 function stickerMarkup(s, locked) {
   const cls = "sticker" + (locked ? " sticker-locked" : "");
-  return `<span class="${cls}" style="--rot:${stickerTilt(s.id)}deg" aria-hidden="true">${stickerArt(s)}</span>`;
+  return `<span class="${cls}" style="--rot:${stickerTilt(s.id)}deg" aria-hidden="true">${stickerArt(s)}${locked && s.clue ? `<svg class="stick-clue" viewBox="0 0 100 100">${s.clue}</svg>` : ""}</span>`;
 }
 // The complete set's foil catching the light once (see sweepStickerHolo). Motion-gated like
 // every other flourish; the finish itself is static and shows regardless.
@@ -10831,9 +11400,9 @@ function stopShelfSweepWatch() {
   if (shelfSweepWatch) shelfSweepWatch.disconnect();
   shelfSweepWatch = null;
 }
-function sweepWhenShelfShows() {
+function sweepWhenShelfShows(host = $("keepsakesBody")) {
   stopShelfSweepWatch();
-  const grid = $("keepsakesBody")?.querySelector(".stick-grid");
+  const grid = host?.querySelector(".stick-grid");
   if (!grid || !loadStickerHolo() || typeof IntersectionObserver !== "function") return;
   // Fires once the top of the shelf is past the lower third of the window: far enough in that
   // a row of stickers is actually there to catch it.
@@ -11115,10 +11684,72 @@ function noteRunOutcome(type, token, won, same) {
   if (won && prior && !prior.w) earnSticker("band-aid");
 }
 
+/* The player's own shut notebook at the foot of the shelf: the cover's markup copied at its real size, dressed by
+   placeCoverStickers, and shown small. The deal reads offsets, which a transform never touches, so every sticker is
+   where it is on the real one. The size is read without shutting the book: the cover is as wide as the start card,
+   and as tall as --book-h, which the card's own min-height has already worked out. */
+const SMALL_COVER_W = 184, SMALL_COVER_W_PHONE = 150;
+function smallCoverSize() {
+  const card = screens.start, shut = card.classList.contains("is-booting");
+  const w = card.offsetWidth, h = parseFloat(getComputedStyle(shut ? $("loading") : card).minHeight) || 0;
+  return { w, h, k: (phoneDesk() ? SMALL_COVER_W_PHONE : SMALL_COVER_W) / (w || 1) };
+}
+function smallCoverHTML() {
+  const { w, h, k } = smallCoverSize();
+  return `<div class="small-cover" aria-hidden="true" style="--w:${w}px;--h:${h}px;--k:${k.toFixed(4)}"></div>`;
+}
+// Dressed only when the foot is nearly in sight: fifteen more die cuts is work the wall should not wait for.
+let smallCoverWatch = null;
+function watchSmallCover(host, shut) {
+  smallCoverWatch?.disconnect();
+  if (!host) return;
+  host.addEventListener("click", () => shut.click());   // the strip beside it is the button, so a keyboard meets one door and not two
+  if (typeof IntersectionObserver !== "function") { dressSmallCover(host); return; }
+  smallCoverWatch = new IntersectionObserver((seen) => {
+    if (!seen.some((e) => e.isIntersecting)) return;
+    smallCoverWatch.disconnect();
+    dressSmallCover(host);
+  }, { rootMargin: "500px" });
+  smallCoverWatch.observe(host);
+}
+function dressSmallCover(host) {
+  const real = document.querySelector("#loading .nb-cover"), { w, h, k } = smallCoverSize();
+  if (!real || !w || !h) return;
+  host.style.cssText = `--w:${w}px;--h:${h}px;--k:${k.toFixed(4)}`;
+  const book = real.cloneNode(true);
+  book.querySelector(".cover-stickers")?.remove();
+  const board = document.createElement("div");   // the cover's own measures are shares of the card it lies in, so it lies in one that size
+  board.className = "small-cover-board";
+  board.append(book);
+  host.replaceChildren(board);
+  placeCoverStickers(book);
+}
+// Another window is another deal, once a frame at most, and only for one that is dressed and in an open drawer.
+let smallCoverQueued = false;
+window.addEventListener("resize", () => {
+  // A phone turned with a print in the hand has its wall hung again under it, so the peg is found again too.
+  if (held) requestAnimationFrame(() => heldCell()?.scrollIntoView({ block: "center", behavior: "instant" }));
+  const host = [...document.querySelectorAll(".small-cover:not(:empty)")].find((el) => el.offsetWidth);
+  if (!host || smallCoverQueued) return;
+  smallCoverQueued = true;
+  requestAnimationFrame(() => { smallCoverQueued = false; dressSmallCover(host); });
+});
+
 // A `title` only ever opens under a mouse, so a touch screen had no way to ask the drawer what
 // anything was for. There the same line rides the game's own bubble, which a tap raises.
 function noHover() {
   return window.matchMedia("(hover: none)").matches;
+}
+// The day it was earned, under the line that says what for, in the short form the Charms page prints.
+function earnedOn(iso) {
+  if (!Number.isFinite(Date.parse(iso))) return "";
+  const year = localDayKeyOf(iso).slice(0, 4);
+  return `\n${recordDateLabel(iso)}${year === todayKey().slice(0, 4) ? "" : `, ${year}`}`;
+}
+// A sticker has that bubble for a mouse as well, because a keyboard can raise it and a title never comes up for one.
+// `stop` is what makes a thing with no press of its own a stop for Tab.
+function drawerTip(text, stop) {
+  return noHover() ? ` title="${escapeHtml(text)}"${tapTip(text)}` : ` data-tip="${escapeHtml(text)}" data-tip-delay="250"${stop}`;
 }
 function tapTip(text) {
   return noHover() ? ` data-tip="${escapeHtml(text)}"` : "";
@@ -11129,55 +11760,79 @@ function tipSaid(text) {
   return `<span class="sr-only"> ${escapeHtml(text)}</span>`;
 }
 
+// The list in Settings that says which stickers are on the cover. Opened from the drawer, closing it comes back
+// to the drawer; on a phone the drawer is a divider of the same sheet, one tap away.
+let shelfAfterSettings = false;
+function openCoverChooser(inSettings) {
+  if (!inSettings) { passStepOn($("keepsakesModal"), $("settingsModal"), closeSettings); closeKeepsakes(); openSettings(); }
+  showSettingsPanel("notebook");
+  shelfAfterSettings = !inSettings;
+  $("coverStickerSettings")?.scrollIntoView({ block: "start" });
+  $("coverStickerSettings")?.querySelector("button")?.focus({ preventScroll: true });
+}
+
 // The sticker shelf: its own lead, its own counter and its own grid, sitting BELOW the polaroid
 // wall inside the keepsakes drawer and never mixed into it. Locked cells carry no caption, on
 // purpose: the silhouette is the question, and a name under it would be the answer. An EARNED
 // cell captions the name and the source and puts the feat in the hover tip instead: it was tried
 // as a third printed line and fifteen sentences at 118px turned a sheet of stickers into a wall
-// of text, so `how` is there to be asked for rather than read.
+// of text, so `how` is there to be asked for rather than read, by a mouse, a finger, or Tab.
 // Mastery 9 adds ONE thing and no more: a locked cell's hover tip gains that sticker's `hint`.
 // It is deliberately not the `how` and never becomes it; the shelf still asks the question,
 // the vault only stops the unguessable ones being unguessable. It also stays a hover tip rather
-// than becoming a printed line, for the same reason `how` never became one. A sticker whose
-// picture and source already say it carries no hint at all (`hint: null`), and those cells are
-// left exactly as they were rather than being given a padded sentence to fill the space.
+// than becoming a printed line, for the same reason `how` never became one.
 function stickerShelfHTML() {
   const earned = loadStickers();
   const found = stickerCount(earned);
   const hinting = stickerHintsOn();
 
-  const intro =
-    `<p class="chall-eyebrow">Your stickers</p>` +
-    `<p class="keep-lead">Die-cut vinyl, earned by noticing rather than scoring. An unearned one ` +
-    `shows as its shape and nothing else: work out what the picture wants, then go and do it.` +
-    (hinting ? ` ${noHover() ? "Tap" : "Hover"} one you have not earned and the shelf will nudge you.` : ``) +
-    `</p>`;
+  const lead = found >= STICKER_TOTAL ? `All ${found} are in, and the whole set has turned to foil. ${lastOneIn(STICKERS, earned)}`
+    : `Stickers for the front of your notebook. Some are for noticing things, and some are for playing ` +
+      `well. A plain shape is one you have not found: work out what it wants, then go and do it.` +
+      (hinting ? ` ${noHover() ? "Tap" : "Point or Tab to"} one you have not earned and the shelf will nudge you.` : ``);
+  const intro = `<p class="chall-eyebrow" role="heading" aria-level="3">Your stickers</p><p class="keep-lead">${lead}</p>`;
 
+  // Not read out: the count at the head of the drawer has said it, and its press comes straight here.
   const counter =
-    `<div class="keep-counter"><span class="keep-counter-n">${found}</span>` +
+    `<div class="keep-counter" aria-hidden="true"><span class="keep-counter-n">${found}</span>` +
     `<span class="keep-counter-d">/ ${STICKER_TOTAL}</span>` +
-    `<span class="keep-counter-l">stuck down</span></div>`;
+    `<span class="keep-counter-l">found</span></div>`;
 
-  const cells = STICKERS.map((st) => {
+  // The sheet's rows are fives, with as many fours among them as it takes for the last row to be full:
+  // 5, 4, 5, 4, 5, 4 for twenty-seven, and it works itself out again when a sticker is added. A row of
+  // four starts half a space in (`is-in`). Where the sheet is narrower or wider, styles.css has the rows.
+  const rows = Math.ceil(STICKERS.length / 5), fours = rows * 5 - STICKERS.length, inset = new Set();
+  for (let r = 0, at = 0; r < rows; r++) {
+    const four = Math.floor((r + 1) * fours / rows) > Math.floor(r * fours / rows);
+    if (four) inset.add(at);
+    at += four ? 4 : 5;
+  }
+  const cells = STICKERS.map((st, i) => {
     const locked = !earned[st.id];
+    const attrs = `class="stick-cell${inset.has(i) ? " is-in" : ""}" data-id="${st.id}" data-state="${locked ? "locked" : "earned"}"`;
+    // A black shape with no hint out has nothing to say to a tap or to Tab.
+    if (locked && !(hinting && st.hint)) return `<div ${attrs} title="a sticker not yet earned">${stickerMarkup(st, true)}</div>`;
     // Earned: the tip is the feat ALONE. The name and the source are already printed in the
     // caption an inch below, so repeating them there spent the tip on what the eye had just read.
-    const label = !locked ? st.how
-      : (hinting && st.hint) ? st.hint
-      : "a sticker not yet earned";
+    const tip = locked ? st.hint : st.how + earnedOn(earned[st.id]);
+    const said = locked ? `Not found yet. ${tip}` : tip;
+    const name = locked ? said : `${st.name}, ${st.sub}. ${tip}`;
     const cap = locked ? "" :
       `<span class="stick-cap"><span class="stick-cap-name">${escapeHtml(st.name)}</span>` +
       `<span class="stick-cap-sub">${escapeHtml(st.sub)}</span></span>`;
-    return `<div class="stick-cell" data-id="${st.id}" data-state="${locked ? "locked" : "earned"}" ` +
-      `title="${escapeHtml(label)}"${locked && !(hinting && st.hint) ? "" : tapTip(label)}>${stickerMarkup(st, locked)}${cap}${locked && !(hinting && st.hint) ? "" : tipSaid(label)}</div>`;
+    return `<div ${attrs} data-says${drawerTip(tip, ` tabindex="0" role="img" aria-label="${escapeHtml(name)}"`)}>` +
+      `${stickerMarkup(st, locked)}${cap}${tipSaid(said)}</div>`;
   }).join("");
 
   // The shelf is where the set is catalogued; the cover is where it LIVES. That surface is
   // otherwise only up while the data loads, so this is the door to it. Offered whatever the
   // count is: a bare cover is a fair thing to look at, and it is the before picture.
-  const admire = found
-    ? `Your earned stickers are kept here, with up to ${COVER_STICKER_LIMIT} on the front cover.`
-    : `Nothing is on the front of the notebook yet.`;
+  const onCover = coverStickerSlots(earned, settings.coverStickerSlots).filter((s) => s.id).length;
+  const share = onCover < found ? `${onCover || "None"} of your ${found} stickers ${onCover === 1 ? "is" : "are"}`
+    : found > 2 ? `All ${found} of your stickers are`
+    : found === 2 ? "Both of your stickers are"
+    : "Your first sticker is";
+  const admire = found ? `${share} on the front of your notebook.` : `Nothing is on the front of the notebook yet.`;
   // The drawer opens over whatever screen you are on, and the cover can only be closed over
   // the front page; there is no notebook to shut in the middle of a run. Off the front page
   // the line still gets said; only the door is missing, and it says where the door is.
@@ -11185,14 +11840,17 @@ function stickerShelfHTML() {
   // Opened over a book that is already shut, the button only puts the drawer away.
   const lying = admiringCover() || notebookStillShut();
   const cover =
-    `<div class="stick-cover-cta">` +
+    `<div class="stick-cover-cta${onFront ? " has-book" : ""}">${onFront ? smallCoverHTML() : ""}` +
     `<p class="stick-cover-line">${admire}</p>` +
     (onFront
       ? `<button type="button" class="cover-strip" data-close-notebook>${lying ? "Back to" : "Look at"} the cover</button>`
-      : `<p class="stick-cover-foot">Shut it from the front page for a proper look.</p>`) +
+      : `<p class="stick-cover-foot">To see the cover, open ${phoneDesk() ? "Settings, then Keepsakes," : "Keepsakes"} from the front page.</p>`) +
+    (found > COVER_STICKER_LIMIT ? `<button type="button" class="cover-strip cover-strip--choose" data-choose-cover>Choose which ones</button>` : "") +
     `</div>`;
 
-  return `<div class="stick-shelf">${intro}${counter}<div class="stick-grid">${cells}</div>${cover}</div>`;
+  // Named, and a place focus can be put, so that a keyboard brought down to it is told where it has come to.
+  return `<div class="stick-shelf" role="group" aria-label="Your stickers" tabindex="-1"><div class="stick-sheet"><div class="stick-head">${intro}${counter}</div>` +
+    `<div class="stick-grid">${cells}</div></div>${cover}</div>`;
 }
 
 // Read a chosen image file, center-crop it to a square and downscale it to a
@@ -11810,10 +12468,11 @@ function renderMasteryPage() {
   // back exactly where it was left. Hence `keepWindow`, and the modal's own card as the
   // scroller (.settings-card is the box carrying overflow-y).
   const [stick] = find("[data-open-sticker-shelf]");
-  if (stick) stick.addEventListener("click", () => {
+  if (stick) stick.addEventListener("click", (e) => {
     openKeepsakes();
+    carryFocusTo(e, document.querySelector("#keepsakesBody .stick-shelf"));   // off the close button, which is a wall of prints away
     revealAfterFlip(() => document.querySelector("#keepsakesBody .stick-shelf"), {
-      pad: 14, keepWindow: true,
+      pad: $("keepsakesModal").querySelector(".settings-nav").offsetHeight + 22, keepWindow: true,
       within: () => document.querySelector("#keepsakesModal .settings-card"),
     });
   });
@@ -22976,11 +23635,26 @@ function backPicture() {
 }
 
 /* ---------- The pictures of what is kept ----------
-   Five that are not of a run: the nemesis and the month's pass on Stats, the wax seals, the guest list, and the bonus shelf. Each is drawn
-   off what the page it is taken from is showing, and offered only once there is something on it. */
-// Seals won, bonus games played, and guests who have let this player in, before a sheet of them is worth taking. The shelf has every cover on it from the start, and
-// under six of them most of that page was a game nobody had played.
-const SEALS_FROM = 3, SHELF_FROM = 6, GUESTS_FROM = 3;
+   Six that are not of a run: the nemesis and the month's pass on Stats, the wax seals, the guest list, the bonus shelf, and the
+   wall of polaroids. Each is drawn off what the page it is taken from is showing, and offered only once there is something on it. */
+// Seals won, bonus games played, guests who have let this player in, and polaroids earned, before a sheet of them is worth taking.
+// The shelf has every cover on it from the start, and under six of them most of that page was a game nobody had played.
+const SEALS_FROM = 3, SHELF_FROM = 6, GUESTS_FROM = 3, WALL_FROM = 5;
+// The wall of polaroids (js/wallcard.js): all the places there are, with the print that is out on the desk back in its own,
+// since it is of the set and not of the day. One still developing is as far as it has come.
+function wallPicture() {
+  const earned = loadKeepsakes(), up = keepsakeCount(earned), all = POLAROID_TOTAL;
+  const meta = sheetMeta({ every: up === all, says: ["Each one is earned by playing a certain way.", "Each one is earned in the game."] });
+  const prints = () => POLAROIDS.map((p, i) => {
+    const h = polaroidHang(p.id), age = earned[p.id] ? Date.now() - Date.parse(earned[p.id]) : 0;
+    const done = Math.min(1, age / POLAROID_DEVELOP_MS);
+    return { no: i + 1, name: p.name, px: +h.px, swing: (h.swing * 0.8).toFixed(2), lean: h.pr, peg: keepPegSVG(h.rng),
+      art: earned[p.id] ? polaroidArt(p.art) : "", murk: done < 1 ? Math.pow(1 - done, 1.3).toFixed(3) : "" };
+  });
+  return { noun: "polaroids", filename: pictureFile("polaroids", `${up} of ${all}`, pictureDate()),
+    draw: () => loadPolaroidArt().then(() => renderWallPng(meta, prints)),
+    words: yourTurn(`I have earned ${up === all ? `all ${all}` : `${up} of the ${all}`} polaroids in Swift to the Song Association.`) };
+}
 const sheetMeta = (more) => ({ ...pictureLook(), footer: pictureDay(pictureDate()), ...more });
 
 function nemesisPicture() {
@@ -44175,6 +44849,7 @@ function bookplateTitleToMastery() {
     return;
   }
   disarmBookplateTitle();
+  shelfAfterSettings = false;   // a door on to another page is not the way back to the drawer
   // Before the songs are in, Mastery waits for them with its address in the bar, as a forward
   // press does: its own doors lead on to Challenges, which dealt a run with no word on its page.
   if (notebookStillShut()) { closeSettings(); pushRoute("mastery"); return; }
@@ -44220,6 +44895,7 @@ function setDressHTML() {
   return lines.length ? `<p class="set-dress">${lines.map((l) => `<span>${l}</span>`).join(" ")}</p>` : "";
 }
 function openDressDoor(to) {
+  shelfAfterSettings = false;   // as the bookplate's door does
   const from = Object.keys(screens).find((k) => screens[k].classList.contains("active")) || "start", shut = notebookStillShut();
   closeSettings();
   if (shut) pushRoute(to === "mastery" ? to : "album-focus");   // the page opens once the songs are in, as a forward press does
@@ -44649,7 +45325,7 @@ function showSettingsPanel(id) {
   // come into reach (a rotation) has no panel yet, so the body is drawn again with it.
   if (!$(`set-panel-${id}`)) { renderSettingsBody(); return; }
   $("settingsBody").querySelectorAll(".set-panel").forEach((p) => { p.hidden = p.id !== `set-panel-${id}`; });
-  if (id === "keepsakes") fillSettingsKeepsakes();
+  if (id === "keepsakes") { fillSettingsKeepsakes(); sweepWhenShelfShows($("setKeepsakesBody")); } else stopShelfSweepWatch();
   mountSmallDesk();
   renderSettingsTabs();
   const card = document.querySelector("#settingsModal .settings-card");
@@ -44668,7 +45344,7 @@ function fillSettingsKeepsakes() {
   const host = $("setKeepsakesBody");
   if (!host) return;
   renderKeepsakesPage(host);
-  markKeepsakesSeen();
+  if (!document.hidden) markKeepsakesSeen();   // drawn again behind another tab, it has not been looked at (sawKeepsakes)
   updateKeepsakesNav();
 }
 
@@ -44890,11 +45566,15 @@ function renderSettingsBody() {
   // where it was so a keyboard can tick three boxes in a row without re-Tabbing.
   const was = document.activeElement;
   const wasSel = settingsFocusSelector((was && was.dataset) || {});
+  // The drawer is drawn into its divider afterwards and measures as it goes, so for a moment the sheet is a short one and the browser
+  // runs it to its top.
+  const drawer = settingsPanel === "keepsakes" && $("settingsModal").querySelector(".settings-card");
+  const top = drawer && settingsKeepsakesShowing() ? drawer.scrollTop : 0;
   $("settingsBody").innerHTML = settingsPanels().map((p) =>
     `<div class="set-panel" id="set-panel-${p.id}" role="tabpanel" aria-labelledby="set-tab-${p.id}"` +
     `${p.id === settingsPanel ? "" : " hidden"}>${panels[p.id]}</div>`
   ).join("");
-  if (settingsPanel === "keepsakes") fillSettingsKeepsakes();
+  if (drawer) { fillSettingsKeepsakes(); drawer.scrollTop = top; }
   mountSmallDesk();
   renderSettingsTabs();
   seatAnswerRows();
@@ -45196,6 +45876,7 @@ function wireSettingsBody() {
     else if (b.dataset.action === "tell") tellAFriend(b);
     else if (b.dataset.action === "credits") {
       const from = Object.keys(screens).find((k) => screens[k].classList.contains("active")) || "start";
+      shelfAfterSettings = false;   // and this one
       closeSettings();
       // Already on Credits: reopening it would point its back arrow at itself.
       if (from !== "credits") openCredits(backWithoutLoop("credits", from));
@@ -45865,9 +46546,11 @@ function dropSheetBack(modal) {
    front page it left the site with the sheet still up, and it took a run paused behind Settings with it.
    So a sheet can hold one step of history while it is open. Back takes that step and shuts the sheet, and
    the sheet's own way out takes the step away again, so the history is left as it was found. The step is a
-   copy of the entry it stands on, address and all, with `sheet` naming the screen it was opened over, and
-   saying so when the sheet is a song's lyrics and not Settings, so that forward opens the right one. */
-const entryNow = () => JSON.stringify([location.href, { ...history.state, sheet: 0 }]);
+   copy of the entry it stands on, address and all, with `sheet` naming the screen it was opened over and `of`
+   which sheet it was. A song's lyrics put their own word in `sheet` as well, so that forward knows them. A print in the
+   hand (takeDown) stands on one more, marked `held`, over its drawer's. So does the shut notebook (openCoverAdmire),
+   which is no sheet but is left the same way, and a sheet opened over that has one of its own. */
+const entryNow = () => JSON.stringify([location.href, { ...history.state, sheet: 0, of: 0, held: 0 }]);
 function lyricsStep() {
   return "lyrics " + activeScreenName();
 }
@@ -45876,20 +46559,38 @@ function stepOntoSheet(modal, close) {
   // Android's back is watchSheetBack's. Safari has had CloseWatcher too since iOS 27, and its swipe never asks it.
   if (noHover() && typeof window.CloseWatcher === "function" && !onIPhone()) return;
   if (notebookStillShut()) return;   // the boot writes its own entries, and asks for the step once they are down (init)
-  if (steppingOff) { steppingOff.push(() => { if (modal.classList.contains("open")) stepOntoSheet(modal, close); }); return; }
-  if (sheetStep) return;
+  if (steppingOff) { steppingOff.push(() => { if (modal.classList.contains("open") || modal.classList.contains("is-admiring")) stepOntoSheet(modal, close); }); return; }
+  const inHand = held?.el === modal, overBook = sheetStep && modal !== sheetStep.modal && sheetStep.modal === $("loading");
+  if (sheetStep && !inHand && !overBook) return;
   try {
     const under = entryNow();
     // The list keeps up behind a song's lyrics (layTurnLine), and the browser put it back where the first song was pressed.
-    if (modal.id === "songModal" && !history.state?.sheet) history.scrollRestoration = "manual";
-    if (!history.state?.sheet) history.pushState({ ...history.state, sheet: modal.id === "songModal" ? lyricsStep() : activeScreenName() }, "");
-    sheetStep = { modal, close, under };
+    const song = modal.id === "songModal";
+    if (song && !history.state?.sheet) history.scrollRestoration = "manual";
+    if (inHand) history.pushState({ ...history.state, held: 1 }, "");
+    else if (overBook ? history.state?.of !== modal.id : !history.state?.sheet) history.pushState({ ...history.state, sheet: song ? lyricsStep() : activeScreenName(), of: modal.id }, "");
+    sheetStep = { modal, close, under, beneath: sheetStep };
   } catch (e) { /* history blocked: back does what it did */ }
 }
 function stepOffSheet(modal) {
   if (sheetStep?.modal !== modal) return;
-  sheetStep = null;
-  leaveSheetStep(giveRunStep, scrollBackToAuto);
+  sheetStep = sheetStep.beneath;
+  const off = () => (sheetStep ? leaveSheetStep() : leaveSheetStep(giveRunStep, scrollBackToAuto));   // the run's step is under the last sheet's
+  if (steppingOff) steppingOff.push(off);   // the sheet shut with a print in the hand: one step at a time
+  else off();
+}
+// One that makes way for another hands it its step, and only the name on the entry changes. Given back and taken again, it could be
+// taken with no press on the page since, and Chrome steps over the entry under one of those (backInRun).
+function passStepOn(from, to, close) {
+  if (sheetStep?.modal !== from) return;
+  sheetStep = { ...sheetStep, modal: to, close };
+  const rename = () => { if (history.state?.sheet) history.replaceState({ ...history.state, of: to.id }, ""); };
+  if (steppingOff) steppingOff.push(rename);
+  else rename();
+}
+// The shut book's step, or the one kept for the drawer while the book is opening, goes when another page is opened instead.
+function stepOffBook() {
+  if (sheetStep && !sheetStep.modal.classList.contains("open")) stepOffSheet(sheetStep.modal);
 }
 function leaveSheetStep(...then) {
   stepHistory("back", ...then);
@@ -45908,18 +46609,36 @@ function steppedOff() {
 // True when the press was the sheet's, and the page under it has nothing to answer.
 function sheetStepped() {
   if (steppingOff) { steppedOff(); return true; }
-  if (sheetStep) {
-    const { close, under } = sheetStep;
-    sheetStep = null;
-    close();
+  // Forward onto the step of a print that has been hung up: there is nothing in the hand, so it is walked back off.
+  const book = $("loading"), onBook = sheetStep?.modal === book;
+  if (history.state?.held) { leaveSheetStep(() => { if (!sheetStep || onBook) sheetStepped(); }); return true; }
+  // The lowest sheet is up and this entry has a sheet on it too. That was forward, onto the step of one opened over the shut book.
+  if (sheetStep && !sheetStep.beneath && !onBook && history.state?.sheet) { leaveSheetStep(); return true; }
+  if (sheetStep && !(onBook && history.state?.sheet)) {   // over a shut book, a step with a sheet on it was forward
+    let step = sheetStep;
+    // The drawer is coming back up in its place, and stands on this same step. So it is taken again, as backInRun does.
+    if (entryNow() === step.under && (onBook ? coverAdmireBack?.sheet : shelfAfterSettings && step.modal === $("settingsModal"))) {
+      stepHistory("forward");
+      step.close();
+      return true;
+    }
+    // One, as a rule. A jump of several steps can leave more than one behind, and it is not the way back to the drawer.
+    shelfAfterSettings = false;
+    do {
+      step = sheetStep;
+      sheetStep = step.beneath;
+      step.close();
+    } while (sheetStep && history.state?.of !== sheetStep.modal.id);
     scrollBackToAuto();
-    return entryNow() === under;   // a jump of several steps still turns the page
+    return entryNow() === step.under;   // and such a jump still turns the page
   }
   if (!history.state?.sheet) return false;
   // Forward again. Over the screen it was opened on, the sheet opens; anywhere else its step is walked back off,
   // and a page that was jumped over on the way here is opened as it would have been.
   // Not a song's lyrics over a run, though: that may be a later page, with the song still an answer to it.
-  const again = history.state.sheet === activeScreenName() ? openSettings : history.state.sheet === lyricsStep() && !liveRunScreen() ? songAgain : null;
+  const { sheet, of } = history.state;
+  const again = sheet === lyricsStep() ? !liveRunScreen() && songAgain : sheet !== activeScreenName() ? null
+    : of === "loading" ? () => openCoverAdmire(drawerBehind(phoneDesk())) : of === "keepsakesModal" ? openKeepsakes : openSettings;
   if (again && !document.body.classList.contains("modal-open")) { again(); return true; }
   leaveSheetStep(() => {
     const slug = currentRouteSlug(), on = activeScreenName();
@@ -45953,6 +46672,10 @@ function trapDialogTab(e, modal, container) {
     e.preventDefault();
     (e.shiftKey ? last : first).focus();
   } else if (!focusables.includes(active)) {
+    // Focus put on a place that is no stop of its own, a part of the sheet the keyboard was brought down to (carryFocusTo):
+    // Tab goes on from there, and round to the other end only where there is nothing further that way.
+    const way = e.shiftKey ? Node.DOCUMENT_POSITION_PRECEDING : Node.DOCUMENT_POSITION_FOLLOWING;
+    if (focusables.some((el) => active.compareDocumentPosition(el) & way)) return;
     e.preventDefault();
     (e.shiftKey ? last : first).focus();
   } else if (e.shiftKey && active === first) {
@@ -46097,9 +46820,14 @@ function closeSettings() {
   m.setAttribute("aria-hidden", "true");
   document.body.classList.remove("modal-open");
   releaseDialogBackground(m);
+  dropHeld();   // a print taken down in a phone's Keepsakes
+  stopShelfSweepWatch();
   disarmBookplateTitle();   // an armed bookplate door must never survive the modal closing
+  if (shelfAfterSettings) passStepOn(m, $("keepsakesModal"), closeKeepsakes);
   stepOffSheet(m);
   pendingRestore = null;    // nor a backup left unanswered
+  drawerNew.clear();        // the Keepsakes divider's new things have been seen (drawerAsked is only ever the modal's)
+  walletOpen = false;
   lastVoid = null;          // nor the last ledger line's undo: closing the menu is what makes it final
   resumeFromSettings();
   refreshStatsLayout(true);
@@ -46108,6 +46836,13 @@ function closeSettings() {
   lastFocusedBeforeSettings = null;
   const target = (back && typeof back.focus === "function" && document.contains(back)) ? back : $("settingsGear");
   if (target) { try { target.focus({ preventScroll: true }); } catch (_) { target.focus(); } }
+  if (shelfAfterSettings) {
+    shelfAfterSettings = false;
+    openKeepsakes();
+    const strip = $("keepsakesBody").querySelector("[data-choose-cover]");
+    strip?.scrollIntoView({ block: "center" });
+    strip?.focus({ preventScroll: true });
+  }
 }
 
 /* ---------- Custom mode: the "Change" modal, Form 13 ----------
@@ -46897,7 +47632,7 @@ const GLOSS_PLATES = [
   },
   {
     id: "collect", num: "v", title: "Things you collect", minArt: 330,
-    note: "Three collections, never the same thing: a charm for doing well, a sticker for noticing, a polaroid for finding.",
+    note: "Three collections, never the same thing: a charm for doing well, a sticker for the front of your notebook, a polaroid for finding.",
     art: () => {
       const st = glossSticker(), pol = glossPolaroid();
       return `<div class="pl-collect">` +
@@ -54073,12 +54808,15 @@ async function init() {
     revealNotebook(startedFromWord ? null : () => {
       claimFound();
       // Reloaded with a sheet up, or in the middle of a run: neither comes back, so its step goes.
-      if (history.state?.sheet) leaveSheetStep(giveRunStep); else giveRunStep();
+      // Three at the most: a print in the hand, over the drawer, over the shut book.
+      const offSheets = (most) => { if (most && history.state?.sheet) leaveSheetStep(() => offSheets(most - 1)); else giveRunStep(); };
+      offSheets(3);
       setTimeout(sayIfNotKept);   // after whatever this opens: the welcome says it as it is put away
       if (openBootRoute()) { welcomeSkipped = true; applyFirstDesk(); renderModePicker(); }
       else if (!openSentGame()) greetAtFrontPage();
       // Settings opened over the shut cover has no step of history yet.
       if ($("settingsModal").classList.contains("open")) stepOntoSheet($("settingsModal"), closeSettings);
+      if ($("keepsakesModal").classList.contains("open")) stepOntoSheet($("keepsakesModal"), closeKeepsakes);
       sayRestored();
       sayLeftRun();
     });

@@ -1,8 +1,11 @@
-// The five pictures that are not of a run: the nemesis, the month's pass, the wax seals, the bonus shelf, and the guest list
-// (js/clipcard.js, js/passcard.js, js/sealcard.js, js/shelfcard.js, js/guestlistcard.js), and when js/app.js offers them.
+// The six pictures that are not of a run: the nemesis, the month's pass, the wax seals, the bonus shelf, the guest list, and
+// the wall of polaroids (js/clipcard.js, js/passcard.js, js/sealcard.js, js/shelfcard.js, js/guestlistcard.js, js/wallcard.js),
+// and when js/app.js offers them. What is drawn on the last is in keepsakes-drawer.test.mjs.
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { POLAROIDS } from "../js/polaroidlist.js";
+import { drawer, some } from "./helpers/drawer.mjs";
 import { lift, liftSource } from "./helpers/lift.mjs";
 
 // A ruler that knows only that type is wider than the hand.
@@ -123,11 +126,15 @@ test("the punches are the page's own, and their colors go with it", () => {
 
 test("the buttons are there only once there is something to take, and the drawings are kept for offline", () => {
   assert.match(app, /monthPunched\(\) \? `<div class="stp-item[^`]*passCopyBtn/);
-  assert.match(app, /const SEALS_FROM = 3, SHELF_FROM = 6, GUESTS_FROM = 3;/);
+  assert.match(app, /const SEALS_FROM = 3, SHELF_FROM = 6, GUESTS_FROM = 3, WALL_FROM = 5;/);
   assert.match(app, /defeated >= SEALS_FROM \? `[^`]*\$\{full[^\n]*sealsCopyBtn/);
   assert.match(app, /shelfPlayed\(\) < SHELF_FROM \? bonusCharmsLink\(\) : `[^`]*shelfCopyBtn/);
   assert.match(app, /admitted >= GUESTS_FROM \? `[^`]*\$\{admitted[^\n]*guestsCopyBtn/);
-  for (const file of ["clipcard", "passcard", "sealcard", "shelfcard", "guestlistcard"]) assert.ok(read("sw.js").includes(`js/${file}.js`), file);
+  for (const [up, there] of [[0, false], [4, false], [5, true], [24, true]]) {
+    const d = drawer({ polaroids: some(POLAROIDS, up) }).open();
+    assert.equal(!!d.$("keepsakesBodyCopy") && !!d.$("keepsakesBodySave"), there, `the wall with ${up} up`);
+  }
+  for (const file of ["clipcard", "passcard", "sealcard", "shelfcard", "guestlistcard", "wallcard"]) assert.ok(read("sw.js").includes(`js/${file}.js`), file);
 });
 
 /* ---------- The guest list ---------- */

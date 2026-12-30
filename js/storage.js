@@ -197,6 +197,7 @@ export function loadKeepsakesSeen() {
         return {
           polaroids: (o.polaroids && typeof o.polaroids === "object") ? o.polaroids : {},
           stickers: (o.stickers && typeof o.stickers === "object") ? o.stickers : {},
+          roll: !!o.roll,   // the finished wall's stamp has been pressed (pressRoll)
         };
       }
     }

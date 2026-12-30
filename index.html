@@ -283,6 +283,16 @@ if (location.pathname.endsWith('/index.html')) {
     <feDropShadow in="cut" dx="0.7" dy="1.6" stdDeviation="1.2" flood-color="#2b2722" flood-opacity="0.3" result="lift"/>
     <feMerge><feMergeNode in="lift"/><feMergeNode in="SourceGraphic"/></feMerge>
   </filter>
+  <!-- The same cut on a white page (high contrast by day), where cream is lost: one line of ink round it, and no shadow to smudge it. -->
+  <filter id="stickCutLine" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
+    <feMorphology in="SourceAlpha" operator="dilate" radius="3.3"/><feGaussianBlur stdDeviation="1.5"/>
+    <feComponentTransfer result="wide"><feFuncA type="linear" slope="16" intercept="-4.6"/></feComponentTransfer>
+    <feFlood flood-color="#6b665c"/><feComposite in2="wide" operator="in" result="line"/>
+    <feMorphology in="SourceAlpha" operator="dilate" radius="2.6"/><feGaussianBlur stdDeviation="1.5"/>
+    <feComponentTransfer result="mask"><feFuncA type="linear" slope="16" intercept="-4.6"/></feComponentTransfer>
+    <feFlood flood-color="#fbf6e9"/><feComposite in2="mask" operator="in" result="cut"/>
+    <feMerge><feMergeNode in="line"/><feMergeNode in="cut"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
   <!-- The same die cut for the sticker on an admitted pass, which is filtered inside its own drawing (guestStickHTML
        in js/app.js), so these are lengths in its 100-unit box and not pixels. -->
   <filter id="passCut" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">
@@ -295,6 +305,11 @@ if (location.pathname.endsWith('/index.html')) {
     <feComposite in="paper" in2="mask" operator="in" result="cut"/>
     <feDropShadow in="cut" dx="1.7" dy="3.8" stdDeviation="2.9" flood-color="#2b2722" flood-opacity="0.34" result="lift"/>
     <feMerge><feMergeNode in="lift"/><feMergeNode in="SourceGraphic"/></feMerge>
+  </filter>
+  <!-- The locked sticker on a black page (high contrast at night, or a dark contrast theme): the shape alone, pale, with no cut. -->
+  <filter id="stickShape" x="-5%" y="-5%" width="110%" height="110%" color-interpolation-filters="sRGB">
+    <feComponentTransfer in="SourceAlpha" result="hard"><feFuncA type="linear" slope="6" intercept="0"/></feComponentTransfer>
+    <feFlood flood-color="#d8d3c6"/><feComposite in2="hard" operator="in"/>
   </filter>
   <!-- The locked sticker: the same die cut, but the artwork itself flattened to one solid
        black shape. The silhouettes are the puzzle, so this gives away the outline and nothing
@@ -314,7 +329,7 @@ if (location.pathname.endsWith('/index.html')) {
     <feComposite in="paper" in2="mask" operator="in" result="cut"/>
     <feDropShadow in="cut" dx="0.7" dy="1.6" stdDeviation="1.2" flood-color="#2b2722" flood-opacity="0.3" result="lift"/>
     <feComponentTransfer in="SourceAlpha" result="hard">
-      <feFuncA type="linear" slope="6"/>
+      <feFuncA type="linear" slope="1.5"/>
     </feComponentTransfer>
     <feFlood flood-color="#221e19" result="ink"/>
     <feComposite in="ink" in2="hard" operator="in" result="sil"/>
@@ -2451,7 +2466,7 @@ if (location.pathname.endsWith('/index.html')) {
   <div class="settings-scrim" id="keepsakesModalScrim"></div>
   <div class="settings-card card" role="dialog" aria-modal="true" aria-label="Keepsakes">
     <div class="settings-nav">
-      <span class="title-group">
+      <span class="title-group" role="heading" aria-level="2">
         <span class="page-mark mark-keepsakes" aria-hidden="true"><svg viewBox="0 0 36 24"><use href="#mark-keepsakes"/></svg></span>
         <span class="settings-title">Keepsakes</span>
       </span>
@@ -3870,7 +3885,7 @@ if (location.pathname.endsWith('/index.html')) {
   import "./js/zine.js"; import "./js/metronome.js"; import "./js/drawnote.js"; import "./js/dealcard.js"; import "./js/curious.js"; import "./js/stickers.js"; import "./js/stickercover.js";
   import "./js/stickerselection.js"; import "./js/bracelet.js"; import "./js/wordbeads.js"; import "./js/trinkets.js"; import "./js/trinketart.js";
   import "./js/pictureframe.js"; import "./js/braceletcard.js"; import "./js/songswipe.js"; import "./js/backcard.js"; import "./js/cluecard.js"; import "./js/sound.js";
-  import "./js/clipcard.js"; import "./js/passcard.js"; import "./js/sealcard.js"; import "./js/shelfcard.js"; import "./js/guestlistcard.js";
+  import "./js/clipcard.js"; import "./js/passcard.js"; import "./js/sealcard.js"; import "./js/shelfcard.js"; import "./js/wallcard.js"; import "./js/guestlistcard.js";
   import "./js/coverpicture.js"; import "./js/hearthands.js";
   import "./js/setlistcard.js"; import "./js/quiltcard.js"; import "./js/homecard.js"; import "./js/scarfcard.js"; import "./js/pictureparts.js";
   import "./js/ruthlesscard.js"; import "./js/trackcard.js";

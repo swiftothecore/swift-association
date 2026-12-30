@@ -25,7 +25,7 @@ test("the sessions grid tells the hours in the player's own time format", () => 
 });
 
 test("a touch screen can ask a sticker for its hint, and is told to tap for it", () => {
-  const shelf = (touch) => lift(APP, ["stickerShelfHTML", "noHover", "tapTip"], {
+  const shelf = (touch) => lift(APP, ["stickerShelfHTML", "noHover", "drawerTip", "tapTip", "tipSaid"], {
     window: { matchMedia: () => ({ matches: touch }) }, screens: { start: { classList: { contains: () => true } } },
     loadStickers: () => ({ ufo: "2026-12-01" }), stickerCount: () => 1, stickerHintsOn: () => true, escapeHtml: String,
     STICKERS: [{ id: "ufo", name: "UFO", sub: "Down Bad", how: "Catch the bottle", hint: "drifts" },
@@ -38,8 +38,10 @@ test("a touch screen can ask a sticker for its hint, and is told to tap for it",
   assert.match(phone, /data-tip="A dance can be a dangerous thing\."/);
   assert.match(phone, /data-tip="Catch the bottle"/);
   assert.equal((phone.match(/data-tip=/g) || []).length, 2, "the shape with no hint has nothing to say");
-  assert.match(desk, /Hover one you have not earned/);
-  assert.doesNotMatch(desk, /data-tip=/);
+  // A mouse has the same bubble, and so has a keyboard, which can only raise one on something it can stop at.
+  assert.match(desk, /Point or Tab to one you have not earned/);
+  assert.deepEqual([...desk.matchAll(/data-id="([^"]+)"[^>]*data-tip="[^"]*"[^>]* tabindex="0"/g)].map((m) => m[1]), ["ufo", "boots"]);
+  assert.equal((desk.match(/tabindex="0"/g) || []).length, 2);
 });
 
 test("an open Records page is written again when another tab finishes a run", () => {

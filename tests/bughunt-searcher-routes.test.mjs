@@ -201,7 +201,7 @@ test("the dev panel's route opener reaches its panel from another routed panel",
     window: { addEventListener: (type, fn) => { if (type === 'popstate') popstate = fn; } },
     setTimeout: (fn) => tasks.push(fn),
     $: () => ({ style: {} }), renderStartPickers() {}, flipInToScreen: (name) => { shown = name; },
-    notebookStillShut: () => false,
+    notebookStillShut: () => false, stepOffBook() {},
   });
   const open = app.match(/\n(\s*)open: \(slug\) => \{[^]*?\n\1\},/)[0].trim().replace(/^open: /, '').replace(/,$/, '');
   vm.runInContext('let routing = false, routeOwned = false, archivedDailyDate = null;\n' +
@@ -233,7 +233,7 @@ test('every route opener puts its own slug in the bar when it opens from the fro
   const PANEL_ROUTES = Object.fromEntries([...read('js/config.js')
     .match(/export const PANEL_ROUTES = \{([^}]*)\}/)[1].matchAll(/"?([a-z-]+)"?: "([a-z]+)"/g)].map((m) => [m[1], m[2]]));
   const context = vm.createContext({ location, history, PANEL_ROUTES, statsBleedSeq: 0,
-    renderStats() {}, flipAwayToScreen() {} });
+    renderStats() {}, flipAwayToScreen() {}, stepOffBook() {} });
   vm.runInContext('let routing = false, routeOwned = false, statsBackTarget, statsCalendarMonth;\n' +
     between(app, 'const ROUTE_SLUGS =', '// Browser back/forward.'), context);
   // Each openX("start") stands in for the real one by naming the slug its body routes to.

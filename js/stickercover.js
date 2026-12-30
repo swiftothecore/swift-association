@@ -291,6 +291,12 @@ const CUT_STEPS =
   `<feFlood flood-color="#fbf6e9" result="paper"/>` +
   `<feComposite in="paper" in2="mask" operator="in" result="cut"/>` +
   `<feDropShadow in="cut" dx="0.7" dy="1.6" stdDeviation="1.2" flood-color="#2b2722" flood-opacity="0.3" result="lift"/>`;
+// The cut for a white page (#stickCutLine in index.html): a line of ink round it where the shadow was.
+const LINE_STEPS = CUT_STEPS.replace(/<feDropShadow[^>]*>/, "") +
+  `<feMorphology in="SourceAlpha" operator="dilate" radius="3.3"/><feGaussianBlur stdDeviation="1.5"/>` +
+  `<feComponentTransfer result="wide"><feFuncA type="linear" slope="16" intercept="-4.6"/></feComponentTransfer>` +
+  `<feFlood flood-color="#6b665c"/><feComposite in2="wide" operator="in" result="line"/>` +
+  `<feMerge result="lift"><feMergeNode in="line"/><feMergeNode in="cut"/></feMerge>`;
 // An empty, unseen svg to hang a filter on.
 function defsSvg() {
   const svg = document.createElementNS("http://www.w3.org/2000/svg", "svg");
@@ -348,7 +354,7 @@ function ensureHolo() {
   const svg = defsSvg();
   const img = (href, result, kind) =>
     `<feImage href="${href}" x="-30%" y="-30%" width="160%" height="160%" preserveAspectRatio="none" result="${result}" data-shift="${kind}"/>`;
-  svg.innerHTML =
+  const foil =
     `<filter id="${HOLO_ID}" x="-30%" y="-30%" width="160%" height="160%" color-interpolation-filters="sRGB">` +
     CUT_STEPS +
     // Foil wherever the cut is not printed: the border, and the gaps inside the outline.
@@ -370,20 +376,20 @@ function ensureHolo() {
     `<feBlend in="streak" in2="SourceGraphic" mode="screen" result="art"/>` +
     `<feMerge><feMergeNode in="lift"/><feMergeNode in="holo"/><feMergeNode in="flash"/>` +
     `<feMergeNode in="glint"/><feMergeNode in="art"/></feMerge></filter>`;
+  svg.innerHTML = foil + foil.replace(HOLO_ID, HOLO_ID + "Line").replace(CUT_STEPS, LINE_STEPS);
   document.body.appendChild(svg);
 }
 
 // Move the light. t slides the strip and the foil across the sticker and swings the lit edge
 // round with it; HOLO_REST is where it sits when nothing is moving it.
 function setHoloLight(t) {
-  const f = document.getElementById(HOLO_ID);
+  const f = document.getElementById(HOLO_ID)?.parentNode;   // the foil, and the same foil with a line round it
   if (!f) return;
   for (const el of f.querySelectorAll("[data-shift]")) {
     const k = el.dataset.shift === "band" ? 110 : 60;
     el.setAttribute("x", `${(-30 + (t - 0.5) * k).toFixed(2)}%`);
   }
-  const light = f.querySelector("feDistantLight");
-  if (light) light.setAttribute("azimuth", (225 + (t - HOLO_REST) * 120).toFixed(2));
+  for (const light of f.querySelectorAll("feDistantLight")) light.setAttribute("azimuth", (225 + (t - HOLO_REST) * 120).toFixed(2));
 }
 
 // Stamp completion the first time the whole set is earned, and dress the page to match.
