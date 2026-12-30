@@ -76,10 +76,11 @@ test('the keepsake buttons never drop a keyboard\'s focus while they work', asyn
   let off = false;
   Object.defineProperty(btn, 'disabled', { get: () => off, set: (v) => { off = v; if (v && doc.activeElement === btn) doc.activeElement = body; } });
   let later = null;
-  const env = { document: doc, keepsakeSaveBusy: false, setTimeout: (fn) => { later = fn; } };
-  const { saveKeepsakePNG } = lift(APP, 'saveKeepsakePNG', env);
   let copies = 0;
-  const press = () => saveKeepsakePNG(null, { btn, meta: () => ({}), copy: async () => { copies++; }, download: async () => {}, noun: 'bracelet' });
+  const env = { document: doc, pictureAtWork: null, setTimeout: (fn) => { later = fn; }, copyPng: async () => { copies++; }, touchFirst: () => false,
+    PICTURE_SAYS: { copied: ['Copied', 'Picture copied.'] }, $: () => el() };
+  const { takePicture } = lift(APP, 'takePicture', env);
+  const press = () => takePicture(btn, 'copy', () => ({ noun: 'bracelet', draw: async () => 'png' }));
   doc.activeElement = btn;
   await press();
   assert.equal(doc.activeElement, btn);

@@ -30,10 +30,12 @@ jobs:
       - name: Install the build tools
         working-directory: .github/build
         run: npm ci --ignore-scripts
-      - name: Test the stripper
-        run: node --test .github/build/strip.test.mjs
+      - name: Test the build tools
+        run: node --test .github/build/*.test.mjs
       - name: Strip the comments
         run: node .github/build/strip.mjs _site
+      - name: Write a page for every link
+        run: node .github/build/links.mjs _site
       - name: Open the stripped site and play a page
         run: node .github/build/smoke.mjs _site
       - uses: actions/upload-pages-artifact@v5

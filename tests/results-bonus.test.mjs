@@ -33,9 +33,9 @@ function cover(id, { hows = "rrrrrrwwww", tracks = list(hows), score = 6, best =
     bonusBest: () => best, bonusRecord: () => ({}), endlessRecord: () => ({ best, plays: plays - 1 }), bestOfText: (g, n) => `${n} / 50`,
     recordBonusRun: () => ({ best: Math.max(best, score), plays, isBest: score > best }), bonusRemark: () => "", endlessRemark: () => "", fmtTimeFine: String,
     TITLE_IS_ANSWER: new Set(["name-that-song", "so-many-signs", "the-capitals"]), bonusCharmRow: () => "[the finds]", endRow: () => "[the keys]",
-    saveBackPNG: (e, how) => took.push(how), ...over,
+    offerPicture: (...ids) => took.push(ids.slice(0, 2)), canSharePictures: () => !!over.phone, keepsakeMark: () => "[a mark]", ...over,
   };
-  lift(APP, ["endBonusRun", "dotted", "cardKeepsake", "keepsakeButton"], env).endBonusRun();
+  lift(APP, ["endBonusRun", "dotted", "pictureButtons"], env).endBonusRun();
   const html = env.$("bonusPlayBody").innerHTML;
   return { html, els, took, run: env.bonusBackRun, rows: [...html.matchAll(/<li class="bg-track.*?<\/li>/g)].map((m) => m[0]),
     small: /bg-back-foot"><span>(.*?)<\/span>/.exec(html)[1].replace(/<i class="bg-dot"> <\/i>/g, " · ").replace(/\u00a0/g, " ") };
@@ -73,10 +73,10 @@ test("only a clean sweep puts its number in gold, on the card and in the picture
 });
 
 test("the back cover has two picture buttons in words, and its keys come before its finds", () => {
-  const { html, els, took } = cover("name-that-song");
+  const { html, took } = cover("name-that-song");
   for (const [id, word] of [["saveBackBtn", "Copy"], ["downloadBackBtn", "Save"]]) assert.match(html, new RegExp(`id="${id}"[^>]*>.*?data-keepsake-label>${word}</span><span class="bg-keep-rest"> picture<`));
-  els.saveBackBtn.press({}); els.downloadBackBtn.press({});
-  assert.deepEqual(took, ["copy", "download"]);
+  assert.deepEqual(took, [["saveBackBtn", "downloadBackBtn"]]);
+  assert.match(cover("name-that-song", { phone: true }).html, /id="saveBackBtn"[^>]*>.*?data-keepsake-label>Share</, "a phone with a sheet for pictures shares it");
   assert.ok(html.indexOf("[the keys]") < html.indexOf("[the finds]"), "so the keys stay in one place however well the run went");
   // A charm earned with the card up goes to the same place as one that was there when it was laid.
   const put = [];

@@ -78,11 +78,11 @@ test("the tag to copy a link is one width whatever it says", () => {
 });
 
 test("an open zine copies its own game's link, and says so where a phone can see it", async () => {
-  const run = async (works, connected = true) => {
-    const env = { _tipPut: null, _tipTarget: null, said: "", sent: null, SHARE_MARK: "plane", shareScrapMark: (x) => x, $: () => null, clearTimeout() {}, setTimeout(fn) { env.back = fn; },
+  const run = async (works, connected = true, went = null) => {
+    const env = { _tipPut: null, _tipTarget: null, said: "", sent: null, scrapSends: () => !!went, scrapMark: () => "chain", shareOrCopy: async ({ text }) => { env.sent = text; return went; }, shareScrapMark: (x) => x, $: () => null, clearTimeout() {}, setTimeout(fn) { env.back = fn; },
       bonusInvite: (g) => "link to " + g.id, copyToClipboard: async (words) => { env.sent = words; return works; },
       showTip(b) { env._tipTarget = b; env.shown = b.dataset.tip; }, hideTip() { env._tipTarget = null; }, sayAfresh(_el, words) { env.said = words; } };
-    const btn = { dataset: { tip: "Copy a link for a friend" }, innerHTML: "plane", isConnected: connected, addEventListener(_t, fn) { btn.press = fn; } };
+    const btn = { dataset: { tip: "Copy a link for a friend" }, innerHTML: "chain", isConnected: connected, addEventListener(_t, fn) { btn.press = fn; } };
     lift(["wireShareScrap"], env).wireShareScrap(btn, { id: "redacted" });
     await btn.press();
     return { env, btn };
@@ -93,9 +93,12 @@ test("an open zine copies its own game's link, and says so where a phone can see
   assert.match(env.shown, /^Link copied/);
   assert.match(env.said, /^Link copied/);
   env.back();
-  assert.deepEqual([btn.innerHTML, btn.dataset.state, btn.dataset.tip, env._tipTarget], ["plane", undefined, "Copy a link for a friend", null]);
+  assert.deepEqual([btn.innerHTML, btn.dataset.state, btn.dataset.tip, env._tipTarget], ["chain", undefined, "Copy a link for a friend", null]);
   assert.match((await run(false)).env.shown, /didn’t work/);
   assert.equal((await run(true, false)).env.shown, undefined, "and nothing over a zine that has been put away");
+  // On a phone it is the phone's own sheet, which says for itself how that went.
+  for (const went of ["shared", "cancelled"]) { const sheet = await run(true, true, went); assert.deepEqual([sheet.env.sent, sheet.btn.dataset.state], ["link to redacted", undefined], went); }
+  assert.match((await run(true, true, "copied")).env.shown, /^Link copied/, "and a phone that would not open it copies");
 });
 
 test("every zine's share scrap has a tear of its own", () => {
@@ -109,7 +112,7 @@ test("every zine's share scrap has a tear of its own", () => {
 test("a bonus run's ending copies the game it was a run of, and gives the button its word back", async () => {
   const press = async (works, phone) => {
     const env = { sent: null, said: "", label: [], bonusInvite: (g) => "link to " + g.id, copyToClipboard: async (w) => { env.sent = w; return works; }, clearTimeout() {}, setTimeout(fn) { env.back = fn; },
-      matchMedia: () => ({ matches: phone }), setKeepsakeLabel(_b, words, state) { env.label = [words, state]; }, sayAfresh(_el, words) { env.said = words; } };
+      matchMedia: () => ({ matches: phone }), setKeepsakeLabel(_b, words, state) { env.label = [words, state]; }, keepsakeLabel: () => ({ textContent: "link" }), sayKept(words) { env.said = words; } };
     const btn = { addEventListener(_t, fn) { btn.press = fn; } };
     env.$ = (id) => (id === "shareGameBtn" ? btn : null);
     lift(["wireShareGame"], env).wireShareGame({ id: "track-by-track" });
@@ -121,7 +124,7 @@ test("a bonus run's ending copies the game it was a run of, and gives the button
   assert.deepEqual(env.label, ["Link copied", "kept"]);
   assert.match(env.said, /^Link copied/);
   env.back();
-  assert.deepEqual(env.label, ["Share", ""]);
+  assert.deepEqual(env.label, ["link", ""]);
   assert.deepEqual((await press(true, true)).label, ["Copied", "kept"]);
   assert.equal((await press(false, true)).label[1], "failed");
 });

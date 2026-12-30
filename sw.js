@@ -52,8 +52,8 @@ const postageRoot = new URL("postage/", self.registration.scope);
 const guestRoot = new URL("data/guests/", self.registration.scope);
 const isGuest = (url) => url.origin === guestRoot.origin &&
   url.pathname.startsWith(guestRoot.pathname) && /^[a-z0-9-]+\.json$/.test(url.pathname.slice(guestRoot.pathname.length));
-// The game's panel routes. These are sections of index.html, not files, so a navigation to one
-// has nothing on the server to fetch: 404.html bounces it back through a ?/slug marker. Once
+// The game's panel routes. These are sections of index.html, and all the server has at one is a small
+// page for link cards (.github/build/links.mjs), which sends a person back through a ?/slug marker. Once
 // this worker is installed we can do better and answer with index.html directly, so a deep link
 // (or an offline one) opens the notebook with no bounce at all. Same list as PANEL_ROUTES in
 // js/config.js and ROUTES in 404.html: a slug added to one must be added to all three.
@@ -65,6 +65,14 @@ const isAppShellRoute = (url) => routeSlug(url) === "" || isRoute(url);
 // The searcher's spoken addresses. lyric/ and lyrics/ are redirect stubs that nothing precaches,
 // so offline they fell through to the 404 page; the worker sends them where the stubs would.
 const SEARCH_ALIASES = ["lyric", "lyrics"];
+// The links the game copies: a dare, a bonus game, and a Daily. The server has a small page at each for link
+// cards, whose only script sends a person on to the address the game reads. Sent on from here, one opens
+// offline too. 404.html makes the same hops, for a slash on the end.
+const sentTo = (url) => {
+  const slug = routeSlug(url), [, kind, id] = /^(dare|play)\/([a-z0-9-]+)$/.exec(slug) || [];
+  if (kind) return `/?${kind === "dare" ? "challenge" : "bonus"}=${id}${url.search.replace("?", "&")}`;
+  return slug === "daily" ? "/" + url.search : null;
+};
 const ASSETS = [
   "./",
   "index.html",
@@ -380,6 +388,8 @@ self.addEventListener("fetch", (e) => {
     // index.html rather than a file, so there is nothing at that path to ask for: the precached
     // shell is the answer, and the route only decides which panel app.js opens.
     e.respondWith(cacheFirst("index.html", new Request("index.html")));
+  } else if (url.origin === location.origin && req.mode === "navigate" && sentTo(url)) {
+    e.respondWith(Response.redirect(new URL(sentTo(url), url.origin).href, 301));
   } else if (url.origin === location.origin && req.mode === "navigate" &&
       (url.pathname === "/search" || SEARCH_ALIASES.includes(routeSlug(url)))) {
     // The bare path has to become /search/ before the shell answers it: the searcher's assets

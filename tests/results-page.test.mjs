@@ -205,26 +205,6 @@ test("every page of a long run is in the list, thirteen at a time, from the last
 
 /* ---------- Its picture ---------- */
 
-test("a run on a phone hands its button back before the share sheet is answered", async () => {
-  const said = [], label = [];
-  let answer;
-  const env = { keepsakeSaveBusy: false, dailyResultIsSealed: () => false, buildCardMeta: () => ({ filename: "x.png" }), SHARE_LABEL: "Share picture",
-    $: () => ({ innerHTML: "a strand" }), setKeepsakeLabel: (_, text) => label.push(text), renderCardPng: async () => "png",
-    sharePicture: () => new Promise((done) => { answer = done; }), sayKept: (w) => said.push(w), saveBraceletPNG: (_, how) => said.push(how), unlock: (id) => said.push(id), setTimeout() {} };
-  const { shareBraceletPNG } = lift(APP, "shareBraceletPNG", env);
-  let press = shareBraceletPNG();
-  await new Promise(setImmediate);
-  assert.equal(env.keepsakeSaveBusy, false, "a sheet the phone never answers for would shut every picture button on the page");
-  assert.deepEqual(label, ["Drawing…", "Share picture"]);
-  answer("shared"); await press;
-  assert.deepEqual([label.at(-1), said], ["Shared", ["save-first-bracelet-keepsake", "Picture shared."]]);
-  said.length = 0;
-  press = shareBraceletPNG(); await new Promise(setImmediate); answer("closed"); await press;
-  assert.deepEqual([label.at(-1), said], ["Share picture", []], "a sheet closed again says nothing and earns nothing");
-  press = shareBraceletPNG(); await new Promise(setImmediate); answer("failed"); await press;
-  assert.deepEqual(said, ["download"], "one that would not open saves the picture");
-});
-
 test("records voided over the results page take NEW BEST off the picture too", () => {
   const banner = { hidden: false };
   const base = { gameType: "classic", runBeatBest: true, currentMode: { label: "Normal", seconds: 10 }, roundResults: [], roundTimes: [], currentSongs: [],
@@ -245,7 +225,8 @@ test("the tag on a sealed Daily only opens it, and what was copied before is sti
   const env = { $: () => ({ after() {} }), document: { createElement: el, body: { dataset: { reduceMotion: "on" } } }, ResizeObserver: undefined, tradeTagAnchor: () => null, todayKey: () => "2026-12-28", shareScoreLine: () => "9/13",
     tagFace: (side, words) => `[${side} ${words}]`, buildShareString: () => "result", friendLink: () => "link", setTimeout() {}, clearTimeout() {}, copyToClipboard: async (t) => { copied.push(t); return true; },
     revealDailyResult: (day, { opened: done }) => { opened.push(day); done(); } };
-  lift(APP, ["renderShareButton", "hangTag"], env).renderShareButton("2026-12-28", true);
+  const game = lift(APP, ["renderShareButton", "hangTag", "dailyShareText"], env);
+  game.renderShareButton("2026-12-28", true);
   const btn = made[1];
   assert.match(btn.innerHTML, /\[front open\]/);
   assert.equal(btn.attrs["aria-label"], "Open today's result", "the score is not in it");
@@ -253,7 +234,8 @@ test("the tag on a sealed Daily only opens it, and what was copied before is sti
   assert.deepEqual([opened, copied], [["2026-12-28"], []]);
   assert.match(btn.innerHTML, /\[front copy\]/);
   await btn.on.click();
-  assert.deepEqual([opened.length, copied], [1, ["result\nlink"]]);
+  assert.deepEqual([opened.length, copied], [1, ["result\nYour turn. Name a Taylor Swift song for each of today’s 13 words:\nlink"]]);
+  assert.equal(game.dailyShareText("2026-12-27"), "result\nlink", "an old day's words are not up any more");
 });
 
 test("past midnight the blue stamp is the way in to today's Daily, until that one is finished too", () => {

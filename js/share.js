@@ -1,5 +1,5 @@
 // Sharing: the one place that knows how to get something out of the notebook and into
-// someone else's hands. The searcher's deep link goes through shareOrCopy; the game's
+// someone else's hands. The searcher's deep link and the bonus shelf's go through shareOrCopy; the game's
 // daily tag deliberately calls copyToClipboard alone, because pressing the tag is a
 // single deliberate gesture and an OS sheet on top of it is just a modal to dismiss.
 //
@@ -36,12 +36,18 @@ export function canSharePictures() {
 
 // Hand a picture to the sheet: "shared", "cancelled" (closed without choosing), or "failed". A phone lets a page open
 // the sheet only for a moment after the press, so the picture has to be nearly ready by then; "failed" is the caller's
-// word to save it instead.
-export async function sharePicture(png, filename) {
+// word to save it instead. `words` go with it, a link in them, wherever the phone takes the two together.
+export async function sharePicture(png, filename, words = "") {
+  const files = [new File([png], filename, { type: "image/png" })];
   try {
-    await navigator.share({ files: [new File([png], filename, { type: "image/png" })] });
+    const both = words && navigator.canShare?.({ files, text: words });
+    await navigator.share(both ? { files, text: words } : { files });
     return "shared";
-  } catch (e) { return e && (e.name === "AbortError" || e.name === "InvalidStateError") ? "cancelled" : "failed"; }
+  } catch (e) {
+    // One that said it takes both and then would not says so before its sheet comes up, so the press still stands.
+    if (words && e && e.name === "TypeError") return sharePicture(png, filename);
+    return e && (e.name === "AbortError" || e.name === "InvalidStateError") ? "cancelled" : "failed";
+  }
 }
 
 // Copy text to the clipboard, preferring the async Clipboard API and falling back to a

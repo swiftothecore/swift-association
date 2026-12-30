@@ -114,7 +114,8 @@ export const DAILY_ALBUM_WEIGHT_EXP = 3;
 //
 // GitHub Pages has no server-side rewrite, so this list is duplicated, on purpose, in two
 // places that cannot import a module: the bounce script in 404.html and the navigation
-// branch in sw.js. Add a slug here and it must be added to both, or the deep link 404s.
+// branch in sw.js. Add a slug here and it must be added to both, or the deep link 404s. It also
+// needs its words for a link card in .github/build/links.mjs, or the site won't publish.
 export const PANEL_ROUTES = {
   records: "records",
   charms: "achievements",
@@ -5351,7 +5352,7 @@ export const ACHIEVEMENTS = [
   { id: "finish-no-timeouts-2-games-in-row",      name: "Fearless (Taylor's Version)", desc: "Finish two timed games in a row with no timeouts", tier: 2, secret: false, icon: "vinyl", sitting: true, earn: { cat: "difficulty", clock: true } },
   { id: "play-every-required-mode",         name: "Explorer",         desc: "Finish Relaxed to Ultra in Classic and in both kinds of Infinite, plus one Custom run", tier: 2, secret: false, icon: "compass" },
   { id: "play-all-seven-weekdays",            name: "Seven",            desc: "Play on all seven days of the week", tier: 2, secret: true,  icon: "swing" },
-  { id: "save-first-bracelet-keepsake", name: "Make The Friendship Bracelets", desc: "Copy or download your first bracelet", secret: false, icon: "keepsake", sitting: true },
+  { id: "save-first-bracelet-keepsake", name: "Make The Friendship Bracelets", desc: "Copy, save, or share the bracelet from a run", secret: false, icon: "keepsake", sitting: true },
   { id: "type-reputation-tv", name: "The Piano Was Hissing", desc: "Type “reputation tv” somewhere",    secret: true,  icon: "piano" },
   { id: "quit-round-1-before-typing",       name: "She Must Bolt",    desc: "Quit before typing anything on page 1", secret: true,  icon: "door" },
   { id: "give-up-after-12-before-13",       name: "No Closure",       desc: "Give up after 12, never answer the 13th", secret: true, icon: "unclasped" },
@@ -5564,7 +5565,7 @@ export const ACHIEVEMENTS = [
   { id: "play-every-bonus-game",      name: "Vinyl Shelf",      desc: "Play every bonus game",         tier: 2, secret: false, icon: "crate" },
   { id: "clean-sweep-bonus-game",     name: "A Clean Kill",     desc: "Clean-sweep a bonus game: ten pages cleared", tier: 2, secret: false, icon: "broom", sitting: true, earn: { cat: "bonus", pages: true } },
   { id: "clean-sweep-every-bonus-game", name: "Every Single One", desc: "Clean-sweep every ten-page bonus game",  tier: 3, secret: false, icon: "goldrecord" },
-  { id: "keep-bonus-back-cover", name: "One Last Souvenir", desc: "Copy or download a bonus game's back cover", secret: false, icon: "backcover", sitting: true, earn: { cat: "bonus", pages: true } },
+  { id: "keep-bonus-back-cover", name: "One Last Souvenir", desc: "Copy, save, or share a bonus game's back cover", secret: false, icon: "backcover", sitting: true, earn: { cat: "bonus", pages: true } },
   // One per game, and five of the seven are that game's clean sweep said in its own voice. The
   // two that aren't ask for something a sweep doesn't: exactness on Sing It Back, nerve on
   // Redacted. They are NOT masked like the challenge flourishes; a bonus game has no defeat

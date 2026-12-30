@@ -56,7 +56,7 @@ function table({ seats = 4, touch = false } = {}) {
     document: { get hidden() { return env.hidden; } }, toastSeats: () => env.seats, touchFirst: () => touch, noHover: () => touch, motionReduced: () => false, animInstant: () => false,
     restToast: (rest) => { rest.forEach((t) => t.remove()); return slip("+" + rest.length, "toast-rest"); } };
   Object.defineProperty(env, "roundLocked", { get: () => env.locked });
-  lift(APP, ["layToast", "toastBeat", "sweepEnding", "sendToasts", "toastEnding", "layEnding", "bestFirst", "toastHold", "toastPage", "toastNeed"], env);
+  lift(APP, ["layToast", "toastBeat", "sweepEnding", "dropToasts", "sendToasts", "toastEnding", "layEnding", "bestFirst", "toastHold", "toastPage", "toastNeed"], env);
   const spans = new Map();   // name -> [[from, to], ...] of being seen
   const look = () => { for (const t of new Set([...spans.keys(), ...layer.children])) { const up = t.isConnected && t.getClientRects().length > 0, s = spans.get(t) || [], open = s.length && s.at(-1)[1] === null;
     if (up && !open) { s.push([now, null]); spans.set(t, s); } if (!up && open) s.at(-1)[1] = now; } };

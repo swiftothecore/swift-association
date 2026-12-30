@@ -6822,9 +6822,8 @@
      It also drops the row's bottom padding, which is for the last thing on a page: this one has a
      whole tracklist under it. */
   .tbt-end .bg-end-actions { max-width: none; margin: 0; }
-  /* The two small buttons, off the same left edge as the words they close. */
-  .tbt-end .tbt-keep { justify-content: flex-start; max-width: none; margin: 11px 0 0; }
-  .tbt-end .tbt-keep [data-keepsake-label] { width: auto; } 
+  /* The small buttons, off the same left edge as the words they close. */
+  .tbt-keep { margin: 11px 0 0; }
   /* The longest replay label of any ending: on the narrowest phones it gives up its mark to share the row. */
   @container (max-width: 280px) { .tbt-end .end-key.is-again .end-key-mark { display: none; } }
   /* The rubber stamp the back cover uses, in this game's own words, on a slip of the sleeve's label
@@ -6849,9 +6848,6 @@
     .tbt-end-words { display: contents; }
     .tbt-end-words > :not(.tbt-end-time) { flex: 0 0 100%; }
     .tbt-stamp { right: -10px; bottom: -14px; font-size: calc(9.5px + var(--text-size-adjust)); letter-spacing: 1px; }
-    .tbt-end .tbt-keep { gap: 8px; }
-    .tbt-keep .bracelet-action { flex: 1 1 0; min-width: 0; }
-    .tbt-keep .bg-keep-rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
   }
   @media (max-width: 350px) {
     .tbt-end-head { column-gap: 16px; }
@@ -8325,23 +8321,11 @@
     font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); letter-spacing: 0.9px; color: var(--ink-soft);
     margin-top: 9px;
   }
-  /* Taking the card off the page: the results page's own two buttons (.bracelet-action, cardKeepsake in app.js),
-     in the card they copy, so they read as part of that object and not as controls floating beneath it. */
-  .bg-back-keep { display: flex; gap: 6px; margin-left: auto; }
-  .bg-back-keep .bracelet-action { position: relative; min-width: 104px; }
-  .bg-keep-lab { white-space: nowrap; }
-  .bracelet-action[data-state] .bg-keep-rest { display: none; }
-  .bg-back-keep .bracelet-action[data-state="kept"]:disabled { opacity: 1; }
-  :root[data-theme="dark"] body:not([data-contrast="high"]) .bg-back-keep .bracelet-action:not([data-state]) { background: rgba(236, 229, 214, 0.07); }
-  @media (hover: hover) { :root[data-theme="dark"] body:not([data-contrast="high"]) .bg-back-keep .bracelet-action:not([data-state]):hover { background: rgba(236, 229, 214, 0.14); } }
-  @media (pointer: coarse) { .bg-back-keep .bracelet-action::after { content: ""; position: absolute; inset: -9px -2px; } }
-  /* The small drawings on every button that keeps a picture. Kept, the gold tick takes the drawing's place. */
-  .keepsake-ic {
-    width: 17px; height: 17px; display: block;
-    fill: none; stroke: currentColor; stroke-width: 1.5;
-    stroke-linecap: round; stroke-linejoin: round;
-  }
-  .keepsake-ic--kept { display: none; }
+  /* Taking the card off the page (pictureButtons in app.js), in the card they copy, so they read as part of that object
+     and not as controls floating beneath it. */
+  .bg-back-foot .picture-keys { margin-left: auto; }
+  :root[data-theme="dark"] body:not([data-contrast="high"]) .bg-back-foot .bracelet-action:not([data-state]) { background: rgba(236, 229, 214, 0.07); }
+  @media (hover: hover) { :root[data-theme="dark"] body:not([data-contrast="high"]) .bg-back-foot .bracelet-action:not([data-state]):hover { background: rgba(236, 229, 214, 0.14); } }
 
   /* ---- The run's charms, lying on the desk under the back cover ----
      Outside the card and under the keys (see bonusCharmRow in app.js), 20px below them: the row of
@@ -8549,17 +8533,6 @@
     .bg-back-cover ~ .bg-back-score span { font-size: calc(19px + var(--text-size-adjust)); }
     .bg-stamp { right: -6px; top: -6px; font-size: calc(10.5px + var(--text-size-adjust)); letter-spacing: 2.1px; }
     .bg-back-foot { min-height: 24px; letter-spacing: 0.4px; }
-    /* The buttons say one word each, and a screen reader both (cardKeepsake). */
-    .bg-back-keep { gap: 5px; }
-    .bg-back-keep .bracelet-action { min-width: 58px; min-height: 30px; padding: 3px 6px; }
-    .bg-back-keep .bg-keep-rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-    /* What happened is said inside the button's own width, so nothing beside it moves. */
-    .bg-back-keep .bracelet-action[data-state] { max-width: 58px; gap: 3px; padding-inline: 2px; }
-    .bg-back-keep .bracelet-action:is([data-state="busy"], [data-state="failed"]) .keepsake-ic { display: none; }
-    .bg-back-keep .bracelet-action[data-state="failed"] .bg-keep-lab { white-space: normal; }
-    /* Three do not fit beside the small print, so they take a row of their own, in equal thirds. */
-    .bg-back-keep.is-three { width: 100%; margin-left: 0; }
-    .bg-back-keep.is-three .bracelet-action { flex: 1 1 0; min-width: 0; max-width: none; }
     .bg-tracks { display: block; }
     /* Small print, and still nothing a player is meant to read goes under 10px. */
     :is(.bg-track-note, .bg-track-pts, .bg-track-n, :where(.bg-back:not(.rl-back)) .bg-back-label) { font-size: calc(10.5px + var(--text-size-adjust)); }
@@ -12768,25 +12741,34 @@
     body:not([data-reduce-motion="off"]) :is(.word-key:hover, .word-key:hover .wk-cube) { transform: none; }
   }
 
-  /* The plain picture buttons, on Track by Track's album and in the last line of a card (cardKeepsake). Sized to hold
-     every word they pass through in ordinary use without changing width under the pointer. */
-  .bracelet-actions {
-    display: flex; align-items: stretch; justify-content: center; flex-wrap: wrap;
-    gap: 6px; max-width: 520px; margin: 6px auto 10px;
-  }
+  /* The plain picture buttons (pictureButtons in app.js), wherever a page has a picture to give. Sized to hold every word
+     they pass through in ordinary use without changing width under the pointer. `is-small` is for the last line of a card. */
+  .picture-keys { display: flex; gap: 8px; }
   .bracelet-action {
-    display: inline-flex; align-items: center; justify-content: center;
-    gap: 5px; min-width: 100px; min-height: 27px; padding: 3px 9px;
+    position: relative; display: inline-flex; align-items: center; justify-content: center;
+    gap: 6px; min-width: 124px; min-height: 34px; padding: 3px 9px;
     border: 1.3px solid color-mix(in srgb, var(--ink-soft) 40%, transparent);
     border-radius: 4px;
     background: color-mix(in srgb, var(--paper-edge) 64%, transparent);
     color: var(--ink-soft); cursor: pointer; touch-action: manipulation;
-    font-family: var(--type); font-size: calc(9px + var(--text-size-adjust));
+    font-family: var(--type); font-size: calc(11px + var(--text-size-adjust));
     font-weight: 700; letter-spacing: 0.03em; line-height: 1.15;
     transition: color 0.18s ease, background-color 0.18s ease,
                 border-color 0.18s ease, transform 0.1s ease;
   }
-  .bracelet-action .keepsake-ic { width: 12px; height: 12px; flex: none; }
+  .picture-keys.is-small { gap: 6px; }
+  .is-small .bracelet-action { gap: 5px; min-width: 104px; min-height: 27px; font-size: calc(9px + var(--text-size-adjust)); }
+  @media (pointer: coarse) { .is-small .bracelet-action::after { content: ""; position: absolute; inset: -9px -2px; } }
+  .bg-keep-lab { white-space: nowrap; }
+  .bracelet-action[data-state] :is(.bg-keep-pre, .bg-keep-rest) { display: none; }
+  /* The mark on each. Kept, the gold tick takes its place. */
+  .keepsake-ic {
+    width: 14px; height: 14px; flex: none; display: block;
+    fill: none; stroke: currentColor; stroke-width: 1.5;
+    stroke-linecap: round; stroke-linejoin: round;
+  }
+  .is-small .keepsake-ic { width: 12px; height: 12px; }
+  .bracelet-action:not([data-state="kept"]) .keepsake-ic--kept, .bracelet-action[data-state="kept"] .keepsake-ic--rest { display: none; }
   @media (hover: hover) { .bracelet-action:hover {
     color: var(--ink); border-color: var(--ink-soft);
     background: color-mix(in srgb, var(--ink) 7%, var(--paper));
@@ -12800,16 +12782,36 @@
     color: var(--ink-accent); border-color: var(--ink-accent);
     background: color-mix(in srgb, var(--ink-accent) 13%, var(--paper));
   }
-  .bracelet-action[data-state="kept"] .keepsake-ic--copy { display: none; }
-  .bracelet-action[data-state="kept"] .keepsake-ic--kept { display: block; }
   .bracelet-action[data-state="failed"] {
     color: var(--red-pen); border-color: var(--red-pen);
     background: color-mix(in srgb, var(--red-pen) 9%, var(--paper));
   }
-  .bracelet-action:disabled { cursor: not-allowed; opacity: 0.46; }
   .bracelet-action[aria-disabled="true"] { cursor: default; }
-  .bracelet-action[hidden] { display: none; }
   [data-reduce-motion="on"] .bracelet-action { transition: none; }
+  /* On a phone the row is as wide as what it stands in and stays on one line, whatever a button is saying. The second
+     words go as the room runs out. Measured in em, so large text loses them sooner. */
+  @media (max-width: 560px) {
+    .picture-keys { width: 100%; container-type: inline-size; font-size: calc(11px + var(--text-size-adjust)); }
+    .picture-keys.is-small { gap: 5px; font-size: calc(10px + var(--text-size-adjust)); }
+    .bracelet-action { flex: 1 1 0; min-width: 0; padding: 3px 2px; letter-spacing: 0; font-size: inherit; }
+    .is-small .bracelet-action { min-width: 0; min-height: 30px; font-size: inherit; }
+    .is-small .keepsake-ic { width: 13px; height: 13px; }
+    .bracelet-action:is([data-state="busy"], [data-state="failed"]) .keepsake-ic { display: none; }
+    .bracelet-action[data-state="failed"] .bg-keep-lab { white-space: normal; }
+    .is-three > :first-child { flex-grow: 105; }
+    .is-three > :nth-child(2) { flex-grow: 98; }
+    .is-three > :nth-child(3) { flex-grow: 82; }
+    @container (max-width: 29em) {
+      .is-three .bg-keep-pre { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .is-three .is-link:not([data-state]) [data-keepsake-label] { text-transform: capitalize; }
+      .is-three > :nth-child(3) { flex-grow: 58; }
+    }
+    @container (max-width: 27.5em) {
+      .is-three .bg-keep-rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+      .is-three > .bracelet-action { flex-grow: 1; }
+    }
+    @container (max-width: 21em) { .bg-keep-rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }
+  }
 
   /* The list of pages, folded shut: the sheet's own first strip, with the crease and the back of the paper that the
      fold at its foot has (.recap-fold). Open, it stays where it is as the head of the sheet and folds it back. */
@@ -12966,7 +12968,6 @@
   body[data-contrast="high"] .recap-fold { border-top: 2px solid var(--ink); }
 
   @media (max-width: 560px) {
-    .bracelet-action { min-width: 0; padding-left: 4px; padding-right: 4px; font-size: calc(10px + var(--text-size-adjust)); }
     .bracelet-memory-sheet { padding-left: 10px; padding-right: 10px; }
     .recap-fold { width: calc(100% + 20px); margin-inline: -10px; }
     .bracelet-recap-item { grid-template-columns: 20px 5.8rem minmax(0, 1fr); }
@@ -12974,9 +12975,7 @@
     .recap-whose { column-gap: 8px; }
   }
   @media (min-width: 360px) and (max-width: 389px) { .bracelet-recap-item { grid-template-columns: 20px 4.8rem minmax(0, 1fr); } }   /* room for the longest album's name on one line */
-  @media (max-width: 414px) { body[data-text-size="large"] .bracelet-action [data-keepsake-label] { width: min-content; } }
   @media (max-width: 359px) {
-    .bracelet-action [data-keepsake-label] { width: min-content; }      /* two lines here, and as wide as the longer, or the mark is left out at the edge */
     .bracelet-recap-item { grid-template-columns: 20px 4.6rem minmax(0, 1fr); column-gap: 8px; }
   }
 
@@ -24065,7 +24064,7 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   .set-length-opt.on::after { inset: auto 4px -1px 4px; }   /* the pen strokes stay the width and the distance they are under a smaller number */
   .set-choice .mode-tab { min-width: 44px; min-height: 40px; }
   .set-select { min-height: 40px; }
-  .bracelet-action { min-height: 38px; }
+  .bracelet-action { min-height: 40px; }
   .see-also--row .nav-card-title {
     position: static; display: block; width: auto; height: auto; margin: 7px 0 0; padding: 0;
     overflow: visible; clip: auto; clip-path: none; border: 0; white-space: normal; text-align: center; line-height: 1.15;
@@ -24489,6 +24488,14 @@ body[data-contrast="high"] .run-pause-sheet::before { outline: 2px solid var(--i
 :root[data-theme="dark"] .toast-sticker .t-label::before { background-color: #beb7a6; }
 /* the print and the sticker lean out by up to 14px */
 :is(.toast-keepsake, .toast-sticker) { max-width: min(272px, max(236px, calc(50vw - 366px))); }
+
+/* The picture just copied or saved, and nothing round it: it is already a sheet of the notebook. */
+.toast-picture { padding: 0; gap: 0; background: none; border-radius: 1px; }
+.toast-picture img { display: block; width: auto; height: auto; max-width: min(270px, calc(50vw - 372px)); max-height: 300px; border-radius: 1px; }
+.toast-picture .t-label { left: 50%; translate: -50%; }
+/* its edge, since a picture at night is nearly the color of the desk */
+.toast-picture::after { content: ""; position: absolute; inset: 0; border-radius: 1px; box-shadow: inset 0 0 0 1px rgba(43, 39, 34, .13); pointer-events: none; }
+:root[data-theme="dark"] .toast-picture::after { box-shadow: inset 0 0 0 1px rgba(236, 229, 214, .13); }
 
 /* A skill: its stamp card off the Mastery page (.msc). The card is masked for its two bites, which would cut a
    shadow off with them, so the shadow stays on the toast behind it. */

@@ -3,11 +3,14 @@
 <head>
 <meta charset="UTF-8" />
 <script>
-// GitHub Pages serves this file for any path it has no file for, which includes the game's
-// panel routes (/records, /charms, …); those are sections of index.html, not files. Recognise
-// one and bounce it to the front page carrying a ?/slug marker, which index.html's head script
-// turns back into /records before first paint. Everything ELSE falls straight through to the
-// real 404 below, so a genuine dead link still gets the torn-out-of-the-notebook page.
+// GitHub Pages serves this file for any path it has no file for. The game's panel routes (/records,
+// /charms, …) are sections of index.html, and the small page the published site keeps at each one
+// (.github/build/links.mjs) answers neither /records/ nor a local copy. Recognise one and bounce it
+// to the front page carrying a ?/slug marker, which index.html's head script turns back into
+// /records before first paint. The links the game copies (/dare/…, /play/…, /daily) go on to the
+// addresses the game reads, for the same reason, as sentTo in sw.js has them. Everything ELSE falls
+// straight through to the real 404 below, so a genuine dead link still gets the
+// torn-out-of-the-notebook page.
 //
 // The list is a literal on purpose: this runs before paint and cannot afford to fetch a module
 // first. It is the same list as PANEL_ROUTES in js/config.js and ROUTES in sw.js, and all three
@@ -17,7 +20,11 @@
   var ROUTES = ['records', 'charms', 'stats', 'mastery', 'challenges', 'bonus', 'guests', 'songbook',
                 'album-focus', 'ruthless', 'how-to-play', 'glossary', 'graveyard', 'credits'];
   var slug = location.pathname.replace(/^\/+|\/+$/g, '');
-  if (ROUTES.indexOf(slug) === -1) {
+  var sent = /^(dare|play)\/([a-z0-9-]+)$/.exec(slug);
+  var to = ROUTES.indexOf(slug) !== -1 ? '/?/' + slug
+    : sent ? '/?' + (sent[1] === 'dare' ? 'challenge' : 'bonus') + '=' + sent[2]
+    : slug === 'daily' ? '/' : null;
+  if (!to) {
     // A Wrong Turn, a charm in the game, which hands it over when it is next open. The key is
     // FOUND_KEY in js/config.js. The file opened by its own name is not a wrong turn.
     if (slug && slug !== '404.html') try {
@@ -27,8 +34,7 @@
     } catch (e) { /* storage blocked */ }
     return;
   }
-  var extra = location.search ? '&' + location.search.slice(1) : '';
-  location.replace('/?/' + slug + extra + location.hash);
+  location.replace(to + (to === '/' ? location.search : location.search.replace('?', '&')) + location.hash);
 })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />

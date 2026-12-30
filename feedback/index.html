@@ -5,15 +5,31 @@
 <!-- A speakable address for the feedback form, and the single place its URL lives.
      If the form ever moves, this file changes and every "swiftassociation.com/feedback"
      already said out loud keeps working. No canonical tag here: the destination is
-     off-site, so the honest instruction to a crawler is "don't index the hop". -->
-<meta http-equiv="refresh" content="0;url=https://forms.gle/XhQHcLtvzrwLHuzQ8">
+     off-site, so the honest instruction to a crawler is "don't index the hop". No refresh tag
+     either: an app drawing a card for the link would obey it and show the form's words, not these. -->
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Redirecting to the feedback form...</title>
-<script>window.location.replace('https://forms.gle/XhQHcLtvzrwLHuzQ8');</script>
+<title>Send feedback · Swift to the Song Association</title>
+<meta name="description" content="Found something wrong, or have an idea? Tell me here.">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="Swift to the Song Association">
+<meta property="og:title" content="Send feedback · Swift to the Song Association">
+<meta property="og:description" content="Found something wrong, or have an idea? Tell me here.">
+<meta property="og:url" content="https://swiftassociation.com/feedback/">
+<meta property="og:image" content="https://swiftassociation.com/icons/og-image-play.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta property="og:image:alt" content="Swift to the Song Association on notebook paper: name a Taylor Swift song with midnight, over an empty line, under a half-strung bracelet.">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="Send feedback · Swift to the Song Association">
+<meta name="twitter:description" content="Found something wrong, or have an idea? Tell me here.">
+<meta name="twitter:image" content="https://swiftassociation.com/icons/og-image-play.png">
+<link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+<script>location.replace('https://forms.gle/XhQHcLtvzrwLHuzQ8');</script>
 </head>
 <body>
-<!-- Only ever seen if both the script and the refresh are blocked, or if the form is
-     gone. A bare white page would look broken; a link is still a way through. -->
+<!-- Only ever seen if the script is blocked, or if the form is gone. A bare white page would
+     look broken; a link is still a way through. -->
 <p>Taking you to the feedback form. If nothing happens,
 <a href="https://forms.gle/XhQHcLtvzrwLHuzQ8">open it here</a>.</p>
 </body>

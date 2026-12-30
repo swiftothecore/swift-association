@@ -4,37 +4,14 @@
 //
 // CHROME can point at any Chromium-based browser; without it, installed Chrome is used.
 import assert from "node:assert/strict";
-import { createServer } from "node:http";
-import { readFile, stat } from "node:fs/promises";
-import { dirname, extname, join, resolve, sep } from "node:path";
-import { fileURLToPath } from "node:url";
+import { dirname, join, resolve } from "node:path";
+import { fileURLToPath, pathToFileURL } from "node:url";
 import { chromium } from "playwright-core";
+import { servePages } from "./pages.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const SITE = resolve(process.argv[2] || join(HERE, "../../_site"));
-const TYPES = {
-  ".html": "text/html", ".js": "text/javascript", ".mjs": "text/javascript", ".css": "text/css",
-  ".json": "application/json", ".webmanifest": "application/manifest+json", ".svg": "image/svg+xml",
-  ".png": "image/png", ".webp": "image/webp", ".woff2": "font/woff2", ".mp3": "audio/mpeg",
-};
-
-// GitHub Pages in miniature: folders answer with their index, anything missing with 404.html.
-const server = createServer(async (req, res) => {
-  const { pathname, search } = new URL(req.url, "http://x");
-  let file = join(SITE, decodeURIComponent(pathname));
-  if (file !== SITE && !file.startsWith(SITE + sep)) return res.writeHead(403).end();
-  try {
-    if ((await stat(file)).isDirectory()) {
-      if (!pathname.endsWith("/")) return res.writeHead(301, { location: pathname + "/" + search }).end();
-      file = join(file, "index.html");
-    }
-    const body = await readFile(file);
-    res.writeHead(200, { "content-type": TYPES[extname(file)] || "application/octet-stream" }).end(body);
-  } catch {
-    res.writeHead(404, { "content-type": "text/html" }).end(await readFile(join(SITE, "404.html")));
-  }
-});
-await new Promise((ok) => server.listen(0, "127.0.0.1", ok));
+const server = await servePages(SITE);
 const HOME = `http://localhost:${server.address().port}`;
 
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" });
@@ -81,7 +58,35 @@ visits.push(visit("a panel's address opens its panel", async (page) => {
   await page.goto(`${HOME}/glossary`);
   await page.waitForURL(`${HOME}/glossary`);
   await page.locator("#glossaryBody > *").first().waitFor();
+}));
+
+visits.push(visit("and with a slash on the end, which has no file", async (page) => {
+  await page.goto(`${HOME}/glossary/`);
+  await page.waitForURL(`${HOME}/glossary`);
+  await page.locator("#glossaryBody > *").first().waitFor();
 }, { missing: true }));
+
+// The links the game copies. Each is sent on to the game with the right thing up and a clean address.
+visits.push(visit("a dare opens its challenge", async (page) => {
+  await page.goto(`${HOME}/dare/vanishing-word`);
+  await page.locator(".sent-sheet", { hasText: "Vanishing Word" }).waitFor();
+  assert.equal(page.url(), `${HOME}/`);
+}));
+
+visits.push(visit("a bonus game's link opens its game", async (page) => {
+  await page.goto(`${HOME}/play/so-many-signs`);
+  await page.locator(".sent-sheet", { hasText: "So Many Signs" }).waitFor();
+  assert.equal(page.url(), `${HOME}/`);
+}));
+
+visits.push(visit("a copied Daily ties the friend's tag to the ticket", async (page) => {
+  // Today's number, give or take a time zone: a day behind is still spoken of, and a day ahead is still kept.
+  const { LAUNCH_DATE } = await import(pathToFileURL(join(SITE, "js/config.js")));
+  const no = Math.floor((Date.now() - Date.parse(LAUNCH_DATE)) / 864e5) + 1;
+  await page.goto(`${HOME}/daily?${no}abcdxfghijkls97`);
+  await page.locator("#friendTag").waitFor({ state: "attached" });
+  assert.equal(page.url(), `${HOME}/`);
+}));
 
 visits.push(visit("the searcher finds a lyric", async (page) => {
   await page.goto(`${HOME}/search/`);
@@ -100,6 +105,8 @@ visits.push(visit("the service worker saves the game for offline", async (page, 
   await context.setOffline(true);
   await page.goto(`${HOME}/?word=love`);
   await page.locator("#songInput").waitFor({ state: "visible" });
+  await page.goto(`${HOME}/dare/vanishing-word`);
+  await page.locator(".sent-sheet", { hasText: "Vanishing Word" }).waitFor();
 }));
 
 await Promise.all(visits);

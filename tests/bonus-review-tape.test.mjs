@@ -294,7 +294,7 @@ test("the listing keeps a cloud's biggest word, out of the red pen on the card a
   assert.equal(row.plain, true);
   assert.equal(settle("redacted", false).row.plain, false);
   assert.match(css, /\[data-bonus-game="word-cloud"\] \.bg-track\.no \.bg-track-note \{ color: var\(--ink-soft\); \}/);
-  const meta = lift(APP, "buildBackMeta", { bonusBackRun: { game: game("word-cloud"), tracks: [{ n: 1, ok: false, title: "Run", note: "darling", plain: true }] },
+  const meta = lift(APP, "buildBackMeta", { bonusBackRun: { game: game("word-cloud"), score: "0", scoreSub: "/10", tracks: [{ n: 1, ok: false, title: "Run", note: "darling", plain: true }] },
     window: { __devDate: "2026-12-26" }, censor: String, settings: {}, document: { documentElement: { dataset: {} } } }).buildBackMeta();
   assert.equal(meta.tracks[0].plain, true, "the picture is told too");
   const RED = read("js/backcard.js").match(/^const RED = "([^"]+)"/m)[1];

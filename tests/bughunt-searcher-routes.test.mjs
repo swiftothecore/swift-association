@@ -41,8 +41,8 @@ test('the /lyric and /lyrics stubs land on the canonical searcher URL in one hop
   for (const stub of ['lyric/index.html', 'lyrics/index.html']) {
     const html = read(stub);
     assert.equal(html.match(/<link rel="canonical" href="([^"]+)"/)[1], canonical, stub);
-    assert.match(html, /content="0;url=\/search\/"/, stub);
     assert.match(html, /location\.replace\('\/search\/' \+/, stub);
+    assert.match(html, /<noscript><p><a href="\/search\/">/, stub);
   }
 });
 

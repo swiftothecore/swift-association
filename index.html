@@ -13,8 +13,8 @@
 if (location.pathname.endsWith('/index.html')) {
   location.replace(location.pathname.slice(0, -'index.html'.length) + location.search + location.hash);
 }
-// A panel deep link (swiftassociation.com/records) has no file to serve on GitHub Pages, so
-// 404.html recognises the slug and bounces it here as /?/records. Put the real path back in the
+// A panel deep link (swiftassociation.com/records) is not this file on GitHub Pages, so what is
+// there (a small page for link cards, or 404.html) bounces it here as /?/records. Put the real path back in the
 // bar before anything paints; js/app.js reads it on boot and opens the panel. Runs ahead of the
 // theme script below so the URL is settled before first paint either way.
 (function () {
@@ -56,20 +56,22 @@ if (location.pathname.endsWith('/index.html')) {
 {"@context":"https://schema.org","@type":"WebSite","name":"Swift to the Song Association","alternateName":"Swift Association","url":"https://swiftassociation.com/"}
 </script>
 
-<!-- Open Graph / social preview -->
+<!-- Open Graph / social preview. The picture gets a new name when it is redrawn, because apps keep the old one by
+     its address, and og-image.png stays for the cards already in people's chats. The game's other addresses have
+     cards of their own: .github/build/links.mjs. -->
 <meta property="og:type" content="website" />
 <meta property="og:site_name" content="Swift to the Song Association" />
 <meta property="og:title" content="Swift to the Song Association" />
-<meta property="og:description" content="Every page gives you a word. Name the Taylor Swift song it's hiding in." />
+<meta property="og:description" content="Every page gives you a word. Name a Taylor Swift song that sings it. 13 pages, free, no sign-up." />
 <meta property="og:url" content="https://swiftassociation.com/" />
-<meta property="og:image" content="https://swiftassociation.com/icons/og-image.png" />
+<meta property="og:image" content="https://swiftassociation.com/icons/og-image-play.png" />
 <meta property="og:image:width" content="1200" />
 <meta property="og:image:height" content="630" />
-<meta property="og:image:alt" content="Swift to the Song Association, handwritten on ruled notebook paper above a friendship bracelet of thirteen beads." />
+<meta property="og:image:alt" content="Swift to the Song Association on notebook paper: name a Taylor Swift song with midnight, over an empty line, under a half-strung bracelet." />
 <meta name="twitter:card" content="summary_large_image" />
 <meta name="twitter:title" content="Swift to the Song Association" />
-<meta name="twitter:description" content="Every page gives you a word. Name the Taylor Swift song it's hiding in." />
-<meta name="twitter:image" content="https://swiftassociation.com/icons/og-image.png" />
+<meta name="twitter:description" content="Every page gives you a word. Name a Taylor Swift song that sings it. 13 pages, free, no sign-up." />
+<meta name="twitter:image" content="https://swiftassociation.com/icons/og-image-play.png" />
 
 <!-- PWA -->
 <link rel="manifest" href="manifest.webmanifest" />
@@ -3806,6 +3808,9 @@ if (location.pathname.endsWith('/index.html')) {
        a bookmark does anyway. -->
   <div id="challengeTab" class="challenge-tab" role="img" hidden></div>
 </main>
+<!-- That a picture or a link was copied, saved, or shared, read out on any page and over any open sheet (sayKept). After
+     <main>, because ink.css counts what stands before it. -->
+<p id="keptSr" class="sr-only" role="status"></p>
 
 <script type="module" src="js/scrollbar.js"></script>
 <!-- The game itself, asked for in an order a slow connection can feel. A `src` here is found by the

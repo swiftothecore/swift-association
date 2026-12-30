@@ -4,7 +4,7 @@ import { guestStampHTML } from "./gueststamp.js";
 import "./credential-guard.js";
 import { offlineSettingsHTML, mountOfflineSettings, readOfflineStatus, inSafari, onIPhone } from "./offline.js";
 import { TAG_W, TAG_H, tagFace, tagThread, lyingTag } from "./tradetag.js";
-import { SITE_URL, copyToClipboard, canSharePictures, sharePicture } from "./share.js";
+import { SITE_URL, canShare, shareOrCopy, copyToClipboard, canSharePictures, sharePicture } from "./share.js";
 import { ctaContentHTML, initCtaInteractions } from "./cta.js";
 import { anniversaryFinishFor, anniversaryFinishList, birthdayFinishFor, christmasFinishFor, newYearFinishFor, guestDayFinishFor, guestDayFor, thirteenthFinishFor, layoutAnniversaryArt } from "./anniversarycta.js";
 import { dayTrinket } from "./dicetrinkets.js";
@@ -105,9 +105,9 @@ import { wordCube, wordInks, wordStrand, wordTurn, wordWidth } from "./wordbeads
 import {
   exportBraceletCard, copyBraceletCard, renderCardPng, buildCardSVG,
 } from "./braceletcard.js";
-import { fontFaceCss, measureText, inkPast, inkIn, pressedStamp } from "./pictureframe.js";
+import { fontFaceCss, measureText, inkPast, inkIn, pressedStamp, copyPng, downloadPng } from "./pictureframe.js";
 import { songSwipe } from "./songswipe.js";
-import { exportBackCard, copyBackCard, buildBackSVG } from "./backcard.js";
+import { exportBackCard, copyBackCard, renderBackPng, buildBackSVG } from "./backcard.js";
 import { sfx } from "./sound.js";
 import { faviconBlobUrl, faviconSVG } from "./favicon.js";
 import { settleInkEdges, watchInkEdges, inkStart } from "./inkedge.js";
@@ -2551,10 +2551,10 @@ function nameEntry(prev) {
    and the browser's back button closes it again. Nothing is fetched and nothing reloads.
 
    The other direction (someone typing swiftassociation.com/records, or following a link)
-   is the awkward half, because GitHub Pages has no rewrite rule and there is no /records
-   file to serve. Pages does serve 404.html for it, and that file is ours: it recognises a
-   panel slug and bounces to /?/records, whose marker index.html's head script turns back
-   into /records before first paint. Once the service worker is installed the bounce stops
+   is the awkward half, because GitHub Pages has no rewrite rule and the game is one file.
+   What Pages has at /records is a small page for link cards (.github/build/links.mjs), and
+   for /records/ it serves 404.html, which knows a panel slug. Both bounce to /?/records,
+   whose marker index.html's head script turns back into /records before first paint. Once the service worker is installed the bounce stops
    happening at all; sw.js answers a route navigation with the cached index.html directly.
    Either way the player lands on the notebook with the panel already open.
 
@@ -5381,8 +5381,10 @@ function superHardTierOpen() {
 }
 
 /* ---------- A challenge or a bonus game sent by a friend ----------
-   The address the tag on a challenge copies: ?challenge= and its id. Opening it lays that challenge's
-   own briefing over the front page (openSentChallenge), to play there and then or to put away.
+   The address the tag on a challenge copies is /dare/ and its id, a small page with a card of its own for the
+   apps that draw one (.github/build/links.mjs). It opens here as ?challenge= and the id, which is what the first
+   links said, so both are read for good. That challenge's own briefing is laid over the front page
+   (openSentChallenge), to play there and then or to put away.
 
    A challenge still locked here is LENT for the visit: it can be played, and replayed off its results
    page, with no token spent, while the shelf goes on showing it locked. Beating it keeps it
@@ -5390,11 +5392,11 @@ function superHardTierOpen() {
    since the win is still theirs to earn. A Mastery challenge is never lent, because nothing opens one of
    those early, and a dark side has no address at all.
 
-   A bonus game is ?bonus= and its id, and nothing on that shelf is ever locked, so there is no lending.
+   A bonus game is /play/ and its id, read here as ?bonus=, and nothing on that shelf is ever locked, so there is no lending.
    It is always the ten-page side, or the albums for Track by Track. */
 let sentChallenge = null, sentBonus = null, lentChallenge = null;
-const challengeInvite = (c) => `${c.name} · Swift to the Song Association\n${c.desc}\n${SITE_URL}/?challenge=${c.id}`;
-const bonusInvite = (g) => `${g.name} · Swift to the Song Association\n${g.blurb}\n${SITE_URL}/?bonus=${g.id}`;
+const challengeInvite = (c) => `${c.name} · Swift to the Song Association\n${c.desc}\n${SITE_URL}/dare/${c.id}`;
+const bonusInvite = (g) => `${g.name} · Swift to the Song Association\n${g.blurb}\n${SITE_URL}/play/${g.id}`;
 // Off the address as the notebook opens, and out of the bar, so a reload or a copied address does not carry it on.
 function takeSentFromAddress() {
   try {
@@ -5909,9 +5911,9 @@ const TOAST_DEAL_MS = 150;    // between one landing and the next, when several 
 const TOAST_GLIDE_MS = 340;   // the rest closing up
 const TOAST_PAUSE_MS = 1220;  // and standing still again before the next one goes
 const TOAST_LEAVE_MS = 260;   // the leaving move, and a breath
-// Which goes first of the ones still waiting: a plain note, because it answers something just pressed, then a
+// Which goes first of the ones still waiting: a plain note or a picture, because it answers something just pressed, then a
 // Mastery level, then a metal charm, then everything else in the order it came.
-const toastRank = (t) => t.matches(".toast-note") ? 0 : t.matches(".toast-mastery") ? 1 : t.matches(".ach--struck") ? 2 : 3;
+const toastRank = (t) => t.matches(".toast-note, .toast-picture") ? 0 : t.matches(".toast-mastery") ? 1 : t.matches(".ach--struck") ? 2 : 3;
 function layToast(t) {
   const layer = $("toastLayer");
   if (!layer) return;
@@ -5980,12 +5982,16 @@ function sweepEnding(layer) {
   // A sealed Daily's page lists nothing until it is torn, so until then nothing has been printed.
   const list = ended && !dailyResultIsSealed() ? newlyUnlocked : null;
   if (toastPrinted && toastPrinted.list !== list) {
-    const left = toastPrinted.toasts.filter((t) => t.isConnected && !t.matches(".leaving"));
-    const up = left.filter((t) => t.matches(".is-up"));
-    left.forEach((t) => { if (!up.includes(t)) t.remove(); });
-    if (up.length) sendToasts(up);
+    dropToasts(toastPrinted.toasts);
   }
   toastPrinted = list && { list, toasts: [...layer.children].filter((t) => toastList.get(t) === list) };
+}
+// Takes these away before their time: the ones that are up slide off, and the ones still waiting are dropped.
+function dropToasts(toasts) {
+  const left = [...toasts].filter((t) => t.isConnected && !t.matches(".leaving"));
+  const up = left.filter((t) => t.matches(".is-up"));
+  left.forEach((t) => { if (!up.includes(t)) t.remove(); });
+  if (up.length) sendToasts(up);
 }
 // Sends these off, then closes up the room they leave. `early` is a hold clearing them away before their
 // time: one that was up for less than a second has hardly been seen, so it goes back to the front of the
@@ -12079,7 +12085,7 @@ function renderBonusPage() {
                 `</button>` : "") +
             // The ten-page game's link, or the albums for Track by Track, never the endless side.
             `<button type="button" id="bonusShareBtn" class="bonus-play is-share" data-tear="${g.id}"` +
-              ` data-tip="Copy a link for a friend" aria-label="Copy a link to ${escapeHtml(g.name)} for a friend">${shareScrapMark(SHARE_MARK)}</button>` +
+              ` data-tip="${scrapSends() ? "Send" : "Copy"} a link for a friend" aria-label="${scrapSends() ? "Send" : "Copy"} a link to ${escapeHtml(g.name)} for a friend">${shareScrapMark(scrapMark())}</button>` +
             `</div>`
           : `<p class="bonus-now-soon">This one is still being written, so there is nothing inside it yet.</p>`) +
       `</div>` +
@@ -12136,15 +12142,19 @@ function renderBonusPage() {
   wireShareScrap($("bonusShareBtn"), g);
 }
 
-// The cream scrap beside Play. A press turns the plane to a tick and puts the words over it in its own
-// tip, since a phone shows no tip to say what was copied.
+// The cream scrap beside Play. On a phone it opens the phone's own sheet with the link in it, and wears the plane. Anywhere
+// else it copies the link and wears the chain: a press turns that to a tick and puts the words over it in its own tip.
+const scrapSends = () => canShare() && touchFirst();
+const scrapMark = () => scrapSends() ? SHARE_MARK : LINK_MARK;
 const shareScrapMark = (paths) => `<svg viewBox="0 0 24 24" aria-hidden="true">${paths}</svg>`;
 function wireShareScrap(btn, g) {
   if (!btn) return;
   const tip = btn.dataset.tip;
   let back = null;
   btn.addEventListener("click", async () => {
-    const ok = await copyToClipboard(bonusInvite(g));
+    const went = scrapSends() ? await shareOrCopy({ text: bonusInvite(g) }) : await copyToClipboard(bonusInvite(g)) ? "copied" : "failed";
+    if (went === "shared" || went === "cancelled") return;   // the sheet said it all
+    const ok = went === "copied";
     clearTimeout(back);
     if (!btn.isConnected) return;   // another zine was opened while the copy was being made
     btn.dataset.state = ok ? "kept" : "failed";
@@ -12155,7 +12165,7 @@ function wireShareScrap(btn, g) {
     sayAfresh($("bonusSay"), ok ? "Link copied. Paste it to a friend." : "The copy didn’t work.");
     back = setTimeout(() => {
       delete btn.dataset.state;
-      btn.innerHTML = shareScrapMark(SHARE_MARK);
+      btn.innerHTML = shareScrapMark(scrapMark());
       btn.dataset.tip = tip;
       if (_tipTarget === btn) hideTip();
     }, 2600);
@@ -15523,54 +15533,57 @@ const BG_CROSS = `<svg viewBox="0 0 16 16" class="bg-mark-svg" aria-hidden="true
    so nothing about it was right or wrong. Drawn like the other two, since everything inside
    that card is ink. */
 const BG_DASH = `<svg viewBox="0 0 16 16" class="bg-mark-svg" aria-hidden="true"><path class="bg-mark-pencil" d="M4 8.2 L12 7.8" fill="none" stroke-width="2" stroke-linecap="round"/></svg>`;
-/* The marks on a card's two picture buttons (cardKeepsake). Copying: a second sheet slipped out from behind the first,
-   ruled with the two lines every card on this desk is written on. Saving: an arrow down into a tray.
-   And the gold tick the run already uses for a page it got right. The tick ships in the button beside
-   its own mark and the state on the element decides which one shows, so a landed copy needs no relayout
-   and no second render. */
-const KEPT_TICK =
-  `<svg viewBox="0 0 24 24" class="keepsake-ic keepsake-ic--kept" aria-hidden="true">` +
-    `<path d="M4.4 12.9 L9.6 18.2 L19.6 5.9"/>` +
-  `</svg>`;
-const KEEPSAKE_COPY_MARK =
-  `<svg viewBox="0 0 24 24" class="keepsake-ic keepsake-ic--copy" aria-hidden="true">` +
-    `<path d="M9.7 7 L9.7 4.3 A1.8 1.8 0 0 1 11.5 2.5 L19.2 2.5 A1.8 1.8 0 0 1 21 4.3` +
-    ` L21 14.7 A1.8 1.8 0 0 1 19.2 16.5 L16.6 16.5"/>` +
-    `<rect x="3" y="7" width="13.5" height="14" rx="1.9"/>` +
-    // Two ruled lines, not three: at seventeen pixels a third closes the gaps up into a smudge.
-    `<path d="M6.2 12.4 L13.3 12.4 M6.2 16.2 L10.8 16.2"/>` +
-  `</svg>` + KEPT_TICK;
-const KEEPSAKE_SAVE_MARK =
-  `<svg viewBox="0 0 24 24" class="keepsake-ic keepsake-ic--copy keepsake-ic--download" aria-hidden="true">` +
-    `<path d="M12 3.2 L12 15.2 M7.6 11 L12 15.4 L16.4 11"/>` +
-    `<path d="M4.2 14.8 L4.2 19.4 A1.4 1.4 0 0 0 5.6 20.8 L18.4 20.8 A1.4 1.4 0 0 0 19.8 19.4 L19.8 14.8"/>` +
-  `</svg>` + KEPT_TICK;
+/* The marks on the small buttons that take something away. Copying: a second sheet slipped out from behind the first,
+   ruled with the two lines every card on this desk is written on. Saving: an arrow down into a tray. Sharing: a folded
+   paper plane, which is only ever the phone's own share sheet. And two links of a chain, for a button that copies an
+   address. Each ships with the gold tick the run already uses for a page it got right, and the state on the element
+   decides which one shows, so a landed copy needs no relayout and no second render. */
+const COPY_MARK =
+  `<path d="M9.7 7 L9.7 4.3 A1.8 1.8 0 0 1 11.5 2.5 L19.2 2.5 A1.8 1.8 0 0 1 21 4.3 L21 14.7 A1.8 1.8 0 0 1 19.2 16.5 L16.6 16.5"/>` +
+  `<rect x="3" y="7" width="13.5" height="14" rx="1.9"/>` +
+  // Two ruled lines, not three: at seventeen pixels a third closes the gaps up into a smudge.
+  `<path d="M6.2 12.4 L13.3 12.4 M6.2 16.2 L10.8 16.2"/>`;
+const SAVE_MARK = `<path d="M12 3.2 L12 15.2 M7.6 11 L12 15.4 L16.4 11"/>` +
+  `<path d="M4.2 14.8 L4.2 19.4 A1.4 1.4 0 0 0 5.6 20.8 L18.4 20.8 A1.4 1.4 0 0 0 19.8 19.4 L19.8 14.8"/>`;
+const SHARE_MARK = `<path d="M2.8 11 L21.2 3 L15.6 20.6 L10.6 14 Z"/><path d="M10.6 14 L21.2 3"/>`;
+const LINK_MARK = `<g transform="rotate(-38 12 12) translate(12 12) scale(1.16) translate(-12 -12)">` +
+  `<path d="M13.24 13.35 A3.6 3.6 0 0 0 9.9 8.4 L6.1 8.4 A3.6 3.6 0 0 0 6.1 15.6 L9.9 15.6"/>` +
+  `<path d="M10.76 10.65 A3.6 3.6 0 0 0 14.1 15.6 L17.9 15.6 A3.6 3.6 0 0 0 17.9 8.4 L14.1 8.4"/></g>`;
+const keepsakeMark = (paths) =>
+  `<svg viewBox="0 0 24 24" class="keepsake-ic keepsake-ic--rest" aria-hidden="true">${paths}</svg>` +
+  `<svg viewBox="0 0 24 24" class="keepsake-ic keepsake-ic--kept" aria-hidden="true"><path d="M4.4 12.9 L9.6 18.2 L19.6 5.9"/></svg>`;
 
-/* The results page's own two picture buttons, set in the last line of a card. A phone shows the first
-   word of each and says both. The second word sits outside the label, so "Copied" replaces the pair. */
-function keepsakeButton(id, word, mark) {
-  return `<button type="button" id="${id}" class="bracelet-action">${mark}` +
-    `<span class="bg-keep-lab"><span data-keepsake-label>${word}</span><span class="bg-keep-rest"> picture</span></span></button>`;
-}
-function cardKeepsake(copyId, saveId, what, more = "") {
-  return `<span class="bg-back-keep${more && " is-three"}" role="group" aria-label="${more ? "Save or share" : "Save"} the ${what}">` +
-    keepsakeButton(copyId, "Copy", KEEPSAKE_COPY_MARK) + keepsakeButton(saveId, "Save", KEEPSAKE_SAVE_MARK) + more + `</span>`;
+/* The pair of buttons that takes a picture, for any page that has one to give: Copy picture and Save picture, and on a
+   phone that can hand a picture over, Share picture in place of the first. offerPicture makes them work, and has to be
+   called again each time this is drawn.
+     what    names the row for a screen reader, after "Save or share the"
+     word    what is being taken, where "picture" will not do
+     small   the size of small print, for the last line of a card
+     more    one more button on the end (shareGameButton)
+   Only the first word is the label, so "Copied" replaces the pair. A narrow phone shows that word and a screen reader
+   still says both. */
+function pictureButtons(firstId, saveId, what, { word = "picture", small = false, more = "" } = {}) {
+  const button = (id, verb, mark) =>
+    `<button type="button" id="${id}" class="bracelet-action">${keepsakeMark(mark)}` +
+      `<span class="bg-keep-lab"><span data-keepsake-label>${verb}</span><span class="bg-keep-rest"> ${word}</span></span></button>`;
+  return `<span class="picture-keys${small ? " is-small" : ""}${more && " is-three"}" role="group" aria-label="Save or share the ${escapeHtml(what)}">` +
+    (canSharePictures() ? button(firstId, "Share", SHARE_MARK) : button(firstId, "Copy", COPY_MARK)) +
+    button(saveId, "Save", SAVE_MARK) + more + `</span>`;
 }
 /* The third of them, on a bonus run's ending: not the picture but the game, as a link to play it. It sits
    with the other two because all three are things to take away from the run. */
 const shareGameButton = () =>
-  `<button type="button" id="shareGameBtn" class="bracelet-action" data-tip="Copy a link for a friend">` +
-    `<svg viewBox="0 0 24 24" class="keepsake-ic keepsake-ic--copy" aria-hidden="true">${SHARE_MARK}</svg>` + KEPT_TICK +
-    `<span class="bg-keep-lab"><span data-keepsake-label>Share</span><span class="bg-keep-rest"> game</span></span></button>`;
+  `<button type="button" id="shareGameBtn" class="bracelet-action is-link" data-tip="Copy a link for a friend">${keepsakeMark(LINK_MARK)}` +
+    `<span class="bg-keep-lab"><span class="bg-keep-pre">Copy </span><span data-keepsake-label>link</span></span></button>`;
 function wireShareGame(g) {
-  const btn = $("shareGameBtn");
+  const btn = $("shareGameBtn"), rest = keepsakeLabel(btn).textContent;
   let back = null;
   btn.addEventListener("click", async () => {
     const ok = await copyToClipboard(bonusInvite(g));
     clearTimeout(back);
     setKeepsakeLabel(btn, !ok ? "Didn’t copy" : matchMedia("(max-width: 560px)").matches ? "Copied" : "Link copied", ok ? "kept" : "failed");   // a third of a phone holds the one word
-    sayAfresh($("bonusSr"), ok ? "Link copied. Paste it to a friend." : "The copy didn’t work.");
-    back = setTimeout(() => setKeepsakeLabel(btn, "Share", ""), 2600);
+    sayKept(ok ? "Link copied. Paste it to a friend." : "The copy didn’t work.");
+    back = setTimeout(() => setKeepsakeLabel(btn, rest, ""), 2600);
   });
 }
 
@@ -16172,7 +16185,7 @@ function endBonusRun() {
         // buttons, with the game's own link after them. They ride at the end of the card's own small print rather than under it,
         // because what they copy is the card they sit in.
         `<div class="bg-back-foot"><span>${dotted(foot)}</span>` +
-          cardKeepsake("saveBackBtn", "downloadBackBtn", "back cover", shareGameButton()) +
+          pictureButtons("saveBackBtn", "downloadBackBtn", "back cover", { small: true, more: shareGameButton() }) +
         `</div>` +
       `</div>` +
       /* THREE ACTIONS: back, the same again, and the OTHER SIDE of the same game. The third is
@@ -16216,8 +16229,7 @@ function endBonusRun() {
   fitTracks();
   trackWatch.disconnect();
   trackWatch.observe($("bgTracks"));
-  $("saveBackBtn").addEventListener("click", (e) => saveBackPNG(e, "copy"));
-  $("downloadBackBtn").addEventListener("click", (e) => saveBackPNG(e, "download"));
+  offerPicture("saveBackBtn", "downloadBackBtn", backPicture);
   /* Flicking through the run. What is on screen is what the keepsake copies, so the snapshot
      moves with the listing: the alternative is a card that saves a different ten pages to the
      ten you were looking at when you pressed the button, which is the one thing the snapshot
@@ -16445,7 +16457,7 @@ function endRuthlessRun() {
         // of what made this ending read as the main game's.
         `<div class="bg-back-foot"><span>${dotted(beat ? `old best ${fmtTimeFine(rec.was)} · played ${rec.plays}`
             : `best ${fmtTimeFine(rec.best)} · ${note} · played ${rec.plays}`)}</span>` +
-          cardKeepsake("rlKeepBtn", "rlSaveBtn", "bracelet") + `</div>` +
+          pictureButtons("rlKeepBtn", "rlSaveBtn", "bracelet", { small: true }) + `</div>` +
       `</div>` +
       `<div class="bg-end-actions">` +
         endRow("ruthless", [
@@ -16469,8 +16481,7 @@ function endRuthlessRun() {
     colors: albumPalette(), total: pages.length, tieText: String(pages.length), snapPage,
     songs: pages.map((t) => t.ok ? t.title : null), words: [], times: [],
   });
-  $("rlKeepBtn").addEventListener("click", (e) => saveBraceletPNG(e, "copy", $("rlKeepBtn")));
-  $("rlSaveBtn").addEventListener("click", (e) => saveBraceletPNG(e, "download", $("rlSaveBtn")));
+  offerPicture("rlKeepBtn", "rlSaveBtn", runPicture);
   seatRuthlessPages();
   $("backToRuthless").addEventListener("click", () => openRuthless(ruthlessBackTarget));
   $("replayRuthless").addEventListener("click", () => startRuthlessMode(lensId));
@@ -18567,17 +18578,17 @@ function closeTrackSheet(head, finds = "") {
    one given up kept no time, so there is nothing to show. Written down as the run ends, because the
    sheet is torn down by the time a picture might be asked for. */
 let trackCard = null;
-// The back cover's own three buttons, one word each on a phone.
-function trackKeepRow() {
-  return `<div class="bracelet-actions tbt-keep" role="group" aria-label="Save or share the finished album">` +
-    keepsakeButton("tbtCopyBtn", "Copy", KEEPSAKE_COPY_MARK) + keepsakeButton("tbtSaveBtn", "Save", KEEPSAKE_SAVE_MARK) +
-    shareGameButton() + `</div>`;
-}
+// The back cover's own three buttons.
+const trackKeepRow = () =>
+  `<div class="tbt-keep">${pictureButtons("tbtCopyBtn", "tbtSaveBtn", "finished album", { small: true, more: shareGameButton() })}</div>`;
 function wireTrackKeep() {
   wireShareGame(bonusGame);
-  for (const [id, intent] of [["tbtCopyBtn", "copy"], ["tbtSaveBtn", "download"]])
-    $(id).addEventListener("click", (e) => saveKeepsakePNG(e, { btn: e.currentTarget, meta: buildTrackMeta,
-      copy: copyBraceletCard, download: exportBraceletCard, noun: "album sheet", intent }));
+  offerPicture("tbtCopyBtn", "tbtSaveBtn", trackPicture);
+}
+function trackPicture() {
+  const meta = buildTrackMeta(), { album, secs, total } = trackCard;
+  return { noun: "album sheet", filename: meta.filename, draw: () => renderCardPng(meta),
+    words: yourTurn(`I wrote out all ${total} tracks of ${albumInWords(album)} in ${fmtTimeFine(secs)}, from memory.`, `${SITE_URL}/play/track-by-track`) };
 }
 function buildTrackMeta() {
   const { album, secs, total, wrong, rec } = trackCard, dateKey = pictureDate(trackCard.at), look = pictureLook();
@@ -18603,7 +18614,7 @@ function buildTrackMeta() {
     headline: [{ v: fmtTimeFine(secs), l: "every track, in order" }],
     stats,
     footer: pictureDay(dateKey),
-    filename: "swift-track-by-track-" + dateKey + ".png",
+    filename: pictureFile("track by track", album, dateKey),
   };
 }
 
@@ -21596,6 +21607,24 @@ function bestBeaten() {
   return { old, news, past: $("finalScore").classList.contains("is-past") };
 }
 const offTheBest = (secs) => (secs >= 60 ? fmtTimeFine(secs) + " faster" : secs.toFixed(2) + " seconds faster");
+
+/* What a saved picture is called: what was played, how it went, and the day, so a day's runs do not all land in the
+   downloads under one name. Small letters, digits, and hyphens. Anything empty is left out. */
+const pictureFile = (...parts) => ["swift", ...parts].map((x) => String(x || "").normalize("NFD").replace(/[\u0300-\u036f’']/g, "").toLowerCase()
+  .replace(/&/g, " and ").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "")).filter(Boolean).join("-") + ".png";
+const timeInFile = (time) => String(time).replace(/\.\d+$/, "").replace(":", "m");   // 3:13.35 is 3m13
+function runFileName(dateKey) {
+  const day = dailyRunDate || dateKey, level = currentMode.label;
+  if (gameType === "daily") return pictureFile("daily", +dailySerial(day) || day, dailyResultIsSealed() ? "sealed" : `${score} of ${TOTAL_ROUNDS}`);
+  if (gameType === "ruthless" && ruthlessCard) return pictureFile("ruthless", ruthlessCard.lens, timeInFile(fmtTimeFine(ruthlessCard.secs)), dateKey);
+  if (gameType === "challenge" && challengeCard) return pictureFile(challengeCard.name, challengeCard.dark && "dark", challengeCard.won ? "won" : "lost", dateKey);
+  if (gameType === "infinite") return pictureFile(infiniteVariant === "sudden" ? "sudden death" : "infinite", level, `page ${roundResults.length}`, dateKey);
+  if (gameType === "custom") return pictureFile("custom", customPreset && customPreset.name, dateKey);
+  return pictureFile(gameType === "album" ? focusAlbum : gameType === "guest" ? guestName() : gameType === "lineup" ? "lineup" : "classic",
+    level, `${roundResults.filter(Boolean).length} of ${TOTAL_ROUNDS}`, dateKey);
+}
+const guestName = () => (GUESTS.find((x) => x.id === guestRunId) || {}).name || "";
+
 function buildCardMeta() {
   const correct = roundResults.filter(Boolean).length;
   // The time and the verse bonus the results page rules off under the score (tallyTail), so the
@@ -21796,8 +21825,8 @@ function buildCardMeta() {
     verdict, star: CHALL_STAR, newBest, news: best.news || "", story,
     hand: gameType === "lineup" ? judgeLineupHand().map(({ card, state }) => ({ name: card.name, rank: card.rank, suit: card.suit, held: state === WON })) : null,
     // The foot. A challenge has an address of its own, and it opens for somebody who has not unlocked it, so the leather tag hangs there too. A dark side has none.
-    footer, address: base ? `${SITE_URL.replace(/^https?:\/\//, "")}/?challenge=${base}` : "", lead: "try it at", knot: base ? strandKnot() : null,
-    filename: "swift-bracelet-" + (gameType === "daily" && dailyRunDate ? dailyRunDate : dateKey) + ".png",
+    footer, address: base ? `${SITE_URL.replace(/^https?:\/\//, "")}/dare/${base}` : "", lead: "try it at", knot: base ? strandKnot() : null,
+    filename: runFileName(dateKey),
   };
 }
 
@@ -21825,17 +21854,31 @@ function buildBackMeta() {
       pts: t.pts ?? null, ...(t.pics ? { pics: t.pics.map((i) => signsData.marks[i] || "") } : {}) })),
     cover,
     footer: pictureDay(dateKey),
-    filename: "swift-" + r.game.id + (r.endless ? "-endless" : "") + "-" + dateKey + ".png",
+    filename: pictureFile(r.game.id, r.endless && "endless", timeInFile(r.score).replace("-", "minus ") + (r.endless ? "" : r.scoreSub.replace("/", " of ")), dateKey),
   };
 }
 
-/* ---------- Taking a keepsake off the page ----------
-   One handler behind every "Copy picture" and "Save picture" on the site: the results bracelet, the bonus
-   shelf's back cover, the Ruthless card, and Track by Track's album. Copy keeps its shift/command
-   shortcut to a file. If the browser cannot write images to the clipboard, the copy path falls back to a
-   download. Guards against a double-click while rasterising.
-   The meta is built LATE (inside the handler) rather than passed in, so a button that has
-   been sitting on screen for a minute still exports what is on the page now. */
+/* ---------- Taking a picture off the page ----------
+   Every picture on the site leaves through here: the strand, a back cover, Track by Track's album, and any page that
+   draws a pair of pictureButtons. A page says what its picture is with one function, asked at each press, so a button
+   that has been on screen for a minute still takes what is on the page now. It answers null where there is nothing to
+   take yet, and otherwise:
+     draw       () => Promise<Blob>, the PNG. Called once a press, however the picture ends up leaving
+     filename   what a saved one is called (pictureFile)
+     words      the line that goes with a shared one, ending in a link (yourTurn)
+     noun       what a note on the desk calls it: "bracelet", "back cover"
+     kept       optional, once it has been copied, shared, or saved: a charm
+   Everything after that is the same everywhere: what the button says, the line read aloud, the print laid on the desk,
+   the note when it will not go, and a press on one button while another is still drawing, which waits its turn. */
+function offerPicture(firstId, saveId, take) {
+  const first = $(firstId), save = $(saveId), shares = canSharePictures();
+  // A phone opens its sheet only for a moment after the press, and the letters are the slow part of a picture, so they
+  // are fetched as the finger lands.
+  if (shares) first.addEventListener("pointerdown", () => { fontFaceCss().catch(() => {}); });
+  // Shift, or the key a link is opened in a new tab with, saves a file from the copy button too.
+  first.addEventListener("click", (e) => takePicture(first, shares ? "share" : e.shiftKey || e.metaKey || e.ctrlKey ? "save" : "copy", take));
+  save.addEventListener("click", () => takePicture(save, "save", take));
+}
 
 // The button's own word is where it says how that went.
 function keepsakeLabel(btn) { return btn.querySelector("[data-keepsake-label]"); }
@@ -21846,125 +21889,123 @@ function setKeepsakeLabel(btn, text, state) {
   else btn.removeAttribute("data-state");
 }
 
-// That it worked, said aloud: a button that turns over to a tick says it only to the eye. A picture that would not
-// save, or was saved in place of a copy, has a note on the desk for that, and those are read out.
+// That it worked, said aloud on whatever page is up: a button that turns over to a tick says it only to the eye. A picture
+// that would not save, or was saved in place of a copy, has a note on the desk for that, and those are read out.
 function sayKept(words) {
   if (resultsSayTimer) { sayResults(words); return; }   // the page has not said how the run went yet: that first
-  sayAfresh($(screens.results.classList.contains("active") ? "resultsSr" : "bonusSr"), words);
+  sayAfresh($("keptSr"), words);
 }
-// A folded paper plane, in the same pen as the copy and save marks beside it.
-const SHARE_MARK = `<path d="M2.8 11 L21.2 3 L15.6 20.6 L10.6 14 Z"/><path d="M10.6 14 L21.2 3"/>`;
-let keepsakeSaveBusy = false;
-async function saveKeepsakePNG(e, { btn, meta, copy, download, noun, onKept, intent }) {
-  if (keepsakeSaveBusy || btn.getAttribute("aria-disabled") === "true") return;
-  const wantDownload = intent === "download" || !!(e && (e.shiftKey || e.metaKey || e.ctrlKey));
-  keepsakeSaveBusy = true;
-  const label = keepsakeLabel(btn).textContent;
-  let kept = false, instead = false;   // instead: asked to copy, and a file was all this browser would give
-  let snapshot;
-  // Never `disabled`: that drops a keyboard's focus to the page.
+const UNSAVED = "The picture wouldn’t save";
+const PICTURE_SAYS = { copied: ["Copied", "Picture copied."], shared: ["Shared", "Picture shared."], saved: ["Saved", "Picture saved."] };
+let pictureAtWork = null;   // the last press still drawing
+async function takePicture(btn, how, take) {
+  // Never `disabled`, which drops a keyboard's focus to the page.
+  if (btn.getAttribute("aria-disabled") === "true") return;
+  let picture;
+  try { picture = take(); } catch (e) { picture = { noun: "picture", draw: async () => { throw e; } }; }   // so that it fails where the rest do, out loud
+  if (!picture) return;
+  const { filename, words, noun } = picture, rest = keepsakeLabel(btn).textContent, before = pictureAtWork;
+  const free = () => { btn.setAttribute("aria-disabled", "false"); setKeepsakeLabel(btn, rest, ""); };
+  let done, png = null, went = "";
+  const drawn = () => (png ||= picture.draw());
   btn.setAttribute("aria-disabled", "true");
-  setKeepsakeLabel(btn, wantDownload ? "Saving…" : "Copying…", "busy");
-  // The button says it failed, and the note says what else there is to do.
-  const failed = () => {
-    setKeepsakeLabel(btn, "Couldn’t save", "failed");
-    notifyNote(noun, "The picture wouldn’t save", "Press it once more, or take a screenshot.");
-  };
+  setKeepsakeLabel(btn, how === "copy" ? "Copying…" : how === "save" ? "Saving…" : "Drawing…", "busy");
+  pictureAtWork = new Promise((resolve) => { done = resolve; });
+  if (before) await before;
   try {
-    snapshot = meta();
-    // NOT awaited before the clipboard call: the write has to stay inside the user gesture.
-    if (wantDownload) await download(snapshot);
-    else await copy(snapshot);
-    kept = true;
-    setKeepsakeLabel(btn, wantDownload ? "Saved" : "Copied", "kept");
-  } catch (e2) {
-    console.warn(noun + " PNG export failed:", e2);
-    if (!wantDownload) {
-      // Clipboard-image writes aren't supported everywhere. Fall back to a download.
-      try {
-        await download(snapshot);
-        kept = instead = true;
-        setKeepsakeLabel(btn, "Saved", "kept");
-      } catch (e3) {
-        console.warn(noun + " PNG download fallback failed:", e3);
-        failed();
-      }
-    } else failed();
-  } finally {
-    keepsakeSaveBusy = false;
-    if (kept && onKept) onKept();
-    // The tick alone sent the player off to paste a picture that was never copied. After the charm for a
-    // first bracelet, which the same press can earn, so that it is not left waiting behind it.
-    if (kept && !instead) sayKept(wantDownload ? "Picture saved." : "Picture copied.");
-    if (instead) notifyNote(noun, "Saved as a picture instead", "This browser wouldn’t copy it. Look in your downloads.");
-    setTimeout(() => {
-      btn.setAttribute("aria-disabled", "false");
-      setKeepsakeLabel(btn, label, "");
-    }, 1800);
+    // NOT drawn before the clipboard is asked: the write has to start inside the press.
+    if (how === "copy") went = await copyPng(drawn).then(() => "copied", (e) => { console.warn(noun + " would not copy:", e); return ""; });
+    if (how === "share") {
+      const file = await drawn();
+      // The button is itself again as the sheet comes up: a phone that never says how the sheet was left would keep
+      // every picture button on the page shut until it was loaded again.
+      free();
+      done();
+      went = await sharePicture(file, filename, words);
+      if (went === "cancelled") return;   // a sheet closed again says nothing and earns nothing
+      btn.setAttribute("aria-disabled", "true");
+    }
+    // Asked for, or all that this browser would give.
+    if (!PICTURE_SAYS[went]) { await downloadPng(drawn, filename); went = "saved"; }
+  } catch (e) { console.warn(noun + " would not save:", e); went = ""; }
+  done();
+  setTimeout(free, 1800);
+  if (!went) {
+    setKeepsakeLabel(btn, "Couldn’t save", "failed");
+    notifyNote(noun, UNSAVED, "Press it once more, or take a screenshot.");
+    return;
   }
+  const [label, said] = PICTURE_SAYS[went], phone = touchFirst(), instead = went === "saved" && how !== "save";
+  // A phone asks its owner about a download after this, and never says what they answered, so nothing is claimed there.
+  if (went === "saved" && phone) setKeepsakeLabel(btn, rest, "");
+  else setKeepsakeLabel(btn, label, "kept");
+  // The note about a failed try goes as soon as one works, or it contradicts the tick.
+  dropToasts([...$("toastLayer").querySelectorAll(".toast-note")].filter((t) => t.querySelector(".t-name").textContent === UNSAVED));
+  picture.kept?.();
+  // After a charm the same press can earn, so that it is not left waiting behind it.
+  if (!instead) sayKept(went === "saved" && phone ? "Your phone is saving the picture." : said);
+  else if (how === "share") notifyNote(noun, "The share sheet wouldn’t open", "Saving it instead. Look in your downloads.");
+  else notifyNote(noun, "Saved as a picture instead", "This browser wouldn’t copy it. Look in your downloads.");
+  if (went !== "shared" && !phone) layPicture(await drawn(), went);
 }
 
-// Wired to the results-screen bracelet actions.
-/* `btn` is the control that was pressed, for the kept-tick feedback. It defaults to the
-   results page's own keepsake row, and the Ruthless card passes its own two instead: that
-   row is folded away on a lens run, and a tick played on a hidden button is no tick. */
-function saveBraceletPNG(e, intent = "copy", btn = null) {
-  if (dailyResultIsSealed()) return;   // both buttons are off until the seal is torn
-  if (!$("resultBracelet").innerHTML.trim()) return;   // nothing strung yet
-  return saveKeepsakePNG(e, {
-    btn: btn || (intent === "download" ? $("downloadBraceletBtn") : $("saveBraceletBtn")),
-    meta: buildCardMeta,
-    copy: copyBraceletCard,
-    download: exportBraceletCard,
-    noun: "bracelet",
-    intent,
-    // "You're On Your Own, Kid". A main run's keepsake charm only: a Ruthless strand is kept
-    // through this same path, but that run is sandboxed like the shelf it plays on, whose back
-    // cover keeps its own charm for the same reason.
-    onKept: () => { if (gameType !== "ruthless") unlock("save-first-bracelet-keepsake"); },
-  });
+/* The picture itself, set down on the desk under its tape: the very file that was copied or saved, so nothing is drawn
+   twice and what is shown is what will be pasted. Only where the desk shows beside the page: a narrower window has 91px
+   over the page, too little to see one by, and a phone's own sheet shows it already. The next one takes it away. */
+function layPicture(png, went) {
+  const layer = $("toastLayer");
+  if (toastSeats(layer) < 2) return;
+  const t = document.createElement("div"), img = document.createElement("img"), url = URL.createObjectURL(png);
+  t.className = "toast toast-picture";
+  t.setAttribute("aria-hidden", "true");   // it has been said (sayKept)
+  t.innerHTML = `<div><div class="t-label">${went}</div><div class="t-name sr-only"></div></div>`;
+  t.prepend(img);
+  tapeToast(t, "#a9c3cf");
+  img.alt = "";
+  img.onload = () => {   // or it would be let down at no height, and grow
+    URL.revokeObjectURL(url);
+    dropToasts(layer.querySelectorAll(".toast-picture"));
+    layToast(t);
+  };
+  img.src = url;
 }
 
-// On a phone the first button opens the phone's own sheet with the picture in it. A sheet closed again says nothing and
-// earns nothing, and one that would not open saves the picture instead. The button is itself again as the sheet comes up:
-// a phone that never says how the sheet was left would keep it, and Save, shut until the page was loaded again.
-const SHARE_LABEL = "Share picture";
-async function shareBraceletPNG(e) {
-  if (keepsakeSaveBusy || dailyResultIsSealed() || !$("resultBracelet").innerHTML.trim()) return;
-  const btn = $("saveBraceletBtn"), meta = buildCardMeta();
-  keepsakeSaveBusy = true;
-  setKeepsakeLabel(btn, "Drawing…", "busy");
-  let png = null;
-  try { png = await renderCardPng(meta); }
-  catch (e2) { console.warn("bracelet PNG share failed:", e2); }
-  keepsakeSaveBusy = false;
-  setKeepsakeLabel(btn, SHARE_LABEL, "");
-  const went = png ? await sharePicture(png, meta.filename) : "failed";
-  if (went === "failed") return saveBraceletPNG(e, "download");
-  if (went !== "shared") return;
-  setKeepsakeLabel(btn, "Shared", "kept");
-  unlock("save-first-bracelet-keepsake");
-  sayKept("Picture shared.");
-  setTimeout(() => setKeepsakeLabel(btn, SHARE_LABEL, ""), 1800);
+/* The line that goes with a shared picture: how it went, and where to play the same thing. */
+const yourTurn = (said, link = SITE_URL) => `${said} Your turn: ${link}`;
+const outOf = (got, of) => got === of ? `all ${of}` : `${got} of ${of}`;
+// A finished run's. The Daily sends what its tag copies, friend link and all.
+function runWords() {
+  const got = roundResults.filter(Boolean).length, game = "Swift to the Song Association", day = dailyRunDate || todayKey();
+  if (gameType === "daily") return `${buildShareString(day)}\n${friendLink(day)}`;
+  if (gameType === "ruthless" && ruthlessCard) {
+    const { named, pages, secs, lens } = ruthlessCard;
+    return yourTurn(`I named ${outOf(named, pages)} songs in ${fmtTimeFine(secs)} in the Ruthless Game${lens ? `, ${lens.toLowerCase()} only` : ""}.`, `${SITE_URL}/ruthless`);
+  }
+  if (gameType === "challenge" && challengeCard) {
+    // The link opens the challenge itself, since a friend's dark side has to be opened by beating it.
+    const { id, name } = CHALLENGE_BY_ID[currentChallenge.id], { dark, won } = challengeCard;
+    return yourTurn(won ? `I beat ${dark ? "the dark side of " : ""}${name} in ${game}.` : `${dark ? "The dark side of " : ""}${name} beat me in ${game}.`, `${SITE_URL}/dare/${id}`);
+  }
+  if (gameType === "infinite") return yourTurn(`I reached page ${roundResults.length} of ${infiniteVariant === "sudden" ? "a Sudden Death" : "an Infinite"} run in ${game}.`);
+  const on = gameType === "album" && focusAlbum ? albumInWords(focusAlbum) : gameType === "guest" ? guestName() : "";
+  return yourTurn(`I got ${outOf(got, gameType === "custom" ? roundResults.length : TOTAL_ROUNDS)}${on && ` on ${on}`} in ${game}.`);
 }
 
-// Wired to the bonus back cover's two buttons. `onKept` is the BACK COVER's own charm and
-// deliberately not the bracelet's: keeping one must never hand out the charm that is the
-// keepsake charm of a main run and would put a bonus run's takings beside it. The two are
-// separate keepsakes and stay separately earned. (This handler was empty for exactly that
-// reason before One Last Souvenir existed: the emptiness was the sandbox, not an oversight,
-// and naming a second charm here is what replaces it rather than a loosening of it.)
-function saveBackPNG(e, intent = "copy") {
-  if (!bonusBackRun) return;
-  return saveKeepsakePNG(e, {
-    btn: $(intent === "download" ? "downloadBackBtn" : "saveBackBtn"),
-    intent,
-    meta: buildBackMeta,
-    copy: copyBackCard,
-    download: exportBackCard,
-    noun: "back cover",
-    onKept: () => unlock("keep-bonus-back-cover"),
-  });
+// The strand's picture, from the results page's pair and from the Ruthless card's.
+function runPicture() {
+  if (dailyResultIsSealed() || !$("resultBracelet").innerHTML.trim()) return null;   // sealed, or nothing strung yet
+  const meta = buildCardMeta();
+  return { noun: "bracelet", filename: meta.filename, words: runWords(), draw: () => renderCardPng(meta), kept: () => unlock("save-first-bracelet-keepsake") };
+}
+
+// A bonus run's back cover. Its charm is its own and deliberately not the bracelet's: keeping one must never hand out
+// the keepsake charm of a main run, which would put a bonus run's takings beside it.
+function backPicture() {
+  if (!bonusBackRun) return null;
+  const meta = buildBackMeta(), { game, score, scoreSub, endless } = bonusBackRun, of = /^\/(\d+)$/.exec(scoreSub);
+  const how = endless ? `I got ${score} in a row in` : of ? `I got ${outOf(+score, +of[1])} in` : score.includes(":") ? `It took me ${score} to finish` : `I scored ${score} in`;
+  return { noun: "back cover", filename: meta.filename, draw: () => renderBackPng(meta), kept: () => unlock("keep-bonus-back-cover"),
+    words: yourTurn(`${how} ${game.name}, a bonus game in Swift to the Song Association.`, `${SITE_URL}/play/${game.id}`) };
 }
 
 function renderBracelet() {
@@ -25002,9 +25043,11 @@ function dailyAlbumShort(dateStr, first = "her debut") {
    cannot disagree. Anybody can still write a link by hand, which is harmless only while nothing here ranks: nothing may.
    The address is open to anybody, so nothing but this exact shape is read, a day that has a ticket, and none of it is printed.
    A mark is a studio album's letter in STUDIO_ALBUMS order, s for a song off any other shelf, or x for a miss.
-   The whole of it is the address's one bare key, "?17jafghbjldsacs26": the Daily's number, the marks, the seconds. The marks are
-   all letters, which is what parts the two numbers, so a miss can never go back to being a 0. The first links spelled it out,
-   "?friend=2026-12-29.jafghbjldsacs.26" with 0 for a miss. They are in people's chats, so they are read for good. */
+   The whole of it is the address's one bare key, "/daily?17jafghbjldsacs26": the Daily's number, the marks, the seconds. The marks
+   are all letters, which is what parts the two numbers, so a miss can never go back to being a 0. /daily is a small page with a card
+   of its own for the apps that draw one (.github/build/links.mjs), and sends everything after the ? on to here. The first links had
+   no /daily, and the very first spelled it out, "?friend=2026-12-29.jafghbjldsacs.26" with 0 for a miss. They are in people's
+   chats, so all three are read for good. */
 const FRIEND_SHAPE = /^([1-9]\d{0,4})([a-lsx]{13})(\d{1,4})?$/;
 const FIRST_FRIEND_SHAPE = /^(\d{4}-\d{2}-\d{2})\.([a-ls0]{13})(?:\.(\d{1,4}))?$/;
 const strandMarks = (results, albums) => Array.from({ length: TOTAL_ROUNDS }, (_, i) => {
@@ -25013,7 +25056,7 @@ const strandMarks = (results, albums) => Array.from({ length: TOTAL_ROUNDS }, (_
 }).join("");
 function friendLink(dateStr) {
   const secs = Math.round(dailyShareTime || 0);
-  return `${SITE_URL}/?${+dailySerial(dateStr)}${strandMarks(roundResults, roundAlbums)}` + (secs > 0 && secs < 9999 ? secs : "");
+  return `${SITE_URL}/daily?${+dailySerial(dateStr)}${strandMarks(roundResults, roundAlbums)}` + (secs > 0 && secs < 9999 ? secs : "");
 }
 function readFriend(raw) {
   const short = FRIEND_SHAPE.exec(raw || "");
@@ -31944,6 +31987,13 @@ function buildShareString(dateStr) {
   return `Swift to the Song Association 🎵\nDaily ${no ? `No. ${+no}` : "Challenge"} · ${shareDateLabel(dateStr)}\n${shareGrid()}\n${shareScoreLine()}${run}`;
 }
 
+// All of what the Daily's tag copies. The line over the link is for whoever has never seen the game, and a Daily
+// from a day gone by goes without it, since the words up now are not that day's.
+function dailyShareText(dateStr) {
+  const ask = dateStr === todayKey() ? "Your turn. Name a Taylor Swift song for each of today’s 13 words:\n" : "";
+  return `${buildShareString(dateStr)}\n${ask}${friendLink(dateStr)}`;
+}
+
 /* The tag: a stitched leather tag tied to the finished strand's loose end (js/tradetag.js draws it).
    Friendship bracelets are made to be traded, so the one you just made carries a tag, and pressing it
    copies something to paste wherever your friends are. On a Daily that is the day's result. On a
@@ -32121,7 +32171,7 @@ function renderShareButton(dateStr, hidden) {
   hangTag({
     front: () => (held ? "open" : "copy"),
     label: () => (held ? `Open ${whose}` : `Copy ${whose}, ${shareScoreLine()}, to paste anywhere`),
-    text: () => `${buildShareString(dateStr)}\n${friendLink(dateStr)}`,
+    text: () => dailyShareText(dateStr),
     said: "Copied. Paste it anywhere.",
     hung: () => { if (!held) hangFriendStrand(dateStr); },
     open: () => held && ((opened) => revealDailyResult(dateStr, { opened: () => { held = false; hangFriendStrand(dateStr); opened(); } })),
@@ -44562,8 +44612,9 @@ function containDialogBackground(modal) {
     // The hidden import picker is activated programmatically from Settings. It is already out
     // of layout and the accessibility tree, and making it inert can block its file chooser.
     // The toast layer is a live region with nothing focusable in it, and Settings' own Restore
-    // reports through it, so an inert layer would be a report nobody's screen reader hears.
-    if (!(el instanceof HTMLElement) || el === modal || el.id === "importFile" || el.id === "toastLayer"
+    // reports through it, so an inert layer would be a report nobody's screen reader hears. The line a
+    // copied or saved picture is read out on is the same.
+    if (!(el instanceof HTMLElement) || el === modal || el.matches("#importFile, #toastLayer, #keptSr")
         || el.tagName === "SCRIPT" || el.hasAttribute("inert")) return;
     el.setAttribute("inert", "");
     contained.push(el);
@@ -48113,7 +48164,7 @@ function buildDevApi() {
         else if (BONUS_GAMES.some((g) => g.id === id)) sentBonus = id;
         return openSentGame() ? id : "no such game";
       },
-      payload: () => ({ text: buildShareString(dailyRunDate || todayKey()), url: SITE_URL }),   // needs a daily result on screen
+      payload: () => dailyShareText(dailyRunDate || todayKey()),   // needs a daily result on screen
       // Turn the tag over and back without writing the clipboard, so its back can be read.
       turn: () => {
         const tag = $("tradeTag");
@@ -52330,10 +52381,8 @@ async function init() {
     btn.dataset.word = "SHARE";
     btn.dataset.line = "picture with a friend";
     btn.setAttribute("aria-label", "Share picture with a friend");
-    btn.addEventListener("pointerdown", () => { fontFaceCss().catch(() => {}); });   // the letters are the slow part, so they are fetched as the finger lands
-    btn.addEventListener("click", shareBraceletPNG);
-  } else $("saveBraceletBtn").addEventListener("click", saveBraceletPNG);
-  $("downloadBraceletBtn")?.addEventListener("click", (e) => saveBraceletPNG(e, "download"));
+  }
+  offerPicture("saveBraceletBtn", "downloadBraceletBtn", runPicture);
   // The strip over the list: it opens the pages and folds them back from the same spot.
   $("braceletGuide")?.addEventListener("click", () => setBraceletMemoryOpen(!braceletMemoryOpen()));
   // The fold at the foot of the list. The button that opened it takes the focus back, and its row comes back into view.

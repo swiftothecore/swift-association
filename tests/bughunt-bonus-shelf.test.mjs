@@ -84,7 +84,7 @@ test('the back cover keepsake masks a censored word in its listing notes', () =>
       endless: false, remark: '', aside: '', score: '0', scoreSub: '/10', stamp: '', foot: '', label: '',
       tracks: [{ n: 1, ok: false, title: 'champagne problems', note: 'fucked' }] },
     window: { __devDate: '2026-12-16' }, pictureDate: () => '2026-12-16', pictureDay: () => '', pictureLook: () => ({}), bonusCover: () => '',
-    censor: censorOn, settings: {},
+    censor: censorOn, pictureFile: () => '', timeInFile: String, settings: {},
   };
   const { buildBackMeta } = load(['buildBackMeta'], stubs);
   assert.equal(buildBackMeta().tracks[0].note, censorOn('fucked'));
@@ -107,7 +107,7 @@ test('the back cover listing masks a censored word on the page', () => {
     endlessRemark: () => '', fmtTimeFine: String, bonusCover: () => '', bonusCharmRow: () => '', endRow: () => '',
     shareGameButton: () => '', wireShareGame() {},
     wireBonusCharmRow() {}, holdBonusFocus() {}, sayNext() {}, touchFirst: () => false, BG_TICK: '', BG_CROSS: '', BG_DASH: '', BG_ARROW_L: '', BG_ARROW_R: '',
-    TITLE_IS_ANSWER: new Set(), inkPast: () => 0, cardKeepsake: () => '', holdEnding() {}, ENDING_STILL_MS: 0, fitTracks() {}, trackWatch: { disconnect() {}, observe() {} },
+    TITLE_IS_ANSWER: new Set(), inkPast: () => 0, pictureButtons: () => '', offerPicture() {}, holdEnding() {}, ENDING_STILL_MS: 0, fitTracks() {}, trackWatch: { disconnect() {}, observe() {} },
     document: { body: fakeEl() },
   };
   const { endBonusRun } = load(['endBonusRun', 'dotted'], stubs);
