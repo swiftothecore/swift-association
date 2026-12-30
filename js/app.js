@@ -25799,8 +25799,8 @@ function readCutFriend(raw) {
 function eachFriendOnce(friends) {
   return friends.filter((f, i) => friends.findIndex((g) => strandKey(g) === strandKey(f)) === i);
 }
-function keptFriends() {
-  try { return (localStorage.getItem(DAILY_FRIEND_KEY) || "").split(" ").map(readFriend).filter((f) => f && f.day >= todayKey() && !isOwnStrand(f)); } catch (e) { return []; }
+function keptFriends(since = todayKey()) {
+  try { return (localStorage.getItem(DAILY_FRIEND_KEY) || "").split(" ").map(readFriend).filter((f) => f && f.day >= since && !isOwnStrand(f)); } catch (e) { return []; }
 }
 function keepFriend(friend) {
   const all = eachFriendOnce([...keptFriends(), friend]), days = [...new Set(all.map((f) => f.day))];
@@ -25812,10 +25812,11 @@ function isOwnStrand(friend) {
   return !!own && strandMarks(own.roundResults || [], own.roundAlbums || []) === friend.marks && Math.round(own.tm || 0) === (friend.time || 0);
 }
 /* The friends whose strands belong on a day's page, in the order their links were opened. A day finished beside them has them filed
-   with it (fileFriends), so it opens with them from Stats next week or next year. */
+   with it (fileFriends), so it opens with them from Stats next week or next year. A page begun before midnight and finished after it
+   is still that day's, so they are asked for by the day and not by today. */
 function friendsOn(dateStr) {
   const filed = [].concat(loadDailyResult(dateStr)?.friends || []).map(readFriend);
-  return eachFriendOnce([...filed, ...keptFriends(), friendHere].filter((f) => f?.day === dateStr && !isOwnStrand(f))).slice(-FRIENDS_A_DAY);
+  return eachFriendOnce([...filed, ...keptFriends(dateStr), friendHere].filter((f) => f?.day === dateStr && !isOwnStrand(f))).slice(-FRIENDS_A_DAY);
 }
 function fileFriends(dateStr) {
   const saved = loadDailyResult(dateStr), friends = friendsOn(dateStr).map(strandKey);

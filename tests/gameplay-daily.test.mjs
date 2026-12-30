@@ -331,11 +331,22 @@ test("a day finished beside friends keeps them", () => {
   const n = notebook({ "2026-12-28": mine(friend().readFriend(C)) });
   n.press(A); n.press(B); n.fileFriends("2026-12-28");
   assert.deepEqual(n.days["2026-12-28"].friends, [A, B]);
+  delete n.store[DAILY_FRIEND_KEY];   // as the front page does once their day is over
   n.env.todayKey = () => "2027-03-01";
   assert.deepEqual(n.friendsOn("2026-12-28").map(n.strandKey), [A, B], "long after they are forgotten");
   n.fileFriends("2026-12-27");
   assert.equal(n.days["2026-12-27"], undefined, "a day not played files nobody");
   for (const bad of [7, "x", [null, {}, 4], [EAST]]) { n.days["2026-12-28"].friends = bad; assert.deepEqual(n.friendsOn("2026-12-28"), [], "a restored backup can hold anything"); }
+});
+
+test("a Daily finished after midnight still has the friends it was begun beside", () => {
+  const n = notebook();
+  n.press(A);
+  n.env.todayKey = () => "2026-12-29";
+  n.days["2026-12-28"] = mine(friend().readFriend(C));
+  n.fileFriends("2026-12-28");
+  assert.deepEqual(n.days["2026-12-28"].friends, [A]);
+  assert.deepEqual(n.keptFriends(), [], "and the front page has moved on");
 });
 
 test("the tag says one thing for each friend, late, early, many, or cut", () => {
