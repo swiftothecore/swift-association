@@ -36,7 +36,7 @@ export function dealBody(entry, { blurb = "", pageNext = 0, album = null } = {})
       return BONUS[entry.bonus] || blurb;
     case "ruthless": return `The song writes itself out a word at a time, starting from ${OPENS_AT[entry.lens]}. Name it as soon as you know it.`;
     case "daily": return pageNext ? `You left today's open on page ${pageNext}. Pick it up where you stopped.`
-      : "The same 13 words for everyone today, and you only get one go at them."
+      : `The same 13 words ${entry.friends > 1 ? "your friends had" : entry.friends ? "your friend had" : "for everyone today"}, and you only get one go at them.`
         + (album ? ` They all come from ${album}. Any of her songs can answer them.` : "");
     default: return "";
   }

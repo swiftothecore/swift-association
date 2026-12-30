@@ -155,7 +155,7 @@ test('an old Daily that kept no titles says its pages were missed, and a hostile
 
 test('the list says what was written, that the page ran out, was passed, or was only missed', () => {
   const recap = { querySelector: () => null, classList: { toggle() {} } };
-  const env = { $: (id) => (id === 'braceletRecap' ? recap : null), TOTAL_ROUNDS: 13, recapPool: [], roundHinted: [], friendOn: () => null, document: { querySelector: () => null }, escapeHtml, censor: String, printedWord: String,
+  const env = { $: (id) => (id === 'braceletRecap' ? recap : null), TOTAL_ROUNDS: 13, recapPool: [], roundHinted: [], friendsOnPage: () => [], document: { querySelector: () => null }, escapeHtml, censor: String, printedWord: String,
     braceletFilledCount: (r) => r.length, braceletFinish: () => 'clear', braceletLayout: (_t, _a, n) => ({ slots: Array.from({ length: n }, (_, index) => ({ index })), omitted: 0, visibleStart: 0 }),
     beadPreviewSVG: () => '', BRACELET_FINISH_COPY: {}, albumPalette: () => ({}), roundWords: ['rain', 'town', 'park'], roundPrompts: [], roundSongs: [], roundTimes: [3, 10, 4],
     roundMultiNamed: [], roundImpostorAct: [], IMPOSTOR_ACTS: {}, commonRuleActive: () => false, comboRuleActive: () => false, newSongRuleActive: () => false,

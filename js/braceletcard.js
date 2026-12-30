@@ -287,13 +287,19 @@ function keepCorner(look, keep) {
 }
 const dateCorner = (look, date) => ({ w: 241, h: 64, draw: (right, top) => dateStamp(look, date, right, top + 32) });
 
-/* ---------- Two bracelets ----------
-   A friend's strand goes under this player's, the same size and in line with it bead for bead. The two scores are one size and
-   in the Daily's own blue, with no time, no gold, and not a word about who did better. */
-function twoStrands(look, mine, friend, y) {
+/* ---------- Friends' bracelets ----------
+   They go under this player's, the same size and in line with it bead for bead, in the order the page has them. The scores are one
+   size and in the Daily's own blue, with no time, no gold, and not a word about who did better. */
+function strandsTogether(look, mine, score, friends, y) {
   const ink = inks(look), named = (words, score, at) => hand(words, L, at, 34, { fill: ink.ink }) + hand(score, R, at, 50, { fill: ink.blue, at: "end" });
-  const first = strandAt(mine, y + 38), secondY = y + 38 + first.h + 44, second = strandAt(friend.markup, secondY + 6), under = secondY + second.h;
-  return { svg: named("my bracelet", friend.mine, y + 34) + first.svg + named("a friend’s bracelet", friend.score, secondY) + second.svg, bottom: under };
+  const first = strandAt(mine, y + 38), many = friends.length > 1;
+  let svg = named("my bracelet", score, y + 34) + first.svg, bottom = y + 38 + first.h - (many ? 8 : 0);
+  for (const f of friends) {
+    const at = bottom + (many ? 52 : 44), strand = strandAt(f.markup, at + 6);
+    svg += named("a friend’s bracelet", f.score, at) + strand.svg;
+    bottom = at + strand.h;
+  }
+  return { svg, bottom: bottom + (many ? 20 : 0) };   // several are cut to their beads, with none of the room a trinket hangs in
 }
 
 // A Custom run's own rules, whole, on one line or two. A line only ever breaks between two of them.
@@ -310,10 +316,10 @@ export function buildCardSVG(meta, fontCss) {
   let body = head.svg, y, defs = meta.keep ? KEEP_DEFS : "", css = STRAND_CSS(look.night) + (meta.keep ? KEEP_CSS(look.night) : "");
   const markup = strandOffItsShadow(look.night ? String(meta.braceletMarkup || "") : missesInked(String(meta.braceletMarkup || ""), ink.ink));
 
-  if (meta.friend) {
-    const pair = twoStrands(look, markup, { ...meta.friend, markup: strandOffItsShadow(look.night ? meta.friend.markup : missesInked(meta.friend.markup, ink.ink)) }, head.bottom + 26);
-    body += pair.svg;
-    y = pair.bottom;
+  if (meta.friends?.length) {
+    const all = strandsTogether(look, markup, meta.mine, meta.friends.map((f) => ({ ...f, markup: strandOffItsShadow(look.night ? f.markup : missesInked(f.markup, ink.ink)) })), head.bottom + 26);
+    body += all.svg;
+    y = all.bottom;
   } else {
     // ---- the strand, what hangs from it, and what is written under it
     const by = head.bottom + (markup.includes('class="b-prefix"') ? 18 : 6), strand = strandAt(markup, by);   // lower where the strand starts with words of its own: how many earlier pages it left out

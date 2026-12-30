@@ -12,7 +12,7 @@ import { cordStack } from "./bracelet.js";
 
 export const TAG_W = 58, TAG_H = 72;
 const HOLE_Y = 12.6;          // how far down the tag its eyelet sits
-const LIE_H = 40, LIE_X = 15;        // a tag on its side: how deep it is, and where its eyelet is along it
+const LIE_H = 40, TALL_H = 58, LIE_X = 15;   // a tag on its side: how deep it is, with one line or two, and where its eyelet is along it
 const LIE_TIE = 13;           // and how far above it the cord goes into the paper
 const THICK = 1.7, LINE = "#2b2722";
 
@@ -20,7 +20,7 @@ const n = (v) => (+v).toFixed(2);
 
 /* ---- the outline: a convex shape as its corners, [x, y, how round] ---- */
 const HANGING = [[TAG_W / 2 - 7, 0, 5], [TAG_W / 2 + 7, 0, 5], [TAG_W, 15.4, 8], [TAG_W - 0.3, TAG_H, 5], [0.2, TAG_H - 0.2, 5], [0, 15.1, 8]];
-const lying = (w) => [[15, 0, 9], [w - 0.2, 0.3, 5.5], [w, LIE_H, 5.5], [15, LIE_H - 0.2, 9], [0, LIE_H / 2 + 5, 5], [0, LIE_H / 2 - 5, 5]];
+const lying = (w, h) => [[15, 0, 9], [w - 0.2, 0.3, 5.5], [w, h, 5.5], [15, h - 0.2, 9], [0, h / 2 + 5, 5], [0, h / 2 - 5, 5]];
 
 // The same shape set in by `d` all round.
 function inset(P, d, dr = 0) {
@@ -171,23 +171,25 @@ export function tagPicture(words, x, y, k, len, lean = 0) {
 /* ---- on its side ----
    As long as its words. The caps are monospaced, so they are counted; the hand is measured, once,
    here. Its cord goes into a hole punched in whatever it is tied to. */
-const HAND_W = { "your turn": 58, "see both": 51, "here’s today’s": 81, "not yet": 44, "one for later": 78, "copy the link": 77, "link copied": 63, "didn’t copy": 65,
+const HAND_W = { "see them all": 72, "your turn": 58, "see both": 51, "here’s today’s": 81, "not yet": 44, "one for later": 78, "copy the link": 77, "link copied": 63, "didn’t copy": 65,
   "go again": 51, "on Relaxed": 65, "on Easy": 49, "on Normal": 65, "on Hard": 51, "on Ultra": 52, "on Lyricist": 65 };
 const TYPE_X = 30, TYPE_STEP = 8.2;
 export const handWords = Object.keys(HAND_W);
-// `room` is the longest thing this tag will say, so that turning from one phrase to another never moves it.
-export function lyingTag(type, hand, label = "", room = hand) {
-  const u = `lt${uid++}`, at = TYPE_X + type.length * TYPE_STEP + 9.5, w = Math.round(at + HAND_W[room] + 13.5), hx = at + (HAND_W[room] - HAND_W[hand]) / 2, y = LIE_H / 2;
+// `room` is the longest thing this tag will say, so that turning from one phrase to another never moves it. `tall` lays the hand
+// under the capitals, on a deeper piece that is only as long as the longer of the two.
+export function lyingTag(type, hand, label = "", room = hand, tall = false) {
+  const u = `lt${uid++}`, caps = type.length * TYPE_STEP, at = TYPE_X + caps + 9.5, h = tall ? TALL_H : LIE_H, y = h / 2;
+  const w = Math.round((tall ? TYPE_X + Math.max(caps, HAND_W[room]) : at + HAND_W[room]) + 13.5), hx = tall ? TYPE_X - 1 : at + (HAND_W[room] - HAND_W[hand]) / 2;
   // Both legs run together over the punched hole's near rim and down out of the light: they are drawn past it,
   // cut to the hole, and the hole's own dark is laid back over them from its far side.
   const px = LIE_X + 1.4, py = -LIE_TIE, r = 3, top = py - r - 1;
   const side = (d) => `M${n(px + d)},${n(top)}C${n(px + d)},${n(py - 2)} ${n(px + d)},${n(py)} ${n(px + d)},${n(py + 1.4)}C${n(px + d)},${n(py + 5)}`;
   const leg = `${side(-0.85)} ${n(LIE_X - 2.6)},${n(y * 0.1)} ${n(LIE_X - 0.2)},${n(y + 4)}`, behind = `${side(0.85)} ${n(px + 2.6)},${n(py + 9)} ${n(LIE_X + 1.6)},4`;
   const into = (cord) => `<g clip-path="url(#${u}punch)">${cord}</g>`;
-  return `<svg viewBox="0 0 ${w} 42" width="${w}" ${label ? `role="img" aria-label="${label}"` : `aria-hidden="true"`} focusable="false">` +
+  return `<svg${tall ? ' class="is-tall"' : ""} viewBox="0 0 ${w} ${h + 2}" width="${w}" ${label ? `role="img" aria-label="${label}"` : `aria-hidden="true"`} focusable="false">` +
     `<defs><clipPath id="${u}punch"><path d="M-60,${n(py)}H400V90H-60Z"/><circle cx="${n(px)}" cy="${n(py)}" r="${r}"/></clipPath>` +
       `<linearGradient id="${u}dark" gradientUnits="userSpaceOnUse" x1="0" y1="${n(py - r)}" x2="0" y2="${n(py + r)}"><stop offset=".3" class="lt-dark"/><stop offset=".95" class="lt-dark" stop-opacity="0"/></linearGradient></defs>` +
     `<circle class="lt-punch-lip" cx="${n(px + 0.2)}" cy="${n(py + 0.35)}" r="${r + 0.35}"/><circle class="lt-punch" cx="${n(px)}" cy="${n(py)}" r="${r}"/>` +
-    into(cordStack(behind, CORD_W)) + leather(u, lying(w), w, LIE_H, LIE_X, y, leg) +
-    stamp("tag-type", TYPE_X, y + 4, type) + stamp("tag-hand", hx, y + 5.4, hand) + into(threaded(u, LIE_X, y, leg)) + `<circle cx="${n(px)}" cy="${n(py)}" r="${r}" fill="url(#${u}dark)"/></svg>`;
+    into(cordStack(behind, CORD_W)) + leather(u, lying(w, h), w, h, LIE_X, y, leg) +
+    stamp("tag-type", TYPE_X, tall ? 24.5 : y + 4, type) + stamp("tag-hand", hx, tall ? 44 : y + 5.4, hand) + into(threaded(u, LIE_X, y, leg)) + `<circle cx="${n(px)}" cy="${n(py)}" r="${r}" fill="url(#${u}dark)"/></svg>`;
 }

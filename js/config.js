@@ -159,7 +159,7 @@ export const DAILY_KEY = "swiftSongAssociation.daily";
 export const DAILY_PROGRESS_KEY = "swiftSongAssociation.dailyProgress";  // in-progress daily run, so a refresh/exit resumes instead of restarting
 export const DAILY_BOARD_KEY = "swiftSongAssociation.dailyBoard";
 export const DAILY_STREAK_KEY = "swiftSongAssociation.dailyStreak";
-export const DAILY_FRIEND_KEY = "swiftSongAssociation.friendBracelet";  // a friend's result, off the link they sent, until its day is over (takeFriendFromAddress)
+export const DAILY_FRIEND_KEY = "swiftSongAssociation.friendBracelet";  // up to four friends’ results a day, as the links they sent, until that day is over (takeFriendFromAddress)
 export const DAILY_OWNER_KEY = "swiftSongAssociation.dailyOwner";  // which tab holds today's daily run: see claimDailyRun (storage.js)
 // The claim is a heartbeat rather than a flag, so a tab that goes away without releasing frees
 // the day by going stale. The TTL sits above a minute on purpose: a backgrounded tab's timers

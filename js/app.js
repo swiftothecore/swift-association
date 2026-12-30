@@ -21021,8 +21021,9 @@ function setBraceletMemoryOpen(open) {
   const sheet = $("braceletMemory");
   if (guide) {
     guide.setAttribute("aria-expanded", open ? "true" : "false");
-    const pages = Number(guide.dataset.pages) || 0;
-    guide.querySelector("span").textContent = open ? `fold the page${pages === 1 ? "" : "s"}` : pages === 1 ? "look back at the page" : `look back at the ${pages} pages`;
+    const pages = Number(guide.dataset.pages) || 0, beside = Number(guide.dataset.friends) > 0;
+    guide.querySelector("span").textContent = open ? `fold the page${pages === 1 ? "" : "s"}` : pages === 1 ? "look back at the page"
+      : beside ? `see\u00a0the\u00a0${pages}\u00a0pages side\u00a0by\u00a0side` : `look back at the ${pages} pages`;
   }
   if (sheet) sheet.hidden = !open;
 }
@@ -21093,9 +21094,13 @@ function renderBraceletDetails(results, albums, opts) {
       : !(currentMode.seconds > 0) || (newSongRuleActive() && !words[i]) ? "you passed" : "the page ran out";
     const palette = opts.colors && typeof opts.colors === "object" ? opts.colors : albumPalette();
     // Their bead for the page beside this player's own, and never a word about who did better.
-    const friend = gameType === "daily" ? friendOn(dailyRunDate || todayKey()) : sameFriend();
-    const theirs = (i) => !friend ? "" : `<span class="bracelet-recap-bead is-friend">` +
-      `${beadPreviewSVG(friend.results[i] ? "gloss" : "clear", friend.results[i] ? palette[friend.albums[i]] : "none", i)}</span>`;
+    // Several friends' are narrower, side by side in the order their strands hang.
+    const friends = friendsOnPage(), many = friends.length > 1;
+    const bead = (f, i) => beadPreviewSVG(f.results[i] ? "gloss" : "clear", f.results[i] ? palette[f.albums[i]] : "none", i);
+    const theirs = (i) => many ? `<span class="recap-friends">${friends.map((f) => `<span>${bead(f, i)}</span>`).join("")}</span>`
+      : friends.length ? `<span class="bracelet-recap-bead is-friend">${bead(friends[0], i)}</span>` : "";
+    const theyDid = (i) => many ? ` · ${friends.filter((f) => f.results[i]).length} of your ${friends.length} friends got it`
+      : friends.length ? ` · your friend ${friends[0].results[i] ? "got it" : "missed it"}` : "";
     // The row is deliberately short of words. The finish rides along as a swatch and the
     // dangle is named only when it is one of the special ones: printing "glossy bead, correct
     // without a hint · star dangle" thirteen times down a clean run buried the two facts a
@@ -21144,7 +21149,7 @@ function renderBraceletDetails(results, albums, opts) {
         `<span class="bracelet-recap-bead">${beadPreviewSVG(finish, hue || undefined, i)}</span>` + theirs(i) +
         `<span class="bracelet-recap-page">${prompt ? `<b class="bracelet-recap-word">${escapeHtml(prompt)}</b> ` : ""}page ${i + 1}</span>` +
         `<span class="bracelet-recap-title">${miss && wrote[i] ? verdictMark("bad", "inl") + `<span class="sr-only">you wrote </span>` : ""}${act || title}` +
-          `<span class="sr-only"> · ${escapeHtml(BRACELET_FINISH_COPY[finish] || "")}${friend ? ` · your friend ${friend.results[i] ? "got it" : "missed it"}` : ""}</span></span>` +
+          `<span class="sr-only"> · ${escapeHtml(BRACELET_FINISH_COPY[finish] || "")}${theyDid(i)}</span></span>` +
         (meta ? `<div class="bracelet-recap-meta${miss ? "" : " meta-clauses"}">${meta}</div>` : "") + `</li>`;
     };
     // Every page of the run, thirteen at a time and the last thirteen first, as an endless back cover turns its
@@ -21159,9 +21164,11 @@ function renderBraceletDetails(results, albums, opts) {
     recap.innerHTML = (cuts > 1 ? `<div class="recap-pager"><span id="recapPagerLabel" aria-live="polite">${last13.says}</span><span class="bg-tracks-nav">` +
       `<button type="button" id="recapEarlier" class="bg-tracks-arrow" aria-controls="recapPages">${BG_ARROW_L}<span class="sr-only">Earlier pages</span></button>` +
       `<button type="button" id="recapLater" class="bg-tracks-arrow" aria-controls="recapPages" disabled>${BG_ARROW_R}<span class="sr-only">Later pages</span></button></span></div>` : "") +
-      (friend ? `<p class="recap-whose" aria-hidden="true"><span>you</span><span>friend</span></p>` : "") +
+      (friends.length ? `<p class="recap-whose" aria-hidden="true"><span>you</span><span>${many ? "friends" : "friend"}</span></p>` : "") +
       `<ol class="bracelet-recap-list" id="recapPages" start="${last13.first}">${last13.rows}</ol>`;
-    recap.classList.toggle("has-friend", !!friend);
+    recap.classList.toggle("has-friend", friends.length > 0);
+    recap.classList.toggle("has-friends", many);
+    if (many) recap.dataset.friends = friends.length;
     offerAskWord(recap);
     offerSetlist(recap);
     recapCut = 0;
@@ -21252,11 +21259,11 @@ function renderFinishedBracelet(results, albums, opts = {}) {
     el.classList.toggle("is-bare", !resolved.sealed && !results.includes(true));
   }
   const guide = $("braceletGuide");
-  if (guide) guide.dataset.pages = braceletFilledCount(results);   // the strip says how many it holds
+  if (guide) Object.assign(guide.dataset, { pages: braceletFilledCount(results), friends: friendsOnPage().length });   // the strip says how many it holds, and whether a friend's are beside them
   renderBraceletDetails(results, albums, resolved);
   if (!resolved.sealed) paintWordKeys(results, albums, resolved);
   renderSameLine();
-  if (sameFriend()) hangFriendStrand(null, sameFriend());
+  if (sameFriend()) hangFriendStrand(friendsOnPage());
   sayResults();
   // The run has just finished, so this is the moment its postmark is dated. A reopened Daily
   // passes the time it really finished at instead.
@@ -21825,7 +21832,7 @@ function inkOnPage(sel) {
 
 // The rule of the game just played, in one line for a stranger, longest first: the picture prints the first that fits
 // (pageHead in js/pictureframe.js). A lyric-only run asks for a lyric where the others ask for a song. A challenge has its own.
-function cardSays(friend) {
+function cardSays(friends) {
   const what = currentMode?.lyricOnly ? "lyric" : "song";
   const hers = (who) => `${/^[AEIOU]/.test(who) ? "An" : "A"} ${who} ${what}`;
   const each = (line) => [`${TOTAL_ROUNDS} words. ${line} for each.`];
@@ -21834,8 +21841,8 @@ function cardSays(friend) {
     return id ? [asSentences(currentChallenge.dark ? DARK_SAID[id] || offer : CHALLENGE_SAID[id])] : [];
   }
   if (gameType === "infinite") return [`${hers("Taylor Swift")} for every word, until the ${infiniteVariant === "sudden" ? "first" : "third"} miss.`];
-  if (friend) return [`${TOTAL_ROUNDS} words, two bracelets. ${hers("Taylor Swift")} for each word.`];
-  if (gameType === "daily") return [`The same ${TOTAL_ROUNDS} words for everyone. ${hers("Taylor Swift")} for each.`];
+  if (friends && gameType !== "daily") return [`${TOTAL_ROUNDS} words, two bracelets. ${hers("Taylor Swift")} for each word.`];
+  if (gameType === "daily") return [friends ? `${TOTAL_ROUNDS} words, ${countWord(1 + friends)} bracelets. ${hers("Taylor Swift")} for each word.` : `The same ${TOTAL_ROUNDS} words for everyone. ${hers("Taylor Swift")} for each.`];
   if (gameType === "album" && focusAlbum) return [...each(`${hers("Taylor Swift")} from ${albumInWords(focusAlbum)}`), ...each(`A ${what} from ${albumInWords(focusAlbum)}`), ...each(`A ${what} from this album`)];
   if (gameType === "guest" && guestRunId) return [...each(hers(GUESTS.find((g) => g.id === guestRunId)?.name || "guest")), ...each(`A guest’s ${what}`)];
   if (gameType === "lineup") return [`${TOTAL_ROUNDS} words, ${SHELF} artists, and a hand of goals to hold.`];
@@ -22050,15 +22057,17 @@ function buildCardMeta() {
   const best = newBest ? bestBeaten() : {};
   if (headline[0] && best.past) headline[0].past = true;
   if (story && best.old) stats.push({ v: best.old, l: "old best" });
-  // The friend's strand hung under this one goes along, as the page shows it (hangFriendStrand).
-  const friend = (dailyDate ? !dailyResultIsSealed() : sameFriend()) && $("friendStrand") ? { markup: $("friendStrand").querySelector(".bracelet").innerHTML, mine: `${score}/${TOTAL_ROUNDS}`,
-    score: `${(sameFriend() || friendOn(dailyRunDate || todayKey()))?.score ?? 0}/${TOTAL_ROUNDS}` } : null;
+  // The friends' strands hung under this one go along, as the page shows them (hangFriendStrand).
+  const hung = $("friendStrand"), friends = !hung ? [] : friendsOnPage().flatMap((f, i) => {
+    const strand = hung.querySelectorAll(".bracelet")[i];
+    return strand ? [{ markup: strand.innerHTML, score: `${f.score}/${TOTAL_ROUNDS}` }] : [];
+  });
   const base = gameType === "challenge" && !darkRun ? currentChallenge?.id : "";
   return {
     ...look,
     // The head: the part of the game, what was played, and what it asked. A Custom run says its own rules, with the clock in
     // words: "12s" is only clear beside a clock, and "title or lyric" is every other game's rule too, and goes unsaid.
-    shelf, title, says: cardSays(!!friend),
+    shelf, title, says: cardSays(friends.length),
     terms: gameType === "custom" ? customTermList(currentMode).map((t) => t.text).filter((t) => t !== "title or lyric").map((t) => t.replace(/^(\d+)s$/, (_, n) => plural(+n, "second") + " a page")) : null,
     // Its corner: the Daily's date, a won challenge's wax, or what the run left you holding (cardKeep).
     dailyDate, seal: gameType === "challenge" && challengeCard?.seal ? challengeCard.seal() : "", keep: cardKeep(),
@@ -22073,7 +22082,7 @@ function buildCardMeta() {
     artists: gameType === "lineup" ? lineupCovered().map((name) => {
       const alone = roundArtists.findIndex((a) => a?.length === 1 && a[0] === name);
       return { name, page: alone >= 0 ? alone : roundArtists.findIndex((a) => a?.includes(name)) };
-    }) : null, friend,
+    }) : null, friends, mine: `${score}/${TOTAL_ROUNDS}`,
     // The score, what is said about it, and the facts.
     headline, stats: stats.slice(0, 6),
     perfect: gameType === "lineup" ? lineupWholeHand() : perfect,   // the hand is what a lineup is judged on, here and on its page
@@ -25617,13 +25626,20 @@ function dailyAlbumShort(dateStr, first = "her debut") {
    are all letters, which is what parts the two numbers, so a miss can never go back to being a 0. /daily is a small page with a card
    of its own for the apps that draw one (.github/build/links.mjs), and sends everything after the ? on to here. The first links had
    no /daily, and the very first spelled it out, "?friend=2026-12-29.jafghbjldsacs.26" with 0 for a miss. They are in people's
-   chats, so all three are read for good. */
+   chats, so all three are read for good. /daily's card says "today's", so a day gone by is still copied without it, and gets
+   the front page's card. */
 const FRIEND_SHAPE = /^([1-9]\d{0,4})([a-lsx]{13})(\d{1,4})?$/;
 const FIRST_FRIEND_SHAPE = /^(\d{4}-\d{2}-\d{2})\.([a-ls0]{13})(?:\.(\d{1,4}))?$/;
+// The front of one that lost its end on the way. Cut inside the seconds it still reads as whole, and nothing can tell.
+const CUT_FRIEND_SHAPE = /^([1-9]\d{0,4})([a-lsx]{0,12})$/;
 function friendLink(dateStr) {
   const secs = Math.round(dailyShareTime || 0), no = dailySerial(dateStr);
   if (!no) return SITE_URL;   // from before the game was out, so it has no number to be found by
-  return `${SITE_URL}/daily?${+no}${strandMarks(roundResults, roundAlbums)}` + (secs > 0 && secs < 9999 ? secs : "");
+  return `${SITE_URL}/${dateStr === todayKey() ? "daily" : ""}?${strandKey({ day: dateStr, marks: strandMarks(roundResults, roundAlbums), time: secs < 9999 ? secs : 0 })}`;
+}
+// A strand as the address carries it, which is also how a friend's is kept.
+function strandKey(s) {
+  return `${+dailySerial(s.day)}${s.marks}${s.time || ""}`;
 }
 function readFriend(raw) {
   const short = FRIEND_SHAPE.exec(raw || "");
@@ -25635,76 +25651,128 @@ function readFriend(raw) {
   return { day, marks, results, albums: [...marks].map((c) => STUDIO_ALBUMS[c.charCodeAt(0) - 97] || null),
     score: results.filter(Boolean).length, time: secs ? +secs : null };
 }
-// Off the address as the notebook opens, and out of the bar, so a reload or a copied address does not carry it on. Kept until
-// its day is over. One from a day gone by is spoken of on this visit and never kept.
-let friendHere = null;
+/* Off the address as the notebook opens, and out of the bar, so a reload or a copied address does not carry it on.
+   Up to four are kept for a day, in the order their links were opened, which is all that is ever said about them, until that day is
+   over. They are kept as their links, a space between, so the one friend this key once held is a list of one. A fifth takes the
+   oldest one's place. One from a day gone by is spoken of on this visit and never kept. */
+const FRIENDS_A_DAY = 4;
+let friendHere = null;      // the friend this visit came in on, where they could not be kept
+let friendPressed = "";     // and the day, where they were
+let friendCut = null;       // a link that lost its end: its day, or "" where the cut fell inside the number
 function takeFriendFromAddress() {
   try {
     const params = new URLSearchParams(location.search);
-    const key = params.has("friend") ? "friend" : [...params.keys()].find((k) => FRIEND_SHAPE.test(k));
+    const key = params.has("friend") ? "friend" : [...params.keys()].find((k) => FRIEND_SHAPE.test(k) || (CUT_FRIEND_SHAPE.test(k) && !params.get(k)));
     if (!key) return;
     const raw = key === "friend" ? params.get(key) : key;
     params.delete(key);
     const qs = params.toString();
     history.replaceState(history.state, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
     friendHere = readFriend(raw);
-    if (friendHere?.day >= todayKey()) { localStorage.setItem(DAILY_FRIEND_KEY, raw); friendHere = null; }
+    if (!friendHere && !FRIEND_SHAPE.test(raw) && !FIRST_FRIEND_SHAPE.test(raw)) friendCut = readCutFriend(raw);
+    if (friendHere && isOwnStrand(friendHere)) friendHere = null;   // their own, pressed to see that it works: whoever is kept stays kept
+    if (friendHere?.day >= todayKey()) {
+      keepFriend(friendHere);
+      friendPressed = friendHere.day;
+      friendHere = null;
+    }
   } catch (e) { /* storage unavailable: this visit has it all the same */ }
 }
-function keptFriend() {
-  try { return readFriend(localStorage.getItem(DAILY_FRIEND_KEY)); } catch (e) { return null; }
+// The number is the day, and it is whole once a mark follows it.
+function readCutFriend(raw) {
+  const [, no, marks] = CUT_FRIEND_SHAPE.exec(raw || "") || [], day = marks ? keyPlus(LAUNCH_DATE, no - 1) : "";
+  return { day: day <= keyPlus(todayKey(), 1) ? day : "" };
+}
+// The same strand twice is one friend, in the place they first had.
+function eachFriendOnce(friends) {
+  return friends.filter((f, i) => friends.findIndex((g) => strandKey(g) === strandKey(f)) === i);
+}
+function keptFriends() {
+  try { return (localStorage.getItem(DAILY_FRIEND_KEY) || "").split(" ").map(readFriend).filter((f) => f && f.day >= todayKey() && !isOwnStrand(f)); } catch (e) { return []; }
+}
+function keepFriend(friend) {
+  const all = eachFriendOnce([...keptFriends(), friend]), days = [...new Set(all.map((f) => f.day))];
+  localStorage.setItem(DAILY_FRIEND_KEY, days.flatMap((day) => all.filter((f) => f.day === day).slice(-FRIENDS_A_DAY)).map(strandKey).join(" "));
 }
 // A player who presses the link they have just sent is not their own friend.
 function isOwnStrand(friend) {
   const own = loadDailyResult(friend.day);
   return !!own && strandMarks(own.roundResults || [], own.roundAlbums || []) === friend.marks && Math.round(own.tm || 0) === (friend.time || 0);
 }
+/* The friends whose strands belong on a day's page, in the order their links were opened. A day finished beside them has them filed
+   with it (fileFriends), so it opens with them from Stats next week or next year. */
+function friendsOn(dateStr) {
+  const filed = [].concat(loadDailyResult(dateStr)?.friends || []).map(readFriend);
+  return eachFriendOnce([...filed, ...keptFriends(), friendHere].filter((f) => f?.day === dateStr && !isOwnStrand(f))).slice(-FRIENDS_A_DAY);
+}
+function fileFriends(dateStr) {
+  const saved = loadDailyResult(dateStr), friends = friendsOn(dateStr).map(strandKey);
+  if (saved && friends.length && friends.join() !== [].concat(saved.friends || []).join()) saveDailyResult(dateStr, { ...saved, friends });
+}
+// Whoever hangs under the strand on the results page, for everything that page says of them.
+const friendsOnPage = () => (gameType === "daily" ? friendsOn(dailyRunDate || todayKey()) : [sameFriend()].filter(Boolean));
+
+/* What the leather tag says of a friend's Daily, the one place it is worded: tied to the ticket, and on the sheet that meets
+   somebody new (openSentDaily). It speaks for the link just pressed, or else for today's friends, or tomorrow's. `friend` with no
+   marks is a link that lost its end, and says no score. `done` is today's Daily finished here. On the `sheet` there is always
+   today's to play. `opens` is the finished day a press opens, when it is not today's. */
+function friendToName() {
+  const kept = keptFriends(), on = (day) => kept.filter((f) => f.day === day).at(-1);
+  return friendHere || on(friendPressed) || on(todayKey()) || kept.at(-1) || null;
+}
+function friendTagWords(friend, { done = false, sheet = false } = {}) {
+  const days = friend.day ? keyDiff(todayKey(), friend.day) : 0, near = Math.abs(days) < 7, many = friend.day ? friendsOn(friend.day).length : 0;
+  const named = (weekday) => new Date(friend.day + "T00:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", ...(near ? { weekday } : { month: "short", day: "numeric" }) });
+  const opens = days > 0 && friend.marks && loadDailyResult(friend.day) ? friend.day : "", all = many > 1 ? "see them all" : "see both";
+  const [says, hand, aloud] = !days ? [!friend.marks ? "from a friend" : many > 1 ? `${many} friends have played` : `A friend got ${friend.score} of ${TOTAL_ROUNDS}`, done ? all : "your turn"]
+    : days > 0 && friend.marks ? [`A friend got ${friend.score} on ${named("short")}`, opens ? all : "here’s today’s", `A friend got ${friend.score} on ${named("long")}`]
+    : [`That one ${days > 0 ? "was" : "is"} ${named("long")}’s`, days > 0 || sheet ? "here’s today’s" : "not yet"];
+  return { type: says.toUpperCase(), hand, said: `${aloud || says}, ${hand}`, opens };
+}
 // The results page's own tag laid on its side, tied through a hole in the foot of the ticket.
 function renderFriendTag(done) {
   $("friendTag")?.remove();
-  const today = todayKey();
-  let friend = keptFriend();
-  if (friend && friend.day < today) { try { localStorage.removeItem(DAILY_FRIEND_KEY); } catch (e) {} friend = null; }
-  friend ||= friendHere;
-  if (!friend || isOwnStrand(friend)) return;
-  const days = Math.round((Date.parse(today) - Date.parse(friend.day)) / 864e5);
-  const named = (o) => new Date(friend.day + "T00:00:00Z").toLocaleDateString("en-US", { timeZone: "UTC", ...o });
-  // A link opened the morning after: a day this player has finished too is theirs to compare, whatever today's ticket says.
-  const both = days > 0 && !!loadDailyResult(friend.day);
-  const [type, hand] = days === 0 || both ? [`A FRIEND GOT ${friend.score} OF ${TOTAL_ROUNDS}`, both || done ? "see both" : "your turn"]
-    : [`THAT ONE ${days > 0 ? "WAS" : "IS"} ${(Math.abs(days) < 7 ? named({ weekday: "long" }) : named({ month: "short", day: "numeric" })).toUpperCase()}’S`, days > 0 ? "here’s today’s" : "not yet"];
-  // Hung for today it is the ticket's own, and the ticket is the button. Hung for a day gone by it opens a page nothing else here does.
-  const tag = document.createElement(both ? "button" : "div");
-  if (both) tag.type = "button";
+  $("dailyBtn").removeAttribute("aria-describedby");
+  if (!keptFriends().length) { try { localStorage.removeItem(DAILY_FRIEND_KEY); } catch (e) {} }   // their day is over
+  const friend = friendToName();
+  if (!friend) return;
+  const { type, hand, said, opens } = friendTagWords(friend, { done });
+  // Hung for today it is the ticket's own, and the ticket is the button. Hung for a day gone by that both have played, it opens a
+  // page nothing else here does.
+  const tag = document.createElement(opens ? "button" : "div");
+  if (opens) tag.type = "button";
   tag.id = "friendTag";
   tag.className = "friend-tag";
-  tag.innerHTML = lyingTag(type, hand, `${type.toLowerCase()}, ${hand}`);
+  // Drawn both ways, and styles.css shows one: on a narrow phone, or with large text, it is two lines on a deeper piece.
+  tag.innerHTML = lyingTag(type, hand, said) + lyingTag(type, hand, said, hand, true);
   // It hangs off the ticket and reads as a way in, so a press on it is the ticket's. The ticket is the button, for a keyboard and a screen reader.
-  if (days >= 0) {
+  if (friend.day <= todayKey()) {
     tag.classList.add("is-way-in");
     // Opened as today's finished Daily is, not as a look back from the calendar, so its way home is this page.
-    tag.addEventListener("click", () => both ? showDailyResult(loadDailyResult(friend.day), friend.day) : $("dailyBtn").click());
+    tag.addEventListener("click", () => opens ? showDailyResult(loadDailyResult(opens), opens) : $("dailyBtn").click());
   }
   $("dailyBtn").after(tag);
+  if (!opens) $("dailyBtn").setAttribute("aria-describedby", "friendTag");   // Tab goes past a tag that is no button, so the ticket is read out with it
 }
-// The friend whose strand belongs on this day's page, if there is one.
-function friendOn(dateStr) {
-  const friend = [keptFriend(), friendHere].find((f) => f?.day === dateStr);
-  return friend && !isOwnStrand(friend) ? friend : null;
-}
-// Their strand under this player's, bead for bead, once this day is finished and unsealed. `friend` is given for a run that is no
-// day's: the same thirteen words, off a link of their own (sameFriend).
-function hangFriendStrand(dateStr, friend = friendOn(dateStr)) {
+/* Friends' strands under this player's, bead for bead, once a run is finished and unsealed. `friends` is a list of
+   { results, albums, score, time }, and `heading` stands in for the words over them. One is written up as the player's own is. More
+   lie close, in the order given and never sorted, with nothing hanging from them, so bead sits under bead all the way down. */
+function hangFriendStrand(friends, heading = "") {
   $("friendStrand")?.remove();
-  if (!friend) return;
-  const el = document.createElement("div");
+  if (!friends.length) return;
+  const many = friends.length > 1, el = document.createElement("div");
   el.id = "friendStrand";
-  el.className = "friend-strand";
-  const time = fmtTime(friend.time);
-  el.innerHTML = `<p class="friend-cap">a friend’s bracelet <span>${friend.score}/${TOTAL_ROUNDS}${time ? " · " + time : ""}</span></p>` +
-    `<div class="bracelet bracelet-finished" aria-hidden="true">${buildBraceletSVG(friend.results, 0, -1, friend.albums, { total: TOTAL_ROUNDS, tieText: String(TOTAL_ROUNDS), colors: albumPalette() })}</div>`;
+  el.className = `friend-strand${many ? " is-many" : ""}`;
+  const sum = (f) => [`${f.score}/${TOTAL_ROUNDS}`, fmtTime(f.time)].filter(Boolean).join(" · ");
+  const strand = (f) => `<div class="bracelet bracelet-finished" aria-hidden="true">${buildBraceletSVG(f.results, 0, -1, f.albums, { total: TOTAL_ROUNDS, tieText: String(TOTAL_ROUNDS), colors: albumPalette() })}</div>`;
+  el.innerHTML = !many ? `<p class="friend-cap">${heading || "a friend’s bracelet"} <span>${sum(friends[0])}</span></p>${strand(friends[0])}`
+    : `<p class="friend-cap">${heading || "friends’ bracelets<i>, as you opened them</i>"}</p>` + friends.map((f) => `<div class="friend-row"><p class="friend-sum">${sum(f)}</p>${strand(f)}</div>`).join("");
+  if (many) {
+    el.querySelectorAll(".trinket-dangle").forEach((d) => d.remove());
+    el.querySelectorAll(".bracelet > svg").forEach((svg) => svg.setAttribute("viewBox", "0 27 520 40"));   // cut to the beads
+  }
   ($("tradeTag") || $("resultBracelet")).after(el);
-  centreStrand(el.querySelector(".bracelet"));
+  el.querySelectorAll(".bracelet").forEach(centreStrand);
 }
 function renderDailyButtonState() {
   const btn = $("dailyBtn");
@@ -32539,15 +32607,18 @@ const shareDateLabel = (dateStr) =>
    answered it with, so two perfect days still read differently. Twelve coloured hearts, twelve
    studio albums, one each, re-records already filed under their original. The four shelves
    past the studio twelve (holiday, movies, written for others, collaborations) and any older
-   save that never recorded its album fall back to a star, which still means "got it". A miss
-   is a small square, deliberately not the big white one, which sits too close to TTPD's 🤍. */
+   save that never recorded its album fall back to a star, which still means "got it". */
 const SHARE_HEARTS = {
   "Taylor Swift": "💚", "Fearless": "💛", "Speak Now": "💜", "Red": "❤️", "1989": "🩵",
   "reputation": "🖤", "Lover": "🩷", "folklore": "🩶", "evermore": "🤎", "Midnights": "💙",
   "The Tortured Poets Department": "🤍", "The Life of a Showgirl": "🧡",
 };
+// A miss is not a heart, and it is clear on every color of bubble. The small white square it was all but vanished in the gray one
+// a friend reads, and a broken heart hides among the Reds of a bad day.
+const SHARE_MISS = "🔸";
+// Broken on purpose after the seventh: a phone's bubble has no room for 13, and broke them 10 and 3, or 11 and 2.
 const shareGrid = () => roundResults
-  .map((r, i) => (r ? SHARE_HEARTS[roundAlbums[i]] || "⭐" : "▫️")).join("");
+  .map((r, i) => (i === 7 ? "\n" : "") + (r ? SHARE_HEARTS[roundAlbums[i]] || "⭐" : SHARE_MISS)).join("");
 // Active solving time (sum of per-round answer seconds, capped per round) rides on the
 // score line: a fair, comparable number since everyone gets the same words. m:ss so
 // pasted results sort and compare cleanly.
@@ -32697,6 +32768,15 @@ function hangTag(o) {
     // The hitch is drawn on the tag's top edge, over the cord's end. It scales about that same point.
     tag.style.left = `${Math.round(at.x - TAG_W / 2 - lean)}px`;
     tag.style.top = `${Math.round(at.y)}px`;
+    // A friend's beads lie clear of it too: with large text on a narrow phone the tag hangs down to them.
+    const theirs = document.querySelector("#friendStrand .bracelet"), drawn = theirs?.querySelector("svg");
+    if (drawn) {
+      theirs.style.paddingTop = "";
+      const own = parseFloat(getComputedStyle(theirs).paddingTop) || 0, box = drawn.viewBox.baseVal;
+      const beads = theirs.offsetTop + own + (29 - box.y) * theirs.clientWidth / box.width;   // 29 is the top of a bead, in the drawing
+      const short = tag.offsetTop + (len + TAG_H + 2) * scale + 6 - beads;
+      if (short > 0) theirs.style.paddingTop = `${Math.ceil(own + short)}px`;
+    }
     const row = strand.parentNode.querySelector(".bracelet-keepsake");
     if (!row) return;
     row.style.marginTop = "";
@@ -32749,15 +32829,17 @@ function hangTag(o) {
 // The Daily's: it copies the day, or opens it first where it was sealed.
 function renderShareButton(dateStr, hidden) {
   let held = hidden;
+  fileFriends(dateStr);
   // A Daily reopened from the calendar is that day's result, not today's.
   const whose = dateStr && dateStr !== todayKey() ? "this result" : "today's result";
   hangTag({
     front: () => (held ? "open" : "copy"),
-    label: () => (held ? `Open ${whose}` : `Copy ${whose}, ${shareScoreLine()}, to paste anywhere`),
+    // It begins with what the leather says, which is what voice control listens for.
+    label: () => (held ? `Open to see ${whose}` : `Copy to trade: ${whose}, ${shareScoreLine()}, to paste anywhere`),
     text: () => dailyShareText(dateStr),
     said: "Copied. Paste it anywhere.",
-    hung: () => { if (!held) hangFriendStrand(dateStr); },
-    open: () => held && ((opened) => revealDailyResult(dateStr, { opened: () => { held = false; hangFriendStrand(dateStr); opened(); } })),
+    hung: () => { if (!held) hangFriendStrand(friendsOn(dateStr)); },
+    open: () => held && ((opened) => revealDailyResult(dateStr, { opened: () => { held = false; hangFriendStrand(friendsOn(dateStr)); opened(); } })),
   });
 }
 
@@ -47388,12 +47470,13 @@ function playedBefore() {
   return loadMetrics().roundsTotal > 0 || totalPlayed() > 0 || Object.keys(loadTypesPlayed()).length > 0;
 }
 // What a plain opening of the notebook comes to, once nothing else has asked for the screen.
-function greetAtFrontPage() { if (!finishLeftDaily()) maybeRunFirstRun(); }
+function greetAtFrontPage() { if (!finishLeftDaily() && !openSentDaily()) maybeRunFirstRun(); }
 
 /* The sheet a friend's link opens: the game's own briefing with their tag tied to it, over the front page.
    Like the welcome it waits for its answer, takes no step of history, and moves no focus until a key asks.
    Somebody who has never played gets it in the welcome's place, and meets the welcome only if they go to
-   the front page. `o.play` is what the stamp does, and without it there is no stamp. `o.tag` is what they did, and `o.own` says the
+   the front page. `o.play` is what the stamp does, and without it there is no stamp. `o.tag` is what they did, in
+   capitals, `o.hand` the script beside it, and `o.own` says the
    link was made here (isOwnLink), so nobody is called a friend. */
 function laySentSheet(o) {
   const m = document.createElement("div");
@@ -47409,7 +47492,7 @@ function laySentSheet(o) {
   const card = m.querySelector(".brief-card"), go = m.querySelector(".brief-go"), home = m.querySelector(".sent-home");
   const tag = document.createElement("div"), type = o.tag || "FROM A FRIEND", hand = o.own ? "go again" : o.hand || (o.play ? "your turn" : "one for later");
   tag.className = "friend-tag";
-  tag.innerHTML = lyingTag(type, hand, `${type.toLowerCase()}, ${hand}`);
+  tag.innerHTML = lyingTag(type, hand, o.said || `${type.toLowerCase()}, ${hand}`);
   m.querySelector(".brief-kicker").replaceWith(tag);
   // A game that can't be started from here leaves its terms off, and its goal goes up in their place.
   const terms = m.querySelector(".brief-terms"), over = o.shut ? m.querySelector(".brief-win") : terms;
@@ -47441,12 +47524,13 @@ function laySentSheet(o) {
     document.addEventListener("click", eat, true);
     setTimeout(() => document.removeEventListener("click", eat, true), 600);
     m.remove();
+    document.body.classList.remove("sent-open");
     releaseFirstRunBackground();
     if (!$("settingsModal").classList.contains("open")) document.body.classList.remove("modal-open");
   }
   document.addEventListener("keydown", keys, true);
   document.body.append(m);   // last in the body: ink.css counts what comes before <main>
-  document.body.classList.add("modal-open");
+  document.body.classList.add("modal-open", "sent-open");
   containFirstRunBackground(m);
   m.focus({ preventScroll: true });
   shieldFreshCard(card);
@@ -47459,6 +47543,7 @@ function laySentSheet(o) {
 function openSentGame() {
   const raw = sentRaw;
   sentRaw = "";
+  if (friendCut && !welcomeAhead()) notifyNote("a friend’s Daily", "That link was cut short", "Ask them to copy it again.");
   if (!raw) return false;
   const sent = readSent(raw, { words: playableWords, tracks: (album) => buildAlbumSheet(album, trackIndexNow())?.total || 0 });
   if (sent) { SENT_SHEETS[sent.kind](sent); return true; }
@@ -47504,6 +47589,23 @@ function openSentChallenge({ id, got, of }) {
     // Nobody new can start a shut one, so their stamp starts them off instead.
     ...(shut && fresh ? { shut, cls: "is-shut", hand: "one for later", stamp: "play a first game", play: () => { firstRunMode = "relaxed"; finishFirstRun(); startGame(); } }
       : { play: shut ? null : () => startChallenge(id, { briefed: true }) }) });
+}
+/* A friend's Daily, for somebody who has never been here: the Daily's own first card with their tag on it, where the welcome would
+   have been, since the welcome's one gold key starts another game on other words. A regular keeps the tag on the ticket. A link
+   from another day opens it too, and one that lost its end, and the tag says so. */
+let sentDailyLaid = false;   // put away for the front page, it does not come straight back over it
+function openSentDaily() {
+  const friend = !sentDailyLaid && welcomeAhead() && (friendToName() || friendCut);
+  if (!friend) return false;
+  sentDailyLaid = true;
+  const { type, hand, said } = friendTagWords(friend, { sheet: true }), theirs = friend.day === todayKey();
+  return laySentSheet({ name: "the Daily Challenge", cls: "sent-daily", tag: type, hand, said, stamp: "play today’s", door: "practice first",
+    card: dealCardHTML({ cat: "daily", token: randomToken("daily"), first: true, friends: theirs && Math.max(1, friendsOn(friend.day).length) }),
+    note: newHere(NEW_HERE.any),
+    // Either way on is an answer to the welcome, so it is not still to come. Practice is the game the welcome's own key starts,
+    // and it leaves the same front page: Start writing, and the Daily with the tag on it.
+    play: () => { firstRunMode = null; finishFirstRun(); startDaily(); },
+    open: () => { firstRunMode = "relaxed"; finishFirstRun(); startGame(); } });
 }
 // A bonus game's is the card the dice deal it on, whose rule says the whole game to somebody new. Its way
 // back is the front page, as it is off the dice. Track by Track's names its album, and the stamp goes straight to that sheet.

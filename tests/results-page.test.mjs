@@ -187,7 +187,7 @@ test("every page of a long run is in the list, thirteen at a time, from the last
   const nodes = {}, node = (id) => (nodes[id] ||= { on: {}, addEventListener(_, fn) { this.on.click = fn; }, focus() { doc.activeElement = this; } });
   const recap = { querySelector: () => null, classList: classes() }, doc = { querySelector: () => null, activeElement: null };
   const n = 30, results = Array.from({ length: n }, (_, i) => i % 9 !== 8);
-  const env = { $: (id) => (id === "braceletRecap" ? recap : id.startsWith("recap") ? node(id) : null), document: doc, TOTAL_ROUNDS: 13, escapeHtml, gameType: "infinite", friendOn: () => null, recapPool: [], roundHinted: [],
+  const env = { $: (id) => (id === "braceletRecap" ? recap : id.startsWith("recap") ? node(id) : null), document: doc, TOTAL_ROUNDS: 13, escapeHtml, gameType: "infinite", friendsOnPage: () => [], recapPool: [], roundHinted: [],
     BG_ARROW_L: "", BG_ARROW_R: "", IMPOSTOR_ACTS: {}, roundImpostorAct: [], roundMultiNamed: [], roundPrompts: [], BRACELET_FINISH_COPY: {}, BRACELET_TRINKET_COPY: {}, albumPalette: () => ({}), currentMode: { seconds: 10 },
     braceletFilledCount: (r) => r.length, roundWords: results.map((_, i) => "word" + (i + 1)), roundSongs: results.map(() => "Mine"), roundTimes: [], wroteOnMisses: () => [],
     commonRuleActive: () => false, comboRuleActive: () => false, newSongRuleActive: () => false };
@@ -229,7 +229,7 @@ test("the tag on a sealed Daily only opens it, and what was copied before is sti
   game.renderShareButton("2026-12-28", true);
   const btn = made[1];
   assert.match(btn.innerHTML, /\[front open\]/);
-  assert.equal(btn.attrs["aria-label"], "Open today's result", "the score is not in it");
+  assert.equal(btn.attrs["aria-label"], "Open to see today's result", "the score is not in it");
   await btn.on.click();
   assert.deepEqual([opened, copied], [["2026-12-28"], []]);
   assert.match(btn.innerHTML, /\[front copy\]/);

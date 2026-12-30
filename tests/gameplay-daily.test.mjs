@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { lift } from "./helpers/lift.mjs";
 import { strandMarks } from "../js/sentlinks.js";
+import { lyingTag } from "../js/tradetag.js";
 import { LAUNCH_DATE, SERIAL_DIGITS, STUDIO_ALBUMS, TOTAL_ROUNDS, DAILY_FRIEND_KEY } from "../js/config.js";
 
 const APP = "../../js/app.js";
@@ -234,7 +235,8 @@ test("a week over two months keeps its heading to one line, with the dash spaced
 
 /* ---------- A friend's bracelet ---------- */
 
-const friend = (over = {}) => lift(APP, ["dailySerial", "readFriend", "friendLink", "takeFriendFromAddress", "keptFriend", "isOwnStrand"], Object.assign(over, {
+const friend = (over = {}) => lift(APP, ["dailySerial", "readFriend", "readCutFriend", "friendLink", "strandKey", "takeFriendFromAddress", "eachFriendOnce", "keptFriends", "keepFriend", "isOwnStrand", "friendsOn", "fileFriends", "friendToName", "friendTagWords"], Object.assign(over, {
+  loadDailyResult: () => null, friendHere: null, friendPressed: "", friendCut: null, FRIENDS_A_DAY: 4, keyDiff: (a, b) => Math.round((Date.parse(a) - Date.parse(b)) / 864e5), CUT_FRIEND_SHAPE: new RegExp(app.match(/const CUT_FRIEND_SHAPE = \/(.*)\/;/)[1]),
   FRIEND_SHAPE: new RegExp(app.match(/const FRIEND_SHAPE = \/(.*)\/;/)[1]), FIRST_FRIEND_SHAPE: new RegExp(app.match(/const FIRST_FRIEND_SHAPE = \/(.*)\/;/)[1]), SERIAL_DIGITS: 4, STUDIO_ALBUMS, TOTAL_ROUNDS, LAUNCH_DATE, DAILY_FRIEND_KEY, SITE_URL: "https://x", todayKey: () => "2026-12-28",
   keyPlus: (k, n) => new Date(Date.parse(k) + n * 864e5).toISOString().slice(0, 10),
   strandMarks, ...over }));
@@ -244,6 +246,7 @@ test("a copied result comes back as the strand it was", () => {
   const roundAlbums = [...STUDIO_ALBUMS, "Holiday"], roundResults = roundAlbums.map((_, i) => i !== 4);
   const link = friend({ roundResults, roundAlbums, dailyShareTime: 96.6 }).friendLink("2026-12-28");
   assert.equal(link, "https://x/daily?16abcdxfghijkls97");
+  assert.equal(friend({ roundResults, roundAlbums, dailyShareTime: 96.6 }).friendLink("2026-12-27"), "https://x/?15abcdxfghijkls97", "a day gone by is not today's, which is what /daily's card says");
   const got = friend().readFriend(new URL(link).search.slice(1));
   assert.deepEqual([got.day, got.score, got.time, got.results, got.albums.slice(0, 4), got.albums[12]], ["2026-12-28", 12, 97, roundResults, STUDIO_ALBUMS.slice(0, 4), null]);
   assert.equal(friend({ roundResults, roundAlbums, dailyShareTime: 96.6 }).friendLink("2026-12-01"), "https://x", "a day from before the first has no number to be found by");
@@ -264,8 +267,8 @@ test("anything but that exact shape, for a day that has a ticket, is no friend a
 
 test("the link is taken off the address, and kept only if its day is not over", () => {
   const open = (search, storage = {}) => {
-    const store = {}, env = { friendHere: null, location: { search, pathname: "/", hash: "" }, history: { state: null, replaceState: (s, _, url) => { env.bar = url; } },
-      localStorage: { setItem: (k, v) => { if (storage.full) throw new Error("full"); store[k] = v; } } };
+    const store = {}, env = { location: { search, pathname: "/", hash: "" }, history: { state: null, replaceState: (s, _, url) => { env.bar = url; } },
+      localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { if (storage.full) throw new Error("full"); store[k] = v; } } };
     friend(env).takeFriendFromAddress();
     return [env.bar, store[DAILY_FRIEND_KEY] || null, env.friendHere?.day || null];
   };
@@ -273,7 +276,7 @@ test("the link is taken off the address, and kept only if its day is not over", 
   assert.deepEqual(open(`?${GOOD}=&fbclid=a`), ["/?fbclid=a", GOOD, null], "as some apps hand a bare key on");
   assert.deepEqual(open("?" + GOOD, { full: true }), ["/", null, "2026-12-28"], "this visit has it all the same");
   assert.deepEqual(open("?" + GOOD.replace("16", "15")), ["/", null, "2026-12-27"]);
-  assert.deepEqual(open("?friend=" + FIRST + "&intro=0"), ["/?intro=0", FIRST, null]);
+  assert.deepEqual(open("?friend=" + FIRST + "&intro=0"), ["/?intro=0", GOOD, null]);
   assert.deepEqual(open("?friend=" + FIRST.replace("-28", "-27")), ["/", null, "2026-12-27"]);
   assert.deepEqual(open("?friend=%3Cb%3E"), ["/", null, null]);
   assert.deepEqual(open("?word=love"), [undefined, null, null]);
@@ -285,4 +288,82 @@ test("a player's own link does not come back as a friend", () => {
   assert.equal(friend({ loadDailyResult: () => own }).isOwnStrand(f), true);
   assert.equal(friend({ loadDailyResult: () => ({ ...own, tm: 88 }) }).isOwnStrand(f), false);
   assert.equal(friend({ loadDailyResult: () => null }).isOwnStrand(f), false);
+});
+
+// A notebook to keep friends in: its storage, and the days finished in it.
+const notebook = (days = {}, today = "2026-12-28") => {
+  const store = {}, env = { todayKey: () => today, loadDailyResult: (d) => days[d] || null, saveDailyResult: (d, v) => { days[d] = v; }, history: { state: null, replaceState() {} },
+    localStorage: { getItem: (k) => store[k] ?? null, setItem: (k, v) => { store[k] = v; } } };
+  const f = friend(env);
+  return { ...f, env, store, days, kept: () => store[DAILY_FRIEND_KEY], press: (key) => { env.location = { search: "?" + key, pathname: "/", hash: "" }; f.takeFriendFromAddress(); } };
+};
+const A = "16aaaaaaaaaaaaa10", B = "16bbbbbbbbbbbbx20", C = "16cccccccccccxx30", D = "16dddddddddxxxx40", E = "16eeeeeeeeexxxx50", EAST = "17fffffffffffff60";
+
+test("four friends are kept for a day, in the order their links were opened", () => {
+  const n = notebook();
+  n.store[DAILY_FRIEND_KEY] = A;   // the one friend a notebook from before this kept
+  for (const link of [B, A, EAST, C]) n.press(link);
+  assert.deepEqual(n.friendsOn("2026-12-28").map((f) => f.score), [13, 12, 11], "and the same link again changes nothing");
+  assert.equal(n.friendsOn("2026-12-29").length, 1, "tomorrow's stands apart");
+  n.press(D); n.press(E);
+  assert.equal(n.kept(), [B, C, D, E, EAST].join(" "), "a fifth takes the oldest one's place");
+  n.env.todayKey = () => "2026-12-29";
+  assert.deepEqual(n.keptFriends().map(n.strandKey), [EAST], "until their day is over");
+});
+
+test("a first link as it once was, and rubbish beside a good one, still read", () => {
+  const n = notebook();
+  n.store[DAILY_FRIEND_KEY] = FIRST;
+  assert.deepEqual(n.keptFriends().map(n.strandKey), [GOOD]);
+  n.store[DAILY_FRIEND_KEY] = `nope ${A}  <b>`;
+  assert.deepEqual(n.keptFriends().map(n.strandKey), [A]);
+});
+
+const mine = (f) => ({ score: f.score, roundResults: f.results, roundAlbums: f.albums, tm: f.time });
+test("a player's own link leaves whoever is kept where they were", () => {
+  const n = notebook({ "2026-12-28": mine(friend().readFriend(B)) });
+  n.press(A); n.press(B);
+  assert.equal(n.kept(), A);
+  assert.equal(n.env.friendHere, null);
+});
+
+test("a day finished beside friends keeps them", () => {
+  const n = notebook({ "2026-12-28": mine(friend().readFriend(C)) });
+  n.press(A); n.press(B); n.fileFriends("2026-12-28");
+  assert.deepEqual(n.days["2026-12-28"].friends, [A, B]);
+  n.env.todayKey = () => "2027-03-01";
+  assert.deepEqual(n.friendsOn("2026-12-28").map(n.strandKey), [A, B], "long after they are forgotten");
+  n.fileFriends("2026-12-27");
+  assert.equal(n.days["2026-12-27"], undefined, "a day not played files nobody");
+  for (const bad of [7, "x", [null, {}, 4], [EAST]]) { n.days["2026-12-28"].friends = bad; assert.deepEqual(n.friendsOn("2026-12-28"), [], "a restored backup can hold anything"); }
+});
+
+test("the tag says one thing for each friend, late, early, many, or cut", () => {
+  const says = (n, o) => { const w = n.friendTagWords(n.friendToName() || n.env.friendCut, o); return [w.type, w.hand, w.said, w.opens]; };
+  const after = (links, days, o, today) => { const n = notebook(days, today); links.forEach(n.press); return says(n, o); };
+  assert.deepEqual(after([B]), ["A FRIEND GOT 12 OF 13", "your turn", "A friend got 12 of 13, your turn", ""]);
+  assert.deepEqual(after([B], {}, { done: true }).slice(0, 2), ["A FRIEND GOT 12 OF 13", "see both"]);
+  assert.deepEqual(after([A, B, C]).slice(0, 2), ["3 FRIENDS HAVE PLAYED", "your turn"]);
+  assert.deepEqual(after([A, B, C], {}, { done: true }).slice(0, 2), ["3 FRIENDS HAVE PLAYED", "see them all"]);
+  assert.deepEqual(after([A, EAST]).slice(0, 2), ["THAT ONE IS TUESDAY’S", "not yet"], "the link just pressed is the one asked about");
+  assert.deepEqual(after([A, EAST], {}, { sheet: true }).slice(0, 2), ["THAT ONE IS TUESDAY’S", "here’s today’s"]);
+  const SUN = "15abcxxxxxxxxxx90";
+  assert.deepEqual(after([A, SUN]), ["A FRIEND GOT 3 ON SUN", "here’s today’s", "A friend got 3 on Sunday, here’s today’s", ""]);
+  assert.deepEqual(after([A, SUN], { "2026-12-27": { score: 5, roundResults: [], roundAlbums: [] } }), ["A FRIEND GOT 3 ON SUN", "see both", "A friend got 3 on Sunday, see both", "2026-12-27"]);
+  assert.deepEqual(after(["8jafghxxldsxcx126"]).slice(0, 2), ["A FRIEND GOT 9 ON DEC 20", "here’s today’s"]);
+  assert.deepEqual(after(["16jafghxjl"]).slice(0, 2), ["FROM A FRIEND", "your turn"]);
+  assert.deepEqual(after(["15jafghxjl"]).slice(0, 2), ["THAT ONE WAS SUNDAY’S", "here’s today’s"]);
+  for (const [type, hand] of [after([A, B]), after([A], {}, { done: true }), after([SUN])]) assert.doesNotMatch(lyingTag(type, hand, "", hand, true), /NaN|undefined/);
+});
+
+test("a link that lost its end is known by its front, and its day where the number is whole", () => {
+  const cut = (key) => { const n = notebook(); n.press(key); return n.env.friendCut?.day ?? null; };
+  assert.deepEqual(["16jafghxjldsac", "15j", "16", "1", "99999j", "friend=%3Cb%3E"].map(cut), ["2026-12-28", "2026-12-27", "", "", "", ""]);
+  for (const other of [GOOD, "word=love", "16jafghxjldsac=1", "dev", "16JAF", "016a", "18dhegxjbaicfxl"]) assert.equal(cut(other), null, other);
+});
+
+test("the copied hearts break seven over six, and a miss is no heart", () => {
+  const src = app.slice(app.indexOf("const SHARE_HEARTS = "), app.indexOf("// Active solving time (sum"));
+  const grid = new Function("roundResults", "roundAlbums", src + "return shareGrid();")(Array.from({ length: 13 }, (_, i) => i !== 2), Array(13).fill("Red"));
+  assert.equal(grid, "❤️❤️🔸❤️❤️❤️❤️\n❤️❤️❤️❤️❤️❤️");
 });

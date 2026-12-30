@@ -11882,6 +11882,13 @@
   /* Smaller on the narrowest phones, so it clears the seal or the cover at the card's other corner. */
   @media (max-width: 374px) { .sent-sheet .friend-tag { zoom: 0.82; } }
   @media (min-width: 375px) { body[data-text-size="large"] :is(.sent-sheet .friend-tag, .dare-tag) { zoom: 1.1; } }
+  /* The Daily's has more to say, so it takes the whole of its line, and the ticket stands lower. Its double on the front page's own
+     ticket showed under the card's foot. */
+  .sent-sheet.sent-daily .friend-tag { zoom: 1; }
+  .sent-daily .deal-card .brief-heading { max-width: calc(100% - 92px); }
+  .sent-daily .deal-art { top: 58px; right: -10px; }
+  @media (max-width: 480px) { .sent-daily .deal-art { top: 54px; right: -3px; } }
+  body.sent-open #friendTag { visibility: hidden; }
   .sent-note { margin: 14px 0 0; font-family: var(--type); font-size: calc(12.5px + var(--text-size-adjust)); line-height: 1.5; color: var(--ink); text-wrap: pretty; }
   .sent-new { margin: 14px 0 0; padding: 9px 13px 10px; background: color-mix(in srgb, #efb73e 26%, transparent); font-family: var(--hand); font-size: calc(20px + var(--text-size-adjust)); line-height: 1.2; color: var(--ink); text-wrap: pretty; }
   /* The other ways on are the end row's own linen keys (.end-key), as wide together as the card over them. */
@@ -12978,6 +12985,8 @@
   }
   [data-reduce-motion="on"] .pages-fold::after { transition: none; }
   @media (pointer: coarse) { .pages-fold { min-height: 44px; } }
+  /* With a friend's pages in it the words are longer, and break into two even lines here, the arrow kept beside them. */
+  @media (max-width: 350px) { body[data-text-size="large"] .pages-fold:not([data-friends="0"])[aria-expanded="false"] > span { width: min-content; text-align: center; } }
 
   /* The sheet it opens. The box, the ruled paper and the shadow are all drawn on the sheet,
      and so exist only while somebody is reading it. */
@@ -13031,6 +13040,9 @@
     font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust)); line-height: 1.35;
   }
   .bracelet-recap-note { margin: 0 0 8px; }
+  /* A name that breaks starts its second line at the edge, clear of where the clipped dot stands. */
+  .bracelet-recap-meta.meta-clauses span { padding-left: 3ch; }
+  .bracelet-recap-meta.meta-clauses span::before { margin-left: -3ch; }
   /* A song named in the list opens its sheet. Nothing marks it at rest: the dotted line is the one under the charms' "5 more". */
   .recap-song {
     cursor: pointer; touch-action: manipulation; -webkit-tap-highlight-color: transparent;
@@ -13053,6 +13065,14 @@
     display: grid; grid-template-columns: 20px 34px; justify-items: center; gap: 0 10px; margin: 0; padding: 5px 3px 0;
     font-family: var(--type); font-size: calc(9.5px + var(--text-size-adjust)); line-height: 1.35; color: var(--ink-soft);
   }
+  .recap-friends { grid-column: 2; grid-row: 1 / span 2; display: flex; align-self: start; margin-top: 1px; }
+  .recap-friends > span { width: 17px; height: 21px; }
+  .recap-friends svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .has-friends { --friends: 34px; }
+  .has-friends[data-friends="3"] { --friends: 51px; }
+  .has-friends[data-friends="4"] { --friends: 68px; }
+  .has-friends .bracelet-recap-item { grid-template-columns: 20px var(--friends) 7rem minmax(0, 1fr); }
+  .has-friends .recap-whose { grid-template-columns: 20px var(--friends); }
   /* Which thirteen pages, and the arrows that turn them: the endless back cover's heading, on this sheet. */
   .recap-pager {
     display: flex; align-items: center; gap: 10px; min-height: 30px; padding: 3px 0 3px 3px;
@@ -13129,10 +13149,17 @@
     .bracelet-recap-item { grid-template-columns: 20px 5.8rem minmax(0, 1fr); }
     .has-friend .bracelet-recap-item { grid-template-columns: 20px 34px 4.8rem minmax(0, 1fr); column-gap: 8px; }
     .recap-whose { column-gap: 8px; }
+    /* The titles need the room, so four friends' beads stand two and two, and on the narrowest three do. */
+    .has-friends[data-friends="4"] { --friends: 34px; }
+    .has-friends .bracelet-recap-item { grid-template-columns: 20px var(--friends) 4.8rem minmax(0, 1fr); }
+    .recap-friends { flex-wrap: wrap; row-gap: 2px; }
+    .recap-friends > span { height: 19px; }
+    body[data-text-size="large"] .has-friends .recap-whose span + span { margin-left: 8px; }
   }
   @media (min-width: 360px) and (max-width: 389px) { .bracelet-recap-item { grid-template-columns: 20px 4.8rem minmax(0, 1fr); } }   /* room for the longest album's name on one line */
   @media (max-width: 359px) {
     .bracelet-recap-item { grid-template-columns: 20px 4.6rem minmax(0, 1fr); column-gap: 8px; }
+    .has-friends[data-friends="3"] { --friends: 34px; }
   }
 
   /* ---------- Results anthology: the lines you knew by heart, on a slip taped in ----------
@@ -21528,6 +21555,13 @@
     79%  { rotate: -1deg; }
     100% { rotate: 0deg; }
   }
+  /* High contrast: a darker leather, paler words, and an edge twice as wide, white at night and black by day. */
+  body[data-contrast="high"] :is(.trade-tag, .friend-tag) {
+    --lt-face: #4a2611; --lt-core: #3a1d0b; --lt-edge: #2a1406; --lt-lit: #7d5232; --lt-low: #2f170a;
+    --lt-groove: #2f170a; --lt-lip: #6b4327; --lt-gold: #ffe9b0; --lt-cut: #1f0e04;
+  }
+  body[data-contrast="high"] .lt-line { fill: #000; stroke: #000; stroke-width: 4; }
+  :root[data-theme="dark"] body[data-contrast="high"] .lt-line { fill: #fff; stroke: #fff; }
   /* One leg of the cord goes behind the card and one before it, so the card lies between them. */
   .tag-thread { position: absolute; left: 0; top: 0; display: block; overflow: visible; pointer-events: none; }
   .tag-thread--front { z-index: 1; }
@@ -21539,7 +21573,8 @@
   }
   .trade-tag-card.is-turning { transform: scaleX(0.03); transition: transform 0.15s cubic-bezier(0.6, 0, 0.85, 0.45); }
   .trade-tag-card:active { translate: 0 1px; }
-  .trade-tag-card:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 4px; }
+  .trade-tag-card:focus-visible { outline: 1.5px dashed var(--ink-soft); outline-offset: 5px; }   /* the stitches of the keys beside it */
+  body[data-contrast="high"] .trade-tag-card:focus-visible { outline: 2px dashed var(--ink); }
   .tag-face { position: absolute; inset: 0; display: block; width: 100%; height: 100%; overflow: visible; }
   .trade-tag[data-side="front"] .tag-face--back,
   .trade-tag[data-side="back"] .tag-face--front { visibility: hidden; }
@@ -21559,6 +21594,19 @@
   .friend-tag svg { display: block; overflow: visible; max-width: calc(100% - 4px); height: auto; transform: rotate(-1.1deg); transform-origin: 16px -13px; }
   .friend-tag .tag-type { font-size: 12px; letter-spacing: 1px; }
   .friend-tag .tag-hand { font-size: 18px; }
+  /* On a narrow phone, or a phone with large text, the ticket's own is two lines on a deeper piece, or its words shrink to fit. */
+  #friendTag > .is-tall { display: none; }
+  @media (max-width: 374px) {
+    #friendTag { height: 60px; }
+    #friendTag > .is-tall { display: block; }
+    #friendTag > svg:not(.is-tall) { display: none; }
+  }
+  @media (max-width: 480px) {
+    body[data-text-size="large"] #friendTag { height: 60px; zoom: 1.12; }
+    body[data-text-size="large"] #friendTag > .is-tall { display: block; }
+    body[data-text-size="large"] #friendTag > svg:not(.is-tall) { display: none; }
+  }
+  @media (min-width: 481px) { body[data-text-size="large"] #friendTag { zoom: 1.1; } }
   /* Hung for a day gone by that both have played, the tag is a button of its own. */
   button.friend-tag { display: block; padding: 0; border: 0; background: none; color: inherit; text-align: left; }
   /* At the foot of an open challenge's card, where it copies the link to that challenge. */
@@ -21575,6 +21623,15 @@
   .friend-cap span { margin-left: 7px; font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); letter-spacing: .5px; }
   @media (max-width: 560px) { .friend-cap { padding-left: 8px; text-align: left; white-space: nowrap; } }   /* clear of the copy tag, which hangs lower than this on a phone */
   @media (max-width: 350px) { .friend-cap { font-size: 17px; } .friend-cap span { margin-left: 5px; font-size: 10px; letter-spacing: 0; } }
+  @media (max-width: 374px) { .friend-cap i { display: none; } body[data-text-size="large"] .friend-cap span { margin-left: 5px; font-size: 10px; letter-spacing: 0; } }
+  @media (max-width: 430px) { body[data-text-size="large"] .friend-cap i { display: none; } }
+  /* Two friends or more: one heading, a line of figures each, and their beads close under this player's own. */
+  .friend-strand.is-many { margin-bottom: 14px; }
+  .is-many .friend-cap { max-width: 520px; margin: 0 auto 5px; padding-left: 8px; text-align: left; }
+  .friend-cap i { font-style: normal; }
+  .friend-row + .friend-row { margin-top: 7px; }
+  .friend-row .bracelet { padding: 0; margin-bottom: 0; }
+  .friend-sum { max-width: 520px; margin: 0 auto; padding-left: 8px; font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); line-height: 1.2; letter-spacing: .5px; color: var(--ink-soft); }
 
   /* Reduced motion is attribute-driven so the in-app "reduce motion" setting can
      OVERRIDE the OS preference (force ON beats a media query; force OFF restores

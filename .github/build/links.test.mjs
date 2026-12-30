@@ -120,7 +120,7 @@ test("every link the game makes is one of these pages, and comes through it whol
     // index.html turns /?/ruthless&x into /ruthless?x before the game reads it.
     assert.ok(sent.readSent(sent.takeSent(new URLSearchParams(to.search.replace(/^\?\/ruthless&/, "?")), panel), game), link);
   }
-  assert.match(read("js/app.js"), /return `\$\{SITE_URL\}\/daily\?/);
+  assert.match(read("js/app.js"), /return `\$\{SITE_URL\}\/\$\{dateStr === todayKey\(\) \? "daily" : ""\}\?/);
 });
 
 test("search engines are told each one is the front page, and one that carries something never says an address to swap a friend's for", () => {
