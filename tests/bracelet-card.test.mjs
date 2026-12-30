@@ -3,7 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { CHALLENGES, CHALLENGE_SAID, DARK_SAID, ALBUM_COLORS } from "../js/config.js";
-import { buildBraceletSVG } from "../js/bracelet.js";
+import { buildBraceletSVG, braceletLayout } from "../js/bracelet.js";
 import { songSwipe, contrast } from "../js/songswipe.js";
 
 // A ruler that knows only that type is wider than the hand.
@@ -50,10 +50,26 @@ test("the foot always has the way to the game, once, beside any name the noteboo
   }
 });
 
+test("the words before a challenge's address stand right beside it, signed or not", () => {
+  for (const signature of ["", "Al"]) {
+    const { svg } = F.pageFoot({ vars: DAY, signature }, 400, { address: "swiftassociation.com/dare/the-1", lead: "try it at" });
+    const at = (words) => new RegExp(`<text x="([\\d.]+)" y="([\\d.]+)" text-anchor="end"[^>]*>${words}<`).exec(svg).slice(1).map(Number);
+    const [lead, y] = at("try it at"), [address, under] = at("swiftassociation.com/dare/the-1");
+    assert.equal(y, under);
+    assert.ok(Math.abs(address - F.measureText("swiftassociation.com/dare/the-1", F.typeFont(20, true)) - lead - 12) < 2, `${lead} to ${address}`);
+  }
+});
+
+test("a run without an end counts what it took: songs, or lines on Lyricist", () => {
+  const meta = app.match(/function buildCardMeta\(\)[\s\S]*?\n}\n/)[0];
+  assert.equal(meta.split('v: correct + "/" + roundResults.length, l: `${what}s ${done}`').length, 3, "Infinite, and an endless Custom run");
+});
+
 test("what each game and each challenge asked fits its line, whole", () => {
   for (const c of CHALLENGES) for (const line of [CHALLENGE_SAID[c.id], ...(c.hard ? [DARK_SAID[c.id] || c.hard.offer] : [])]) {
     assert.ok(line, c.id);
-    assert.ok(line.length <= 62, `${c.id}: ${line.length} letters`);
+    assert.ok(line.length <= 61, `${c.id}: ${line.length} letters`);   // and its full stop: a line that is one too long is left off the picture altogether
+    assert.doesNotMatch(line, /'/, "curly, as everything else in type is");
   }
 });
 
@@ -81,6 +97,34 @@ test("a highlighter is the album's color, or the title's own where a title names
   assert.notDeepEqual(songSwipe("Maroon", "#33447a"), songSwipe("Anti-Hero", "#33447a"));
   assert.deepEqual(songSwipe("Maroon", "#33447a"), songSwipe("Maroon", "#aa0000"), "maroon is maroon wherever it is filed");
   assert.match(app, /--swipe-day:\$\{byDay\}/, "the results page asks the same table");
+});
+
+test("the song One Of A Kind sends you for is marked in its own color while it is played, as on its results page", () => {
+  const banner = app.match(/function renderNewSongBanner\(\)[\s\S]*?\n}\n/)[0], head = app.match(/function setHuntHeadline\(won\)[\s\S]*?\n}\n/)[0], css = read("styles.css");
+  for (const part of [banner, head]) assert.match(part, /huntedInks\(challengeTargetSong\)/);
+  for (const [name, when] of [["", "day"], [':root\\[data-theme="dark"\\] ', "night"]]) assert.match(css, new RegExp(`\\n  ${name}\\.chall-banner\\.is-hunt \\.chall-prog-name\\.is-found \\{\\s*--hl: var\\(--swipe-${when}\\)`));
+});
+
+test("the rule stops the same distance from both sides of the key on it, and every piece ends on a whole dash", () => {
+  const strand = buildBraceletSVG([true, false], 0, -1, ["Red", null], {}), svg = card({ braceletMarkup: strand, beadKey: { hit: "a song, in its album’s color", miss: "a miss" } });
+  const lines = [...svg.matchAll(/<line x1="([\d.]+)" y1="[\d.]+" x2="([\d.]+)" y2="[\d.]+" stroke-dasharray="4 ([\d.]+)"/g)].map((m) => m.slice(1).map(Number));
+  assert.equal(lines.length, 2);
+  assert.equal(lines[0][0], F.L);
+  assert.equal(lines[1][1], F.R);
+  assert.ok(Math.abs((lines[0][1] - F.L) - (F.R - lines[1][0])) < 0.2, "the key is in the middle");
+  for (const [a, b, space] of lines) { const over = (b - a - 4) % (4 + space); assert.ok(Math.min(over, 4 + space - over) < 0.2, `${a} to ${b}`); }
+});
+
+test("a picture is twice its size, until it is so long that a phone would give up on it", () => {
+  assert.deepEqual(F.pixelsFor(808, 820), [1616, 1640]);
+  const [w, h] = F.pixelsFor(808, 2989);
+  assert.ok(w * h < 5.01e6 && w >= 1080, `${w} by ${h}`);
+});
+
+test("a run too long for its picture comes in off the coil, at the end of the row where the coil is", () => {
+  const first = (pages) => braceletLayout(pages, 0, pages, true, true).rows[0];
+  assert.equal(braceletLayout(325, 0, 325, true, true).omitted, 0);
+  assert.equal(first(400).dir, 1);
 });
 
 test("the app supplies difficulty and an explicit hint count to keepsakes", () => {

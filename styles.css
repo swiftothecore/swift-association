@@ -11051,7 +11051,7 @@
   }
   :root[data-theme="dark"] .chall-banner-tag { color: var(--red-pen); border-color: color-mix(in srgb, var(--red-pen) 50%, transparent); }
   /* An album's name on the banner prints in the album's colour, by the rule beside .album-tag. */
-  .chall-banner-tag.is-album { border-color: currentColor; }
+  .chall-banner .chall-banner-tag.is-album { border-color: currentColor; }
   /* Deep Cut's live album tally, and the names the other rules print on the row */
   .chall-prog-name { font-weight: 700; }
   .chall-pips { display: inline-flex; gap: 4px; margin: 0 8px; vertical-align: middle; }
@@ -11382,14 +11382,17 @@
   .hunt-name .chall-banner-tag { margin-right: 5px; vertical-align: 0.24em; }
   .is-hunt .chall-prog-name { font-family: var(--hand); font-size: calc(23px + var(--text-size-adjust)); letter-spacing: 0; }
   .is-hunt .chall-pip { width: 8px; height: 8px; }
-  /* Found: the title keeps its ink and takes a swipe of the gold highlighter. */
-  .is-hunt .chall-prog-name.is-found {
-    --hl: rgba(247, 201, 72, 0.6); padding: 0 6px; margin: 0 -2px; -webkit-box-decoration-break: clone; box-decoration-break: clone;
+  /* Found: a swipe of the highlighter in the song's own color, as its results page has it (.hunt-song), so the title goes into the page's ink. */
+  .chall-banner.is-hunt .chall-prog-name.is-found {
+    --hl: var(--swipe-day); color: var(--ink); padding: 0 6px; margin: 0 -2px; -webkit-box-decoration-break: clone; box-decoration-break: clone;
     background:
       linear-gradient(104deg, transparent 0 3px, var(--hl) 3px 8px, transparent 11px calc(100% - 11px), var(--hl) calc(100% - 8px) calc(100% - 3px), transparent calc(100% - 3px)) 0 72% / 100% 62% no-repeat,
       linear-gradient(104deg, transparent 0 3px, var(--hl) 3px calc(100% - 3px), transparent calc(100% - 3px)) 0 72% / 100% 62% no-repeat;
   }
-  :root[data-theme="dark"] .is-hunt .chall-prog-name.is-found { --hl: rgba(242, 184, 56, 0.34); }
+  :root[data-theme="dark"] .chall-banner.is-hunt .chall-prog-name.is-found {
+    --hl: var(--swipe-night);
+    background-image: linear-gradient(104deg, transparent 0 3px, var(--hl) 3px calc(100% - 3px), transparent calc(100% - 3px));
+  }
   .is-hunt .hunt-name .vmark { width: 20px; height: 20px; margin: 0 0 0 8px; vertical-align: -3px; }
   @media (max-width: 620px) { .chall-banner.is-hunt { padding: 0 48px 0 24px; } }   /* clear of the seal on the fore-edge */
   @media (max-width: 480px) { .is-hunt .chall-prog-name { font-size: calc(21px + var(--text-size-adjust)); } }
@@ -15135,7 +15138,7 @@
   :root[data-theme="dark"] body:not([data-contrast="high"]) :is(.album-tag, .ms-album, .lyric-fullsong, .deepcut-note-album, .chall-banner .is-album, .hunt-missed b, .hunt-song, .tally-album, .vw-also b) {
     color: color-mix(in oklab, var(--name-hue) 46%, var(--ink));
   }
-  /* A found title is written over the highlighter, so at night it takes the page's full ink. */
+  /* A found title is written over the highlighter, so at night too it takes the page's full ink. */
   :root[data-theme="dark"] body:not([data-contrast="high"]) :is(.hunt-song, .chall-banner .is-album).is-found {
     color: var(--ink);
   }

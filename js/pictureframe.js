@@ -243,11 +243,13 @@ const markWidth = (size) => measureText("Sw\u0131ft to the Song Association", ha
 export function wordmark(look, x = L, y = 80, width = COL) {
   const mark = look.mark || { ink: look.vars.ink, gold: "#b8860b", trim: "#c89b2c" };
   const size = Math.floor((width + 2) / markWidth(1000) * 10000) / 10, W = markWidth(size), left = x - inkIn("S", size);
-  const iAt = left + measureText("Sw", handFont(size)), k = W / 320;
+  const wide = (t) => measureText(t, handFont(size)), iAt = left + wide("Sw"), k = W / 320;
+  // Its three parts are each put where they stand in the whole line: WebKit drops the kerning at a <tspan>, and the name ran past its underline.
+  const part = (t, x, fill) => `<text x="${x.toFixed(2)}" y="${y}" font-family="Caveat" font-weight="700" font-size="${size}" fill="${fill}">${t}</text>`;
   const lay = (cx, cy, w, rot, d, attrs) => `<g transform="translate(${(iAt + cx * size).toFixed(2)} ${(y + cy * size).toFixed(2)}) rotate(${rot}) scale(${(w * size / 24).toFixed(4)}) translate(-12 -12)"><path d="${d}" ${attrs}/></g>`;
   return `<g transform="rotate(-1.2 ${(left + W / 2).toFixed(1)} ${(y - size * 0.3).toFixed(1)})">` +
     `<g transform="translate(${left.toFixed(2)} ${(y + 0.774 * size - 34 * k).toFixed(2)}) scale(${k.toFixed(4)})"><path d="${MARK_SWASH}" fill="none" stroke="${mark.trim}" stroke-width="2.35" stroke-linecap="round" opacity=".85"/></g>` +
-    `<text x="${left.toFixed(2)}" y="${y}" font-family="Caveat" font-weight="700" font-size="${size}" fill="${mark.ink}">Sw\u0131ft to the <tspan fill="${mark.gold}">Song</tspan> Association</text>` +
+    part("Sw\u0131ft to the", left, mark.ink) + part("Song", left + wide("Sw\u0131ft to the Song") - wide("Song"), mark.gold) + part("Association", left + W - wide("Association"), mark.ink) +
     lay(0.185, -0.52, 0.27, -8, MARK_STAR, `fill="${mark.trim}" stroke="${mark.trim}" stroke-width="1.1" stroke-linejoin="round"`) +
     (mark.gild ? lay(0.345, -0.645, 0.155, 6, MARK_GILD, `fill="${mark.gild}"`) : "") + `</g>`;
 }
@@ -288,19 +290,22 @@ function darkChip(look, text, x, mid, w) {
 }
 
 /* ---------- The rule across the page ----------
-   Dashed, and for a perfect run the way a finished sum is ruled off: twice, in gold, both lines the same. */
-export function pageRule(look, y, perfect = false) {
-  const ink = inks(look);
-  return perfect
-    ? `<path d="M${L + 1} ${y - 3}H${R - 1}M${L + 1} ${y + 3}H${R - 1}" fill="none" stroke="${ink.rule}" stroke-width="2" stroke-linecap="round"/>`
-    : `<line x1="${L}" y1="${y}" x2="${R}" y2="${y}" stroke="${ink.soft}" stroke-dasharray="4 5" stroke-width="${look.highContrast ? 1.5 : 1}" opacity="${look.highContrast ? 1 : 0.45}"/>`;
+   Dashed, and for a perfect run the way a finished sum is ruled off: twice, in gold, both lines the same. `gap` is where it
+   stops for something standing on it, [from, to]. Every piece of it ends on a whole dash. */
+export function pageRule(look, y, perfect = false, gap = null) {
+  const ink = inks(look), pieces = gap ? [[L, gap[0]], [gap[1], R]] : [[L, R]], n = (v) => +v.toFixed(1);
+  if (perfect) return `<path d="${[y - 3, y + 3].flatMap((at) => pieces.map(([a, b]) => `M${n(a + 1)} ${at}H${n(b - 1)}`)).join("")}" fill="none" stroke="${ink.rule}" stroke-width="2" stroke-linecap="round"/>`;
+  return `<g stroke="${ink.soft}" stroke-width="${look.highContrast ? 1.5 : 1}" opacity="${look.highContrast ? 1 : 0.45}">` + pieces.map(([a, b]) => {
+    const dashes = Math.max(1, Math.round((b - a - 4) / 9));
+    return `<line x1="${n(a)}" y1="${y}" x2="${n(b)}" y2="${y}" stroke-dasharray="4 ${((b - a - 4) / dashes - 4).toFixed(3)}"/>`;
+  }).join("") + `</g>`;
 }
 
 /* ---------- The foot ----------
    The player's name at the left with the heart hands. At the right the way to the game, which no picture can be pressed for,
    so it is set to be read; and small over it, `over`: the day, or whatever else the picture wants said last.
-   `address` is any address of the game's, and stands beside the name. With `lead`, the few words in the hand before it ("try it
-   at"), or too long for that, it has a line of its own. When nobody has signed the notebook the game does, in the gold hand: with
+   `address` is any address of the game's, and stands beside the name. With `lead`, the few words in the hand right before it ("try
+   it at"), or too long for that, it has a line of its own. When nobody has signed the notebook the game does, in the gold hand: with
    its address, which is then not printed again, or with the lead. */
 const SIGN = `Caveat, 'Bradley Hand', 'Segoe Script', cursive`;   // the page's own list (--hand), so a letter Caveat is not carrying is still handwriting
 function heartHands(markup, x, y, fill) {
@@ -310,23 +315,23 @@ function heartHands(markup, x, y, fill) {
 export function pageFoot(look, top, { over = "", address = ADDRESS, lead = "" } = {}) {
   const ink = inks(look), GAP = 24, HANDS = look.heartHands ? 60 : 0, y = top + 40, signFont = (px) => `700 ${px}px ${SIGN}`;
   const wide = (px) => measureText(address, typeFont(px, true)), name = String(look.signature || "").trim();
-  const sign = (words, least, room, turn, hands = true) => {
-    const px = fitSize(words, room - (hands ? HANDS : 0), 34, least, signFont), text = fitText(words, signFont(px), room - (hands ? HANDS : 0));
+  const sign = (words, least, room, turn) => {
+    const px = fitSize(words, room - HANDS, 34, least, signFont), text = fitText(words, signFont(px), room - HANDS);
     return `<g transform="rotate(${turn} ${L} ${y})">` + hand(text, L, y, px, { fill: ink.sign, family: SIGN }) +
-      (hands ? heartHands(look.heartHands, L + measureText(text, signFont(px)) + 14, y - 30, ink.sign) : "") + `</g>`;
+      heartHands(look.heartHands, L + measureText(text, signFont(px)) + 14, y - 30, ink.sign) + `</g>`;
   };
   const day = (up) => over ? type(over, R, y - up, TYPE, { fill: ink.soft, at: "end" }) : "";
-  const way = (px, at = y) => type(address, R, at, px, { fill: ink.ink, bold: true, at: "end" });
+  const way = (px, at = y, fill = ink.soft) => type(address, R, at, px, { fill: ink.ink, bold: true, at: "end" }) +
+    (lead ? hand(lead, R - wide(px) - 12, at, 26, { fill, at: "end" }) : "");
+  const small = [20, TYPE].find((n) => wide(n) <= COL - 120) || TYPE;   // where the address has the line to itself, but for its lead
   if (!name) {
-    const small = [20, TYPE].find((n) => wide(n) <= COL - GAP - 120) || TYPE;
-    if (lead) return { svg: sign(lead, 24, COL - wide(small) - GAP, 0, false) + day(27) + way(small), typed: [y - 27, y], bottom: y + 44 };
+    if (lead) return { svg: day(27) + way(small, y, ink.sign), typed: [y - 27, y], bottom: y + 44 };
     return { svg: sign(address, 24, COL - (over ? measureText(over, typeFont(TYPE)) + GAP : 0), -1.4) + day(0), typed: over ? [y] : [], bottom: y + 44 };
   }
   const px = !lead && [24, 22, 20].find((n) => wide(n) <= COL - GAP - Math.min(measureText(name, signFont(30)) + HANDS, 280));
   if (px) return { svg: sign(name, 24, COL - wide(px) - GAP, -3) + day(27) + way(px), typed: [y - 27, y], bottom: y + 44 };
-  const low = y + 35, small = [20, TYPE].find((n) => wide(n) <= COL - 120) || TYPE;
-  return { svg: sign(name, 24, COL - measureText(over, typeFont(TYPE)) - GAP, -3) + day(0) + way(small, low) +
-    (lead ? hand(lead, R - wide(small) - 12, low, 26, { fill: ink.soft, at: "end" }) : ""), typed: [y, low], bottom: low + 42 };
+  const low = y + 35;
+  return { svg: sign(name, 24, COL - measureText(over, typeFont(TYPE)) - GAP, -3) + day(0) + way(small, low), typed: [y, low], bottom: low + 42 };
 }
 
 /* ---------- The sheet ----------
@@ -366,7 +371,12 @@ function ruling(h, typed, stroke) {
 }
 
 /* ---------- Out of the game ---------- */
-const SCALE = 2;
+// How many pixels a picture w by h is made with: two to a unit, or as near that as five million in all allow. A run of 325 pages
+// was twice as many, and a phone's share sheet only waits a few seconds for a picture.
+export function pixelsFor(w, h) {
+  const k = Math.min(2, Math.sqrt(5e6 / (w * h)));
+  return [Math.round(w * k), Math.round(h * k)];
+}
 let oak = null;   // the phone's picture of the desk (styles.css), fetched the first time a picture is made
 async function deskUnder(night) {
   oak ||= fetch(new URL("../textures/oak-phone.webp", import.meta.url)).then((r) => r.ok ? r.blob() : Promise.reject()).then((b) => createImageBitmap(b)).catch(() => { oak = null; return null; });
@@ -378,11 +388,14 @@ async function deskUnder(night) {
     if (night) { ctx.fillStyle = "rgba(17,8,2,0.78)"; ctx.fillRect(0, 0, w, h); }
   };
 }
-// Rasterise an SVG string to a PNG blob at twice its size. The SVG is asked for at the size it is drawn, never enlarged on the
+// Rasterise an SVG string to a PNG blob (pixelsFor). The SVG is asked for at the size it is drawn, never enlarged on the
 // canvas: WebKit works a filter out at the picture's own size and stretches that, so every bead, seal, and stamp blurred.
 // `under(ctx, w, h)` paints what lies beneath it. Rejects on any failure, so a caller can say so.
 export async function rasterisePng(svg, under = null) {
-  const big = svg.replace(/^<svg\b[^>]*>/, (open) => open.replace(/ (width|height)="([\d.]+)"/g, (_, side, n) => ` ${side}="${n * SCALE}"`));
+  const big = svg.replace(/^<svg\b[^>]*>/, (open) => {
+    const [w, h] = pixelsFor(+/ width="([\d.]+)"/.exec(open)[1], +/ height="([\d.]+)"/.exec(open)[1]);
+    return open.replace(/ (width|height)="[\d.]+"/g, (_, side) => ` ${side}="${side === "width" ? w : h}"`);
+  });
   const url = URL.createObjectURL(new Blob([big], { type: "image/svg+xml;charset=utf-8" }));
   try {
     const img = new Image();

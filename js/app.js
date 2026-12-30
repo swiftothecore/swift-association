@@ -21523,6 +21523,11 @@ function setFinalTally(score, sub, unit) {
   renderRunStamp();
 }
 
+// The hunted song's own two colors: its album's, for its letters, and its highlighter's (js/songswipe.js), by day and at night.
+function huntedInks({ title, album }) {
+  const alb = albumColor(album), [byDay, atNight] = songSwipe(title, alb);
+  return `--alb:${alb || "var(--ink-soft)"};--swipe-day:${byDay};--swipe-night:${atNight}`;
+}
 // One Of A Kind: the headline is the song, not the pages answered on the way to it. Swiped with
 // the highlighter when it was found, struck with one pen stroke when it got away. Written over the
 // score setFinalTally has just put there.
@@ -21531,11 +21536,9 @@ function setHuntHeadline(won) {
   const el = $("finalScore");
   el.classList.add("is-song");
   const title = escapeHtml(censor(challengeTargetSong.title));
-  const [byDay, atNight] = songSwipe(challengeTargetSong.title, albumColor(challengeTargetSong.album));   // the highlighter, in the song's own color
   // The stroke goes over the writing, so it is carried by a second, clear copy of the title that
   // wraps exactly where the first one does.
-  el.innerHTML = `<span class="hunt-song${won ? " is-found" : ""}" ` +
-    `style="--alb:${albumColor(challengeTargetSong.album) || "var(--ink-soft)"};--swipe-day:${byDay};--swipe-night:${atNight}">${title}</span>` +
+  el.innerHTML = `<span class="hunt-song${won ? " is-found" : ""}" style="${huntedInks(challengeTargetSong)}">${title}</span>` +
     (won ? "" : `<span class="hunt-over" aria-hidden="true"><span class="hunt-strike">${title}</span></span>`);
   tallyLabel().textContent = won ? "you found" : "you were looking for";
 }
@@ -21746,9 +21749,9 @@ function buildCardMeta() {
   let darkRun = false;            // a dark side signs the card in its own violet ink
   // A card that prints a full strand is a perfect card, and its headline is pressed in foil.
   let perfect = false;
+  const [what, done] = currentMode?.lyricOnly ? ["line", "sung"] : ["song", "named"];   // Lyricist takes lines, not titles
   const strung = (n, of) => {
     if (n === of) perfect = true;
-    const [what, done] = currentMode?.lyricOnly ? ["line", "sung"] : ["song", "named"];   // Lyricist takes lines, not titles
     return { v: n + "/" + of, l: n === of ? `every ${what} ${done}` : `${what}s ${done}` };
   };
   const clock = runTime != null ? { v: fmtTime(runTime), l: "time taken" } : null;
@@ -21757,7 +21760,7 @@ function buildCardMeta() {
     title = infiniteVariant === "sudden" ? "Sudden Death Run" : "Infinite Run";
     headline = [{ v: String(roundResults.length), l: roundResults.length === 1 ? "page reached" : "pages reached" }, clock].filter(Boolean);
     stats.push({ v: currentMode.label, l: "difficulty" });
-    stats.push({ v: correct + "/" + roundResults.length, l: correct === 1 ? "song named" : "songs named" });
+    stats.push({ v: correct + "/" + roundResults.length, l: `${what}s ${done}` });
   } else if (gameType === "album" && focusAlbum) {
     // The album is the title, where even The Tortured Poets Department fits whole, and the score is
     // the big line, as on every other card. The game itself goes up in the top line.
@@ -21782,7 +21785,7 @@ function buildCardMeta() {
     // touches: the bonus loop keeps its pages in bonusLog and would otherwise hand the card
     // the last classic run's thirteen. The clock is the score here (low wins), so it leads.
     title = ruthlessCard.lens ? "Ruthless Game: " + ruthlessCard.lens : "Ruthless Game";
-    headline = [{ v: fmtTimeFine(ruthlessCard.secs), l: "the run" },
+    headline = [{ v: fmtTimeFine(ruthlessCard.secs), l: "total time" },   // not the time taken: a song passed up is charged on top
       { v: ruthlessCard.named + "/" + ruthlessCard.pages, l: "songs named" }];
   } else if (gameType === "custom") {
     const finite = !customInfinite();
@@ -21792,7 +21795,7 @@ function buildCardMeta() {
     // description, not a name), so it gets no preset chip.
     const named = customPreset && !(customPreset.id === CUSTOM_DRAFT_ID && !customPreset.src);
     if (named) { title = customPreset.name; shelf = "Custom Game"; }
-    if (!finite) stats.push({ v: correct + "/" + roundResults.length, l: correct === 1 ? "song named" : "songs named" });   // as Infinite's
+    if (!finite) stats.push({ v: correct + "/" + roundResults.length, l: `${what}s ${done}` });   // as Infinite's
   } else if (gameType === "challenge" && (challengeCard || currentChallenge)) {
     // Every challenge names itself here, base or dark. Only Thirty-One used to, so every other
     // card, Vanishing Word, and its dark side, fell through to the fixed-13 branch below and
@@ -21822,7 +21825,7 @@ function buildCardMeta() {
       // Long Story Long is scored in characters written, so the keepsake says what the run
       // was actually judged on. Pages cleared are not on the card at all: thirteen cheap
       // answers is a full strand and a lost run, and printing "13/13" would say the opposite.
-      headline = [{ v: String(ch.ink), l: ch.ink === 1 ? "character" : "characters" }];
+      headline = [{ v: String(ch.ink), l: (ch.ink === 1 ? "character" : "characters") + " written" }];
       if (ch.inkTarget) headline.push({ v: String(ch.inkTarget), l: "needed" });
       perfect = ch.won && ch.score === ch.total;
       if (chClock) stats.push(chClock);
@@ -21912,7 +21915,7 @@ function buildCardMeta() {
     ...pictureStrand(),
     // What a bead stands for, on the runs where it is a song: a challenge strings other things too, and a sealed Daily is shut.
     beadKey: gameType === "challenge" || gameType === "lineup" || (dailyDate && dailyResultIsSealed()) ? null
-      : { hit: gameType === "album" ? "a song named" : "a song, in its album's color", miss: "a miss" },
+      : { hit: gameType === "album" ? `a ${what} ${done}` : `a ${what}, in its album’s color`, miss: "a miss" },
     chain: gameType === "challenge" && currentChallenge?.rule === "chain" ? chainLinks(roundSongs.filter(Boolean)) : null,
     // Each artist with a page they answered alone where there is one, for the bead that is theirs.
     artists: gameType === "lineup" ? lineupCovered().map((name) => {
@@ -30014,7 +30017,7 @@ function renderNewSongBanner() {
   const el = ensureChallBanner();
   if (!challengeTargetSong) { el.remove(); return; }
   const got = roundSongs.includes(challengeTargetSong.title);
-  const col = albumColor(challengeTargetSong.album) || "var(--ink-soft)";
+  const inks = huntedInks(challengeTargetSong);
   const livesPips = `<span class="chall-pair"><span class="chall-pips" aria-hidden="true">` +
     Array.from({ length: newSongLivesMax }, (_, i) =>
       `<span class="chall-pip${i < newSongLives ? " filled" : ""}"></span>`).join("") +
@@ -30022,10 +30025,10 @@ function renderNewSongBanner() {
   // The tag and the title are one line of writing, so a long title wraps with its tag still on it.
   el.classList.add("is-hunt");
   el.innerHTML = got
-    ? `<span class="hunt-name"><span class="chall-banner-tag is-album" style="--alb:${col}">found</span> ` +
-      `<span class="chall-prog-name is-album is-found" style="--alb:${col}">${escapeHtml(censor(challengeTargetSong.title))}</span>${verdictMark("good", "inl")}</span>`
+    ? `<span class="hunt-name"><span class="chall-banner-tag is-album" style="${inks}">found</span> ` +
+      `<span class="chall-prog-name is-album is-found" style="${inks}">${escapeHtml(censor(challengeTargetSong.title))}</span>${verdictMark("good", "inl")}</span>`
     : `<span class="hunt-name"><span class="chall-banner-tag">find</span> ` +
-      `<span class="chall-prog-name is-album" style="--alb:${col}">${escapeHtml(censor(challengeTargetSong.title))}</span></span>` +
+      `<span class="chall-prog-name is-album" style="${inks}">${escapeHtml(censor(challengeTargetSong.title))}</span></span>` +
       livesPips;
 }
 // One Of A Kind: the page took the hunted song, and something else was sent, or nothing was.
@@ -30617,7 +30620,7 @@ function sideBest(side, best) {
 // The same pair for the bracelet's picture, with what was needed, or null on a card judged on its pages
 // (and on One Of A Kind, whose picture is headed by its song).
 function judgedForCard(c) {
-  const got = challengeJudgedFigure(c), said = c.rule === "chain" ? (got === 1 ? "song chained" : "songs chained") : judgedBestUnit(c, got);
+  const got = challengeJudgedFigure(c), unit = judgedBestUnit(c, got), said = unit && unit + ({ chain: " chained", impostor: " named" }[c.rule] || "");
   return said ? { got, said: said.trim(), need: c.need || c.target, album: c.rule === "album5" ? deepCutLeader().album : null } : null;
 }
 // `unit` is the plural, which is what a fraction reads in ("1 / 9 pages cleared"); `one` is the

@@ -49,20 +49,21 @@ const STRAND_CSS = (night) =>
 const beadsOf = (markup) => [...markup.matchAll(/<g class="b-pony"[^>]*>(.*?)<\/g>/gs)].map((m) => m[1]);
 const isClear = (bead) => /^<use [^>]*fill="#fff" fill-opacity/.test(bead);
 const beadAt = (bead, x, y, size) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(size / 26).toFixed(3)})" stroke-linejoin="round">${bead}</g>`;
-// What a clear bead is and what the colors are, on the rule under the strand: a named page's bead, and a missed one where the run has one.
+// What a clear bead is and what the colors are, standing on the rule under the strand: a named page's bead, and a missed one
+// where the run has one. `gap` is the room it needs in the rule.
 function beadKey(words, markup, y, ink) {
   const beads = beadsOf(markup), solid = beads.filter((b) => !isClear(b)), dye = (b) => (b.match(/fill="([^"]*)"/) || [])[1], times = (b) => solid.filter((o) => dye(o) === dye(b)).length;
   const often = solid.reduce((a, b) => (a && times(a) >= times(b) ? a : b), undefined), SIZE = 21, IN = 9, APART = 30, PAD = 16;
-  const parts = [[often, words.hit], [beads.find(isClear), words.miss]].filter(([bead, says]) => bead && says)
+  const parts = [[often, words?.hit], [beads.find(isClear), words?.miss]].filter(([bead, says]) => bead && says)
     .map(([bead, says]) => ({ bead, says, w: SIZE + IN + measureText(says, typeFont(TYPE)) }));
-  if (!parts.length) return "";
+  if (!parts.length) return { svg: "", gap: null };
   const wide = parts.reduce((n, p) => n + p.w, 0) + APART * (parts.length - 1);
-  let x = MID - wide / 2, svg = `<rect x="${(x - PAD).toFixed(1)}" y="${y - 6}" width="${(wide + PAD * 2).toFixed(1)}" height="12" fill="${ink.paper}"/>`;
+  let x = MID - wide / 2, svg = "";
   for (const p of parts) {
     svg += beadAt(p.bead, x + SIZE / 2, y, SIZE) + type(p.says, x + SIZE + IN, y + 5, TYPE, { fill: ink.soft });
     x += p.w + APART;
   }
-  return svg;
+  return { svg, gap: [MID - wide / 2 - PAD, MID + wide / 2 + PAD] };
 }
 
 /* ---------- Under the strand, on the runs that have it ---------- */
@@ -121,8 +122,11 @@ function castNames(artists, markup, y, ink) {
 // them (.hunt-song and .hunt-strike in styles.css: keep the three in step). `w` is how wide the writing is, and cx its middle.
 function swipe(cx, y, size, w, fill, night) {
   const x0 = cx - w / 2 - size * 0.2, x1 = cx + w / 2 + size * 0.2, top = y - size * 0.53, bot = y + size * 0.12, lean = (bot - top) * 0.25;
-  const band = (a, b) => `<path d="M${(a + lean).toFixed(1)} ${top.toFixed(1)}H${b.toFixed(1)}L${(b - lean).toFixed(1)} ${bot.toFixed(1)}H${a.toFixed(1)}Z"/>`;
-  return `<g fill="${fill}">${band(x0, x1)}` + (night ? "" : band(x0, x0 + size * 0.3) + band(x1 - size * 0.3, x1)) + `</g>`;   // by day the ink pools where the pen lands and lifts
+  const band = (a, b, ink) => `<path d="M${(a + lean).toFixed(1)} ${top.toFixed(1)}H${b.toFixed(1)}L${(b - lean).toFixed(1)} ${bot.toFixed(1)}H${a.toFixed(1)}Z" fill="${ink}"/>`;
+  // By day the ink pools where the pen lands and lifts, and thins out of the pool along the pen's own slant.
+  const wide = Math.min(20, size * 0.3), tall = bot - top, k = wide * tall / (tall * tall + lean * lean), pool = (id, x, way) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x.toFixed(1)}" y1="${bot.toFixed(1)}" x2="${(x + way * k * tall).toFixed(1)}" y2="${(bot + way * k * lean).toFixed(1)}">` +
+    `<stop offset=".5" stop-color="${fill}"/><stop offset="1" stop-color="${fill}" stop-opacity="0"/></linearGradient>`;
+  return band(x0, x1, fill) + (night ? "" : pool("penLands", x0, 1) + pool("penLifts", x1 - lean, -1) + band(x0, x0 + wide + lean, "url(#penLands)") + band(x1 - wide - lean, x1, "url(#penLifts)"));
 }
 function strike(cx, y, size, w, fill) {
   const x0 = cx - w / 2 - size * 0.2, long = w + size * 0.4;
@@ -146,7 +150,7 @@ function bigNumber(look, lead, cx, y, room, fill) {
 }
 // Deep Cut's: the count, and beside it what it counts, ending on the album's own name in its ink. A long name takes two lines.
 function namedNumber(look, lead, cx, y, room, fill) {
-  const ink = inks(look), px = 104, numW = measureText(lead.v, handFont(px)) + inkPast(lead.v) * px, GAP = 18, left = room - numW - GAP, words = lead.name.split(" ");
+  const ink = inks(look), px = 104, numW = measureText(lead.v, handFont(px)) + inkPast(lead.v) * px - inkIn(lead.v, px), GAP = 20, left = room - numW - GAP, words = lead.name.split(" ");
   let lines = [lead.name], size = fitSize(lead.name, left, 42, 32);
   if (measureText(lead.name, handFont(size)) > left && words.length > 1) {
     lines = balance(lead.name, handFont(32), left);
@@ -308,7 +312,7 @@ export function buildCardSVG(meta, fontCss) {
     y = pair.bottom;
   } else {
     // ---- the strand, what hangs from it, and what is written under it
-    const by = head.bottom + 6, strand = strandAt(markup, by);
+    const by = head.bottom + (markup.includes('class="b-prefix"') ? 18 : 6), strand = strandAt(markup, by);   // lower where the strand starts with words of its own: how many earlier pages it left out
     body += strand.svg;
     y = by + strand.h - (meta.bare ? 60 : 0);   // nothing named, so nothing hangs: the page closes up by the length of the threads, as the results page does (.is-bare)
     const below = meta.chain ? chainWriting(meta.chain, y + (meta.knot ? 34 : 22), ink) : meta.artists?.length ? castNames(meta.artists, markup, y + 28, ink) : null;
@@ -316,7 +320,8 @@ export function buildCardSVG(meta, fontCss) {
     if (meta.knot) y = Math.max(y, by + meta.knot.y * strand.k + 96);   // the tag hangs lower than a strand with nothing on it
     if (meta.knot) { css += tagStyles(look.night); body += tagPicture("yours", L + meta.knot.x * strand.k, by + meta.knot.y * strand.k, 1.08, 19, 16); }
     const first = typed.at(-1), ruleY = meta.beadKey ? inStep(y + 24, [5], first) : Math.round(y + (below ? 30 : 24));
-    if (lead) body += pageRule(look, ruleY, meta.perfect) + (meta.beadKey ? beadKey(meta.beadKey, markup, ruleY, ink) : "");
+    const key = beadKey(meta.beadKey, markup, ruleY, ink);
+    if (lead) body += pageRule(look, ruleY, meta.perfect, key.gap) + key.svg;
     if (meta.beadKey) typed.push(ruleY + 5);
     y = ruleY;
 

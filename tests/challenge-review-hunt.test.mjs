@@ -245,7 +245,7 @@ test("a card judged on something other than pages says so on its bracelet's pict
   assert.deepEqual(card('verse', { lines: 3 }), ['3 whole lines', '6 needed'], 'thirteen pages cleared and a lost run');
   assert.deepEqual(card('album5', { album: 1 }), ['1 answer from', '5 needed']);
   assert.equal(picture('album5', { album: 1 }).headline[0].name, 'Red', 'and the album it was from is written beside the number');
-  assert.deepEqual(card('impostor', {}), ['4 real words', '6 needed']);
+  assert.deepEqual(card('impostor', {}), ['4 real words named', '6 needed']);
   assert.deepEqual(card('chain', {}), ['13 songs chained', '6 needed']);
   // One Of A Kind is headed by its song, on a win and a loss alike.
   const found = picture('newsong', { page: 4, pages: [true, false, true, true] }, true), hunt = ({ headline: [{ v, l, song }], perfect }) => [v, l, song, perfect];

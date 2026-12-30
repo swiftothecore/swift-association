@@ -128,8 +128,9 @@ export const BRACELET_ROW_CAP = 13;
 const STRIP_H = 92;
 export const BRACELET_RESULT_ROWS = 3;
 // The saved picture has no page under it to push down, so there a long run is strung whole, on shorter threads that
-// let its rows lie closer. 338 pages: past that the coil comes back, or the picture outgrows a phone's canvas.
-export const BRACELET_PICTURE_ROWS = 26;
+// let its rows lie closer. 325 pages: past that the coil comes back, or the picture outgrows a phone's canvas. An odd number
+// of rows, as on the page, because the coil runs into the left end of the first one.
+export const BRACELET_PICTURE_ROWS = 25;
 
 // Pure geometry model for both the SVG and the developer audit. A live long run
 // shows the last 12 pages and the one it is on, sliding along by one a page: cut into sections of
