@@ -49133,6 +49133,13 @@ function buildDevApi() {
         tag.dataset.side = tag.dataset.side === "back" ? "front" : "back";
         return tag.dataset.side;
       },
+      // Each nudge in turn, or the one named, over the picture keys. Nothing is written down, so none is used up.
+      nudge: (id) => {
+        if (document.body.dataset.screen !== "results") return "finish a run first";
+        const one = NUDGES.find((n) => n.id === id) || NUDGES[(NUDGES.findIndex((n) => n.id === $("nudgeLine").dataset.dev) + 1) % NUDGES.length];
+        writeNudge(one.say());
+        return $("nudgeLine").dataset.dev = one.id;
+      },
     },
     /* The strand itself, strung by hand. Every finish and every earned override at once, on
        one sheet, at both the in-run and results sizes, because a bead's FINISH is now a

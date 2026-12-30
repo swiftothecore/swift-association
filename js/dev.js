@@ -1285,6 +1285,7 @@ export function initDev(api) {
           toast("share payload in console");
         }),
         btn("turn the tag", () => toast(api.share.turn())),
+        btn("each nudge", () => toast(api.share.nudge())),
         btn("a friend's challenge", () => toast(api.share.sent())),
         btn("a friend's bonus game", () => toast(api.share.sent("bonus=redacted&8")))),
     row(btn("card meta", () => { console.log("[dev] bracelet card", api.card.meta()); toast("card meta in console"); }),
