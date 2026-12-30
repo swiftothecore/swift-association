@@ -22,7 +22,7 @@ test('the how to play note goes to the first page anybody types on, whatever bro
     api[names.at(-1)]();
     return notes;
   };
-  const first = ['firstTypedPage', 'maybeGuideType'];
+  const first = ['firstTypedPage', 'layTypeNote', 'maybeGuideType'];
   for (const gameType of ['classic', 'daily', 'infinite', 'album', 'guest', 'challenge']) assert.equal(noted(first, gameType), 1, gameType);
   assert.equal(noted(first, 'challenge', { settings: {}, welcomeSkipped: true }), 1, 'off a link, with the welcome never seen');
   assert.equal(noted(first, 'album', { totalPlayed: () => 1 }), 0, 'and only until a game has been played');
