@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
-import { DAY_WORDS, build, dayWord, linkPages, pageHTML } from "./links.mjs";
+import { DAY_WORDS, build, dayWord, linkPages, pageHTML, wearWord } from "./links.mjs";
 import * as sent from "../../js/sentlinks.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -52,6 +52,14 @@ test("everything with an address has a card of its own", () => {
   assert.equal(at("records").desc, "One word a page: name a Taylor Swift song that sings it. Free, no sign-up.");
 });
 
+test("a word's card shows that word, whatever the front page's says today", () => {
+  for (const html of [HTML, wearWord(HTML, "kitchen")]) {
+    const pages = linkPages(C, html, WORDS), of = (slug) => pages.find((p) => p.path === `word/${slug}`);
+    assert.equal(of("london").image, "/links/word/london.jpg");
+    for (const [slug, word] of [["london", "London"], ["la", "L.A."], ["new-york", "New York"], ["kitchen", "kitchen"]]) assert.ok(of(slug).alt.includes(`song with ${word},`), of(slug).alt);
+  }
+});
+
 test("a card's title says what the link is by itself, and a browser's tab keeps the game's name", () => {
   for (const p of PAGES) {
     assert.ok(p.title.length <= 70, `Discord cuts "${p.title}"`);
@@ -70,8 +78,9 @@ test("a new page with no words, or a new challenge with no picture, stops the pu
     for (const part of ["js/config.js", "data/words.json", "index.html", "feedback/index.html", "icons", "links"]) { mkdirSync(join(site, part, ".."), { recursive: true }); cpSync(join(ROOT, part), join(site, part), { recursive: true }); }
     rmSync(join(site, "links/dare/the-1.jpg"));
     rmSync(join(site, "links/play/redacted.jpg"));
+    rmSync(join(site, "links/word/london.jpg"));
     writeFileSync(join(site, "glossary.html"), "");
-    await assert.rejects(build(site), (e) => ["dare/the-1", "play/redacted", "glossary.html"].every((x) => e.message.includes(x)));
+    await assert.rejects(build(site), (e) => ["dare/the-1", "play/redacted", "word/london", "glossary.html"].every((x) => e.message.includes(x)));
   } finally { rmSync(site, { recursive: true }); }
 });
 

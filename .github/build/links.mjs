@@ -41,8 +41,8 @@ const NUMBERS = ["none", "one", "two", "three", "four", "five", "six", "seven", 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 const unesc = (s) => s.replace(/&lt;/g, "<").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
 
-/* The words that take turns, one a day, in this order. Each is a word the game deals and has a picture in
-   links/word/. A day here starts at 05:00 UTC, midnight in New York in winter, which is when deploy.yml runs: a
+/* The words that take turns, one a day, in this order. Each is a word the game deals, and every one of
+   those has a picture in links/word/. A day here starts at 05:00 UTC, midnight in New York in winter, which is when deploy.yml runs: a
    push at any other hour comes out with the same word as that morning's. */
 export const DAY_WORDS = ["street", "rain", "kiss", "crown", "kitchen", "lipstick", "champagne", "garden", "ghost", "porch", "snow", "dress", "summer"];
 export const dayWord = (now) => DAY_WORDS[Math.floor((now - 5 * 36e5) / 864e5) % DAY_WORDS.length];
@@ -135,10 +135,13 @@ export function linkPages(C, indexHTML, dealt) {
     path: `play/${g.id}`, title: `${g.name}: a small Taylor Swift game`, desc: g.blurb, image: `/links/play/${g.id}.jpg`,
     alt: `${g.name}, a paper zine taped to a notebook page. ${g.line}`, to: `/?bonus=${g.id}`, carries: true,
   });
-  for (const w of dealt) pages.push({
-    path: `word/${wordSlug(w)}`, title: `${w === "L.A" ? "L.A." : w}: can you name a Taylor Swift song that sings it?`, image: home.image, alt: home.alt, to: `/?sent=${wordSlug(w)}`,
-    desc: "A friend sent you this word. Name a song for it, then see how many more you can get.",
-  });
+  // The front page's picture with this word on it. A word new to data/words.json needs one drawn, or the publish stops.
+  const day = /\/links\/word\/([^.]+)\.jpg/.exec(home.image)?.[1] ?? "midnight";
+  for (const w of dealt) {
+    const slug = wordSlug(w), shown = w === "L.A" ? "L.A." : w;
+    pages.push({ path: `word/${slug}`, title: `${shown}: can you name a Taylor Swift song that sings it?`, image: `/links/word/${slug}.jpg`, alt: home.alt.replace(`song with ${day},`, `song with ${shown},`), to: `/?sent=${slug}`,
+      desc: "A friend sent you this word. Name a song for it, then see how many more you can get." });
+  }
   for (const a of C.STUDIO_ALBUMS) {
     const slug = nameSlug(a), name = firstAlbum(a) ? "Taylor Swift’s debut album" : a;
     pages.push({ path: `album/${slug}`, title: `${name}: can you name 13?`, desc: `13 words. For each one, name a Taylor Swift song from ${firstAlbum(a) ? "her debut album" : a} that sings it.`,
