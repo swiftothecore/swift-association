@@ -21232,11 +21232,11 @@ function paintWordKeys(results, albums, opts) {
   if (inks.card) row.style.setProperty("--named", inks.card);
   else row.style.removeProperty("--named");
   [[$("saveBraceletBtn"), "COPY", "the picture", inks.first], [$("downloadBraceletBtn"), "SAVE", "the picture", inks.second]].forEach(([btn, said, line, ends], k) => {
-    const word = btn.dataset.word || said, rest = btn.dataset.line || line, u = `wk${wordKeyStrings++}`;
+    const word = btn.dataset.word || said, u = `wk${wordKeyStrings++}`;
     const strand = btn.querySelector(".wk-strand"), cap = keepsakeLabel(btn);
     btn.style.setProperty("--wide", wordWidth(word));   // so both words are strung at one size, whatever their lengths
     strand.innerHTML = wordStrand(word, { u, ends, seed: k * 7 });
-    cap.textContent = rest;
+    cap.textContent = line;
     btn.removeAttribute("data-state");
     let up = word;
     const turnTo = (next) => {
@@ -21257,7 +21257,7 @@ function paintWordKeys(results, albums, opts) {
       const [how, says] = state === "failed" ? ["failed", "press it once more"] : WORD_KEY_SAYS[state === "kept" ? text : ""] || [];
       if (state) btn.setAttribute("data-state", state);
       else btn.removeAttribute("data-state");
-      cap.textContent = state === "busy" ? "drawing it…" : says || rest;
+      cap.textContent = state === "busy" ? "drawing it…" : says || line;
       turnTo(how ? wordTurn(word, how) : word);
     };
   });
@@ -22446,14 +22446,17 @@ function askWords() {
   const wrote = wroteOnMisses(), asked = new Map();
   roundWords.forEach((word, i) => {
     if (!playableWords.includes(word) || asked.has(word)) return;
-    // Left blank is the clock's page, or a passed one. Anything else that missed was an answer (wroteOnMisses).
-    asked.set(word, { word, ok: roundResults[i] === true, blank: wrote[i] === "" || wrote[i] === false, time: roundTimes[i], n: songsSinging(word).size });
+    // Left blank is the clock's page, or a passed one. Anything else that missed was an answer (wroteOnMisses). A page can want
+    // more than the question does, one album or three songs, and be lost with a song that sings the word already on it.
+    const sing = songsSinging(word), sings = (title) => { const song = title && allSongs.find((s) => s.title === title); return !!song && sing.has(song._family || song); };
+    asked.set(word, { word, ok: roundResults[i] === true, blank: wrote[i] === "" || wrote[i] === false, time: roundTimes[i], n: sing.size,
+      named: !!roundMultiNamed[i]?.length || (roundRejects[i] || []).some((r) => sings(r.title)) });
   });
   return [...asked.values()].sort((a, b) => a.ok - b.ok || (a.ok ? a.n - b.n : b.n - a.n));
 }
-function askWordText({ word, ok, blank, time, n }) {
-  const secs = Math.max(1, Math.round(time || 0)), how = !ok ? (blank ? "I blanked" : "I got it wrong") : time > 0 && secs < 60 ? `I got it in ${plural(secs, "second")}` : "I got it";
-  return `Quick, name a Taylor Swift song with the word “${printedWord(word)}” in it. ${n === 1 ? "Only 1 song sings it" : `${n} songs sing it`}, and ${how}.\n${wordLink(word, playableWords)}`;
+function askWordText({ word, ok, blank, named, time, n }) {
+  const secs = Math.max(1, Math.round(time || 0)), how = !ok ? (named ? "" : blank ? "I blanked" : "I got it wrong") : time > 0 && secs < 60 ? `I got it in ${plural(secs, "second")}` : "I got it";
+  return `Quick, name a Taylor Swift song with the word “${printedWord(word)}” in it. ${n === 1 ? "Only 1 song sings it" : `${n} songs sing it`}${how && `, and ${how}`}.\n${wordLink(word, playableWords)}`;
 }
 // Its line, straight under the last page. It is built like the clue's under a So Many Signs run (clueRow).
 function offerAskWord(recap) {
@@ -22557,7 +22560,7 @@ function ruthlessFrom(label) {
 // What a finished run sends, by its picture and by Copy link: the section, and the time if anything was named in it.
 function ruthlessWords() {
   const { named, pages, secs, lens, lensId } = ruthlessCard;
-  return yourTurn(named ? `I named ${named} of ${pages} Taylor Swift songs in ${fmtTimeFine(secs)}, ${ruthlessFrom(lens)}, in the Ruthless Game from Swift to the Song Association.`
+  return yourTurn(named ? `I named ${outOf(named, pages)} Taylor Swift songs in ${fmtTimeFine(secs)}, ${ruthlessFrom(lens)}, in the Ruthless Game from Swift to the Song Association.`
     : `${pages} Taylor Swift songs, ${ruthlessFrom(lens)}, and I couldn’t name one.`,
     noteOwnLink(lensLink(lensId, named ? secs : 0)));
 }
