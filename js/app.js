@@ -5561,21 +5561,26 @@ function noteOwnLink(link) {
 }
 
 /* A line in the red pen that hands a friend some words with a link in them. A phone opens its own sheet with the words in it, and
-   anything else copies them and says so in the line's own place, or in `label` on a key that has a picture beside its words.
-   `words` is asked at the press. */
-function wireSend(btn, words, { copied = "link copied", failed = "didn’t copy", label = btn } = {}) {
+   anything else copies them and says so in the line's own place, or in `label` on a key that has a picture beside its words, or
+   spelled out by a key that spells (its `wordKey`). `words` is asked at the press, and `kept` is told once they have been copied. */
+function wireSend(btn, words, { copied = "link copied", failed = "didn’t copy", label = btn, kept } = {}) {
   if (!btn) return;
   const rest = label.innerHTML;
+  const say = (text, state) => {
+    if (btn.wordKey) { btn.wordKey(text, state); return; }
+    if (state) { label.textContent = text; btn.dataset.state = state; }
+    else { label.innerHTML = rest; delete btn.dataset.state; }
+  };
   let back = null;
   btn.addEventListener("click", async () => {
     const text = words(), went = scrapSends() ? await shareOrCopy({ text }) : await copyToClipboard(text) ? "copied" : "failed";
     if (went === "shared" || went === "cancelled") return;   // the sheet said it all
     const ok = went === "copied";
     clearTimeout(back);
-    label.textContent = ok ? copied : failed;
-    btn.dataset.state = ok ? "kept" : "failed";
+    if (ok) kept?.();
+    say(ok ? copied : failed, ok ? "kept" : "failed");
     sayKept(ok ? "Copied. Paste it to a friend." : "The copy didn’t work.");
-    back = setTimeout(() => { label.innerHTML = rest; delete btn.dataset.state; }, 2600);
+    back = setTimeout(() => say("", ""), 2600);
   });
 }
 
@@ -21033,7 +21038,7 @@ function braceletFilledCount(results) {
   return results.reduce((last, value, i) => value == null ? last : i + 1, 0);
 }
 
-// The list of pages, folded shut under the two picture buttons. The strip that opens it stays where it is over the
+// The list of pages, folded shut under the keys. The strip that opens it stays where it is over the
 // open sheet and folds it back, so nobody has to go to the foot of thirteen pages to put them away.
 function braceletMemoryOpen() {
   return $("braceletGuide")?.getAttribute("aria-expanded") === "true";
@@ -21216,10 +21221,11 @@ function renderBraceletDetails(results, albums, opts) {
   setBraceletMemoryOpen(false);
 }
 
-/* The two picture buttons, strung for this run (js/wordbeads.js). A press comes back through setKeepsakeLabel, which
-   hands a button like this the state and the plain words for it: the letters turn over one after another to a word that
-   says the same, and the line under them says what to do next. */
-const WORD_KEY_SAYS = { Copied: ["kept", "copied, now paste it"], Saved: ["saved", "in your downloads"], Shared: ["kept", "shared"] };
+/* The keys under the strand, strung for this run (js/wordbeads.js). A press comes back through setKeepsakeLabel or wireSend,
+   which hand a button like this the state and the plain words for it: the letters turn over one after another to a word that
+   says the same, and the line under them says what to do next. A picture that would not go has a note on the desk as well,
+   and LINK has none, so its own line says what went wrong. */
+const WORD_KEY_SAYS = { Copied: ["kept", "copied, now paste it"], Saved: ["saved", "in your downloads"], Shared: ["kept", "shared"], "Didn’t copy": ["failed", "it didn’t copy"] };
 let wordKeyStrings = 0;
 function paintWordKeys(results, albums, opts) {
   const palette = opts.colors && typeof opts.colors === "object" ? opts.colors : albumPalette();
@@ -21231,7 +21237,11 @@ function paintWordKeys(results, albums, opts) {
   if (!row) return;
   if (inks.card) row.style.setProperty("--named", inks.card);
   else row.style.removeProperty("--named");
-  [[$("saveBraceletBtn"), "COPY", "the picture", inks.first], [$("downloadBraceletBtn"), "SAVE", "the picture", inks.second]].forEach(([btn, said, line, ends], k) => {
+  const linked = hasLinkKey(), link = $("linkRunBtn"), same = !!sameAddress();
+  row.parentElement.classList.toggle("has-link", linked);
+  if (linked) link.setAttribute("aria-label", same ? `Copy a link to the same ${TOTAL_ROUNDS} words` : "Copy a link, with words for a friend");
+  [[$("saveBraceletBtn"), "COPY", "the picture", inks.first], [$("downloadBraceletBtn"), "SAVE", "the picture", inks.second],
+    ...(linked ? [[link, "LINK", same ? `the same ${TOTAL_ROUNDS} words` : "words for a friend", null]] : [])].forEach(([btn, said, line, ends], k) => {
     const word = btn.dataset.word || said, u = `wk${wordKeyStrings++}`;
     const strand = btn.querySelector(".wk-strand"), cap = keepsakeLabel(btn);
     btn.style.setProperty("--wide", wordWidth(word));   // so both words are strung at one size, whatever their lengths
@@ -21254,7 +21264,7 @@ function paintWordKeys(results, albums, opts) {
       });
     };
     btn.wordKey = (text, state) => {
-      const [how, says] = state === "failed" ? ["failed", "press it once more"] : WORD_KEY_SAYS[state === "kept" ? text : ""] || [];
+      const [how, says] = (state !== "busy" && WORD_KEY_SAYS[text]) || (state === "failed" ? ["failed", "press it once more"] : []);
       if (state) btn.setAttribute("data-state", state);
       else btn.removeAttribute("data-state");
       cap.textContent = state === "busy" ? "drawing it…" : says || line;
@@ -21285,7 +21295,6 @@ function renderFinishedBracelet(results, albums, opts = {}) {
   if (guide) Object.assign(guide.dataset, { pages: braceletFilledCount(results), friends: friendsOnPage().length });   // the strip says how many it holds, and whether a friend's are beside them
   renderBraceletDetails(results, albums, resolved);
   if (!resolved.sealed) paintWordKeys(results, albums, resolved);
-  renderSameLine();
   if (sameFriend()) hangFriendStrand(friendsOnPage());
   sayResults();
   // The run has just finished, so this is the moment its postmark is dated. A reopened Daily
@@ -22298,7 +22307,7 @@ function infiniteWords(page, got) {
   if (!got) return yourTurn(sudden ? `One miss and it’s over, and I couldn’t ${lyricOnly ? "remember" : "name"} a ${songs} for the first word.` : namedWords(0), link);
   return `${sudden ? "One miss and it’s over. " : ""}I got to page ${page}${onHard()}, ${lyricOnly ? "remembering" : "naming"} ${songs}s from one word each. See if you can get past it: ${link}`;
 }
-// What the line on an album's ending sends: the dare, the whole game in a sentence, and the album. On the day it came out, that goes first.
+// What an album's ending sends: the dare, the whole game in a sentence, and the album. On the day it came out, that goes first.
 function albumDare(album, got, level) {
   const name = herAlbum(album), today = todayKey();
   const born = TS_MILESTONES.find((m) => m.album === album && (m.kind === "album" || m.kind === "tv") && m.md === today.slice(5) && m.year < +today.slice(0, 4));
@@ -22309,12 +22318,20 @@ const guestDare = (g, got, level) => `${dareToBeat(got, g.name)} One word a page
 const dareToBeat = (got, on) => (got === TOTAL_ROUNDS ? `I got all ${got}${on && ` on ${on}`}. Your turn.` : `Beat my ${got} of ${TOTAL_ROUNDS}${on && ` on ${on}`}.`);
 const withA = (x) => `${/^[AEIOU]/.test(x) ? "an" : "a"} ${x}`;
 const aSongBy = (name) => withA(`${name} song`);
-// The line itself, in the red pen under how the run came out (runEndHTML).
+/* A finished run goes to a friend as words with a link in them, one way on each kind of device and never both. A computer has
+   LINK, the key between COPY and SAVE. A phone or a tablet has the line in the red pen on an album's or a guest's ending, and
+   on the others its SHARE takes the words along with the picture. It goes by the pointer and not by the share sheet, because a
+   Mac's browser can have a sheet and a phone's can have none. */
+const LINK_RUNS = new Set(["classic", "infinite", "album", "guest"]);
+const hasLinkKey = () => !touchFirst() && LINK_RUNS.has(gameType);
+// What LINK copies: where it stands in for the red line, that line's own words (`dare`, from endAlbumFocus and endGuest).
+const linkWords = () => (finishedStrand.opts.dare || runWords)();
+// The red line itself, under how the run came out (runEndHTML).
 const sendLineHTML = (says) => `<p class="run-end-send"><button type="button" class="run-send">${says} ${CTA_ARROW}</button></p>`;
 
 /* ---------- The same thirteen ----------
    A finished Classic run's link carries the run, so a friend can play its very words (sameLink). A phone's SHARE sends it with
-   the picture, and a computer, which has no sheet to put words in, has a line for it under COPY and SAVE.
+   the picture, and a computer's LINK copies it.
    The run it starts sets no best and earns no charm for its score: anybody can pick thirteen easy words, or play them twice. */
 let sameRun = null;   // the run being played, or on the results page, off such a link: the friend's words and strand (readSent)
 const sameNow = () => (gameType === "classic" ? sameRun : null);
@@ -22322,16 +22339,6 @@ const sameFriend = () => (sameNow()?.own ? null : sameNow());   // whose strand 
 const sameAddress = () => (gameType !== "classic" ? "" : sameLink({ level: currentMode?.id, words: roundWords, marks: strandMarks(roundResults, roundAlbums),
   secs: currentMode?.seconds > 0 ? Math.round(gameTimeSum) : 0 }, playableWords));
 const sameWords = () => `${namedWords(roundResults.filter(Boolean).length)} Same ${TOTAL_ROUNDS} words, your turn: ${noteOwnLink(sameAddress())}`;
-function renderSameLine() {
-  $("sameLine")?.remove();
-  if (canSharePictures() || !sameAddress()) return;
-  const line = document.createElement("p");
-  line.id = "sameLine";
-  line.className = "words-line";
-  line.innerHTML = `<button type="button">or send a friend the same ${TOTAL_ROUNDS} words</button>`;
-  document.querySelector("#screen-results .word-keys").after(line);
-  wireSend(line.firstElementChild, sameWords, { copied: "copied, now paste it to a friend", failed: "the copy didn’t work" });
-}
 
 // The run that named the last of her songs hands over the page that counts them (takeHomeAlbum), in words about that.
 function everySongPicture() {
@@ -22339,10 +22346,10 @@ function everySongPicture() {
   return home && { ...home, words: `I’ve named every song Taylor Swift has released, one page at a time. How many can you name? ${SITE_URL}` };
 }
 /* ---------- The nudge ----------
-   At a big, rare moment one handwritten line stands over the two picture keys and points at the first. Each is read off the
-   run that did it (a charm it earned, a set it finished), so an old notebook is never told about what it did long ago. Each is
-   said once in a notebook, and never two within a fortnight: the later one is dropped, not saved up. After NUDGE_TRIES of
-   them with nothing sent or kept, there are no more. */
+   At a big, rare moment one handwritten line stands over the keys under the strand and points at the first, which takes the
+   picture. Each is read off the run that did it (a charm it earned, a set it finished), so an old notebook is never told about
+   what it did long ago. Each is said once in a notebook, and never two within a fortnight: the later one is dropped, not saved
+   up. After NUDGE_TRIES of them with nothing sent or kept, there are no more. */
 const NUDGE_KEY = APP_PREFIX + "nudges", NUDGE_APART = 14 * 864e5, NUDGE_TRIES = 3;
 const earnedNow = (id) => newlyUnlocked.includes(id);
 // The set this run finished, whose picture the keys then hand over (runPicture).
@@ -22394,7 +22401,7 @@ function offerNudge() {
   writeNudge(one.say());
   nudgeUp = true;
 }
-// A picture was taken from under it, or the tag beside it was pressed: this player uses them, so they go on.
+// Something was sent or kept from under it, or the tag beside it was pressed: this player uses them, so they go on.
 function nudgeTaken() {
   if (!nudgeUp) return;
   nudgeUp = false;
@@ -31924,9 +31931,11 @@ function endAlbumFocus() {
   if (beatenCount >= STUDIO_ALBUMS.length) unlock("beat-all-12-album-focus");
   if (perfectedCount >= STUDIO_ALBUMS.length) unlock("perfect-all-12-album-focus");
 
+  // Pressed for long after the run has been cleared. A run that named nothing has nothing to dare anybody with.
+  const got = score, dare = got ? () => albumDare(album, got, diff) : null;
   showScreen("results");
   renderFinishedBracelet(roundResults, roundAlbums,
-    { colors: albumPalette(), hinted: roundHinted, verseTiers: roundVerseTier });
+    { colors: albumPalette(), hinted: roundHinted, verseTiers: roundVerseTier, dare });
   applyEra(ALBUM_ERA[album] || "gold");   // endGame applies a random finale era; the run ends on its album's own, as it was played
   plainResultsTop(bestBefore);
 
@@ -31974,7 +31983,7 @@ function endAlbumFocus() {
     told.under = lastSewn ? endInkHTML(MAST_SHUFFLE, lastGold)
       : `<p class="chall-result-meta run-end-gild">${settings.titleInk === MAST_SHUFFLE ? "The title's star has a gold sparkle now." : `Wear ${MAST_SHUFFLE_NAME} to put a gold sparkle on the title's star.`}</p>`;
   }
-  if (score) told.under += sendLineHTML(perfect ? "dare a friend to match it" : `dare a friend to beat ${score}`);
+  if (dare && !hasLinkKey()) told.under += sendLineHTML(perfect ? "dare a friend to match it" : `dare a friend to beat ${score}`);
   // A two-up row like Challenges: back to the album list on the left, replay this
   // same album at the same difficulty on the right.
   $("resultPodium").innerHTML = runEndHTML(told) +
@@ -31987,8 +31996,7 @@ function endAlbumFocus() {
   $("backToAlbumFocus").addEventListener("click", () => { dropFinishedRunTagline("album"); openAlbumFocus("start");
     showPlayed(() => $("albumFocusBody").querySelector(`[data-album="${CSS.escape(album)}"]`)); });
   $("replayAlbumFocus").addEventListener("click", () => startAlbumFocus(album, diff));
-  const albumScore = score;   // it is pressed for long after the run has been cleared
-  wireSend(document.querySelector("#resultPodium .run-send"), () => albumDare(album, albumScore, diff));
+  wireSend(document.querySelector("#resultPodium .run-send"), dare);
   $("endInkPot")?.addEventListener("click", () => openInkTrayOver("results"));
 
   renderVerseAnthology();
@@ -32043,12 +32051,13 @@ function endGuest() {
   // earnSticker rather than a crash; __dev.stickers.guests() is what catches that.
   if (score >= GUEST_TARGET) earnSticker("guest-" + id);
 
+  const got = score, dare = got ? () => guestDare(g, got, diff) : null;   // as Album Focus
   showScreen("results");
   applyEra(guestEra());   // endGame applies a random finale era; a guest keeps its own
   // Explicitly, not off the live-run default: the corpus has been handed back to Taylor by
   // the time this draws, and the strand must still be the guest's colours.
   renderFinishedBracelet(roundResults, roundAlbums,
-    { beadTints: roundBeadTints.slice(), hinted: roundHinted, verseTiers: roundVerseTier });
+    { beadTints: roundBeadTints.slice(), hinted: roundHinted, verseTiers: roundVerseTier, dare });
   plainResultsTop(bestBefore);
 
   const admitted = score >= GUEST_TARGET;
@@ -32074,7 +32083,7 @@ function endGuest() {
     told.say = admittedBefore ? "not this time" : "not yet";
     if (!admittedBefore) told.line = [diffLabel, `all ${TOTAL_ROUNDS} gets you in`];
   }
-  if (score) told.under = sendLineHTML(admitted && rec.admitted ? "put a friend on the list" : admitted ? "dare a friend to match it" : `dare a friend to beat ${score}`);
+  if (dare && !hasLinkKey()) told.under = sendLineHTML(admitted && rec.admitted ? "put a friend on the list" : admitted ? "dare a friend to match it" : `dare a friend to beat ${score}`);
   $("resultPodium").innerHTML = runEndHTML(told) +
     `<div class="chall-result-actions">` +
       endRow("guests", [
@@ -32084,8 +32093,7 @@ function endGuest() {
     `</div>`;
   $("backToGuests").addEventListener("click", () => { openGuestShelf("start"); showPlayed(() => $("guestBody").querySelector(`[data-guest="${id}"]`)); });
   $("replayGuest").addEventListener("click", () => startGuestRun(id, diff));
-  const guestScore = score;
-  wireSend(document.querySelector("#resultPodium .run-send"), () => guestDare(g, guestScore, diff));
+  wireSend(document.querySelector("#resultPodium .run-send"), dare);
 
   renderVerseAnthology();   // before the songs go back, so its beads wear the guest's colors
   // Hand the globals back the moment the run's own numbers are on screen. Everything above
@@ -53385,6 +53393,7 @@ async function init() {
     btn.setAttribute("aria-label", "Share the picture");
   }
   offerPicture("saveBraceletBtn", "downloadBraceletBtn", runPicture);
+  wireSend($("linkRunBtn"), linkWords, { copied: "Copied", failed: "Didn’t copy", kept: nudgeTaken });
   // The strip over the list: it opens the pages and folds them back from the same spot.
   $("braceletGuide")?.addEventListener("click", () => setBraceletMemoryOpen(!braceletMemoryOpen()));
   // The fold at the foot of the list. The button that opened it takes the focus back, and its row comes back into view.
