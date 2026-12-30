@@ -172,7 +172,7 @@ export function tagPicture(words, x, y, k, len, lean = 0) {
    As long as its words. The caps are monospaced, so they are counted; the hand is measured, once,
    here. Its cord goes into a hole punched in whatever it is tied to. */
 const HAND_W = { "your turn": 58, "see both": 51, "here’s today’s": 81, "not yet": 44, "one for later": 78, "copy the link": 77, "link copied": 63, "didn’t copy": 65,
-  "go again": 57, "on Relaxed": 65, "on Easy": 49, "on Normal": 65, "on Hard": 51, "on Ultra": 52, "on Lyricist": 65 };
+  "go again": 51, "on Relaxed": 65, "on Easy": 49, "on Normal": 65, "on Hard": 51, "on Ultra": 52, "on Lyricist": 65 };
 const TYPE_X = 30, TYPE_STEP = 8.2;
 export const handWords = Object.keys(HAND_W);
 // `room` is the longest thing this tag will say, so that turning from one phrase to another never moves it.

@@ -11890,8 +11890,14 @@
   .sent-stack .end-row { margin-top: 14px; }
   .sent-stack .end-key { flex: 1 1 0; min-width: max-content; }
   .sent-stack .end-key:focus-visible { outline-color: #f5efe1; }
-  /* With a score on it the tag is as wide as the card, so what is pinned to the corner steps down beside the name. */
-  .is-scored .deal-art { top: 58px; }
+  /* With a score on it the tag is as wide as a phone's card, so what is pinned to the corner steps down beside the name. A run's
+     says the difficulty too, and is that wide anywhere. */
+  .sent-run.is-scored .deal-art { top: 58px; }
+  .sent-sheet .deal-diff { text-wrap: balance; }
+  @media (max-width: 374px) {   /* a time past ten minutes, beside the stamp */
+    .is-scored .brief-win { font-size: min(calc(18px + var(--text-size-adjust)), 19px); }
+    .is-scored .brief-goal { font-size: 1.25em; padding-inline: 8px; }
+  }
   @media (max-width: 480px) {
     .is-scored .brief-heading { max-width: calc(100% - 50px); }
     .is-scored .brief-seal { top: 54px; right: -7px; }
@@ -11939,6 +11945,7 @@
     .sent-sheet .brief-body { margin-top: 9px; font-size: calc(20px + var(--text-size-adjust)); }
     .sent-sheet .brief-terms { display: flex; flex-wrap: wrap; border-top: 1px dashed rgba(43, 39, 34, 0.22); }
     .sent-sheet .brief-terms > li, .sent-sheet .brief-terms > li:first-child { flex: 1 1 auto; border-top: 0; padding-right: 14px; }
+    .sent-sheet .sent-word .brief-terms > li { padding-right: 0; }   /* a sentence to a row, so nothing stands beside it */
     .sent-sheet .sent-new { padding: 6px 11px 7px; font-size: calc(19px + var(--text-size-adjust)); }
     .sent-sheet .brief-foot { position: sticky; bottom: 0; z-index: 4; margin: 9px -20px 0 -10px; padding: 7px 20px 10px 10px; background: var(--paper); }
     .sent-sheet .brief-foot::before { content: ""; position: absolute; left: 10px; right: 20px; top: 0; border-top: 1px dashed rgba(43, 39, 34, 0.22); }

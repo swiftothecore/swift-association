@@ -91,6 +91,9 @@ test("what an app or a chat adds to a link is left where it was, and nothing els
   assert.deepEqual(L.readSent(L.takeSent(params), GAME), { kind: "challenge", id: "vanishing-word", got: 11, of: TOTAL_ROUNDS });
   assert.equal(params.toString(), "fbclid=abc&dev=");
   assert.equal(read("infinite=&60-easy=").got, 60, "some put an = on the end of a bare name");
+  const short = new URLSearchParams("same&c-ocw3cmtvubwz0r3ohbd&fbclid=abc");
+  assert.equal(L.readSent(L.takeSent(short), GAME), null);
+  assert.equal(short.toString(), "fbclid=abc", "one that lost its end does not leave the rest in the bar");
   const other = new URLSearchParams("word=love&11");
   assert.equal(L.takeSent(other), "");
   assert.equal(other.toString(), "word=love&11=", "and an address that is nobody's link is not touched");

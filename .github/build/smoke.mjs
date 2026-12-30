@@ -66,16 +66,21 @@ visits.push(visit("and with a slash on the end, which has no file", async (page)
   await page.locator("#glossaryBody > *").first().waitFor();
 }, { missing: true }));
 
-// The links the game copies. Each is sent on to the game with the right thing up and a clean address.
-visits.push(visit("a dare opens its challenge", async (page) => {
-  await page.goto(`${HOME}/dare/vanishing-word`);
-  await page.locator(".sent-sheet", { hasText: "Vanishing Word" }).waitFor();
-  assert.equal(page.url(), `${HOME}/`);
-}));
-
-visits.push(visit("a bonus game's link opens its game", async (page) => {
-  await page.goto(`${HOME}/play/so-many-signs`);
-  await page.locator(".sent-sheet", { hasText: "So Many Signs" }).waitFor();
+// The links the game copies. Each is sent on to the game with the right thing up, what the friend did, and a clean address.
+for (const [name, path, title, tag] of [
+  ["a dare", "dare/vanishing-word?11", "Vanishing Word", "a friend got 11 of 13, your turn"],
+  ["a dare from before they said a score", "dare/vanishing-word", "Vanishing Word", "from a friend, your turn"],
+  ["a bonus game", "play/spot-the-slip?8", "Spot the Slip", "a friend got 8 of 10, your turn"],
+  ["an album written out", "play/track-by-track?e21.11240", "1989, all 21 tracks", "a friend took 1:52.40, your turn"],
+  ["a Ruthless run", "ruthless?verse-2.16435", "verse 2 only", "a friend took 2:44.35, your turn"],
+  ["a word", "word/gold", "gold", "from a friend, your turn"],
+  ["an album", "album/lover?11-hard", "Lover", "a friend got 11 of 13, on Hard"],
+  ["a guest", "guest/olivia-rodrigo?9-normal", "Olivia Rodrigo", "a friend got 9 of 13, on Normal"],
+  ["an Infinite run", "infinite?60-easy", "Three lives", "a friend got to page 60, on Easy"],
+]) visits.push(visit(`${name} opens on its own sheet`, async (page) => {
+  await page.goto(`${HOME}/${path}`);
+  await page.locator(".sent-sheet", { hasText: title }).waitFor();
+  assert.equal(await page.locator(".sent-sheet .friend-tag svg").getAttribute("aria-label"), tag);
   assert.equal(page.url(), `${HOME}/`);
 }));
 

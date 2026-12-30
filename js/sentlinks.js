@@ -91,7 +91,8 @@ export function takeSent(params, panel = "") {
   if (!door) return "";
   const mark = lens || keys.find((k) => [COUNT, TRACKS, RUN, SAME].some((shape) => shape.test(k)));
   const raw = new URLSearchParams([[door, params.get(door) || ""], ...(mark ? [[mark, ""]] : [])]).toString();
-  [...DOORS, mark].forEach((k) => k && params.delete(k));
+  const cut = door === "same" && keys.find((k) => /^[a-f]-/.test(k));   // the longest of them, and the one a chat cuts short
+  [...DOORS, mark, cut].forEach((k) => k && params.delete(k));
   return raw;
 }
 

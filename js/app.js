@@ -21794,7 +21794,8 @@ function cardSays(friend) {
     return id ? [asSentences(currentChallenge.dark ? DARK_SAID[id] || offer : CHALLENGE_SAID[id])] : [];
   }
   if (gameType === "infinite") return [`${hers("Taylor Swift")} for every word, until the ${infiniteVariant === "sudden" ? "first" : "third"} miss.`];
-  if (gameType === "daily") return [friend ? `${TOTAL_ROUNDS} words, two bracelets. ${hers("Taylor Swift")} for each word.` : `The same ${TOTAL_ROUNDS} words for everyone. ${hers("Taylor Swift")} for each.`];
+  if (friend) return [`${TOTAL_ROUNDS} words, two bracelets. ${hers("Taylor Swift")} for each word.`];
+  if (gameType === "daily") return [`The same ${TOTAL_ROUNDS} words for everyone. ${hers("Taylor Swift")} for each.`];
   if (gameType === "album" && focusAlbum) return [...each(`${hers("Taylor Swift")} from ${albumInWords(focusAlbum)}`), ...each(`A ${what} from ${albumInWords(focusAlbum)}`), ...each(`A ${what} from this album`)];
   if (gameType === "guest" && guestRunId) return [...each(hers(GUESTS.find((g) => g.id === guestRunId)?.name || "guest")), ...each(`A guest’s ${what}`)];
   if (gameType === "lineup") return [`${TOTAL_ROUNDS} words, ${SHELF} artists, and a hand of goals to hold.`];
