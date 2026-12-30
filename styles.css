@@ -16106,8 +16106,10 @@
   .sn-word { position: relative; }
 
   /* How tall the notebook is. The shut cover and the open page both take it, or the cover opens
-     onto a page shorter than itself. The page may still run longer than this, never shorter. */
-  :is(#screen-start, [data-flip-id="screen-start"]) { --book-h: min(84vh, 820px, max(100vh - 150px, 320px)); }
+     onto a page shorter than itself. The page may still run longer than this, never shorter.
+     690px is where the page's own writing ends: at 820px a tall window had a hand's width of empty
+     paper under the cards. Any change here moves the stickers on every cover it reaches. */
+  :is(#screen-start, [data-flip-id="screen-start"]) { --book-h: min(84vh, 690px, max(100vh - 150px, 320px)); }
   .loading {
     position: relative;
     isolation: isolate;   /* or the strap and the ribbon come out on top of the snow along the edge */
