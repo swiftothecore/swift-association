@@ -28,10 +28,13 @@ import { fnv1a } from "./util.js";
 
 const DOORS = ["challenge", "bonus", "sent", "album", "guest", "infinite", "same"];
 const COUNT = /^[1-9]\d?$/;
-const TRACKS = /^([a-l])(\d{2})(?:\.(\d{4,6}))?$/;
-const LENS = /^([a-z0-9-]{5,14})(?:\.(\d{4,6}))?$/;
+// A time cut to three figures is too quick for anybody, so what is left of the link is the album or the section alone (readTime).
+const TRACKS = /^([a-l])(\d{2})(?:\.(\d{0,6}))?$/;
+const LENS = /^([a-z0-9-]{5,14})(?:\.(\d{0,6}))?$/;
 const RUN = /^(\d{1,4})-([a-z]{4,8})(-sudden)?$/;
 const SAME = /^([a-f])-([0-9a-z]{52})-([a-lsx]{13})(\d{1,4})?$/;
+// How each of them starts, for one a chat has cut the end off. It says nothing, but it goes out of the bar with the rest.
+const MARKISH = /^(\d|[a-l]\d|[a-f]-)/;
 
 // The six difficulties as an address spells them. Written out, because these have been sent and the labels in the game may change.
 const LEVELS = [["relaxed", "relaxed"], ["easy", "easy"], ["normal", "medium"], ["hard", "hard"], ["ultra", "ultra"], ["lyricist", "lyricist"]];
@@ -91,8 +94,7 @@ export function takeSent(params, panel = "") {
   if (!door) return "";
   const mark = lens || keys.find((k) => [COUNT, TRACKS, RUN, SAME].some((shape) => shape.test(k)));
   const raw = new URLSearchParams([[door, params.get(door) || ""], ...(mark ? [[mark, ""]] : [])]).toString();
-  const cut = door === "same" && keys.find((k) => /^[a-f]-/.test(k));   // the longest of them, and the one a chat cuts short
-  [...DOORS, mark, cut].forEach((k) => k && params.delete(k));
+  [...DOORS, mark, ...keys.filter((k) => MARKISH.test(k) && !params.get(k))].forEach((k) => k && params.delete(k));
   return raw;
 }
 

@@ -43,6 +43,9 @@ test("a time goes with its album or its section, and one nobody could have had i
   assert.equal(read("bonus=track-by-track&e21.1000").sheet.secs, 0);
   assert.equal(read("bonus=track-by-track&z21.11240").sheet, null);
   assert.equal(L.readSent("bonus=track-by-track&e21=", { ...GAME, tracks: () => 0 }).sheet, null);
+  // Cut inside its time, a link still says which album or which section it was.
+  for (const cut of ["e21.", "e21.1", "e21.112"]) assert.deepEqual(read("bonus=track-by-track&" + cut).sheet, { album: "1989", total: 21, secs: 0 }, cut);
+  for (const cut of ["verse-2.", "verse-2.164"]) assert.deepEqual(read(cut, "ruthless"), { kind: "ruthless", lens: "verse-2", label: "Verse 2", secs: 0 }, cut);
   for (const { id, label } of RUTHLESS_LENSES) assert.deepEqual(open(L.lensLink(id, 164.35)), { kind: "ruthless", lens: id, label, secs: 164.35 });
   assert.equal(open(L.lensLink("chorus", 9.99)).secs, 0);
   // Ruthless has a page of its own: anywhere else those are not a link, and there a section that isn't one is that page.
@@ -94,6 +97,11 @@ test("what an app or a chat adds to a link is left where it was, and nothing els
   const short = new URLSearchParams("same&c-ocw3cmtvubwz0r3ohbd&fbclid=abc");
   assert.equal(L.readSent(L.takeSent(short), GAME), null);
   assert.equal(short.toString(), "fbclid=abc", "one that lost its end does not leave the rest in the bar");
+  for (const cut of ["album=lover&11-har", "guest=beyonce&9-", "infinite&600", "infinite&60-easy-sud", "bonus=track-by-track&e2", "same&c-", "challenge=vanishing-word&113"]) {
+    const params = new URLSearchParams(cut + "&fbclid=abc&dev");
+    assert.ok(L.readSent(L.takeSent(params), GAME) || cut.startsWith("same"), cut);
+    assert.equal(params.toString(), "fbclid=abc&dev=", cut);
+  }
   const other = new URLSearchParams("word=love&11");
   assert.equal(L.takeSent(other), "");
   assert.equal(other.toString(), "word=love&11=", "and an address that is nobody's link is not touched");

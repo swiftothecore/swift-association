@@ -5521,7 +5521,13 @@ function takeSentFromAddress() {
   try {
     const params = new URLSearchParams(location.search), panel = currentRouteSlug();
     sentRaw = takeSent(params, panel);
-    if (!sentRaw) { sentRaw = heldSent(); return; }
+    if (!sentRaw) {
+      const held = heldSent();
+      if (!held || held.includes("=")) { sentRaw = held; return; }
+      // Left open across the update that let a link say a score: held by its game's id alone, with its ?11 still in the bar.
+      params.set(Object.hasOwn(CHALLENGE_BY_ID, held) ? "challenge" : "bonus", held);
+      sentRaw = takeSent(params, panel);
+    }
     const qs = params.toString(), lens = sentRaw.startsWith("ruthless=");
     // A Ruthless link stands at that page's own address, and its card lies over the front page like all the others.
     history.replaceState(lens ? null : history.state, "", (lens ? "/" : location.pathname) + (qs ? "?" + qs : "") + location.hash);
@@ -53034,8 +53040,8 @@ async function init() {
   migrateRecordsFromStats();   // seed records from pre-existing stats once, before any game runs
   seedRandomFromBoards();      // backfill the randomiser's ledger from play history, once
   console.log("%c♡ written in the margins · 13 pages of you ♡", "font-size:14px;color:#a9791f;font-family:cursive;");
+  takeSentFromAddress();   // first: a dare's ?11 is also what is left of a Daily's link with its end cut off
   takeFriendFromAddress();
-  takeSentFromAddress();
   // The usual difficulty (or the last one picked), kept as the front page's pick.
   currentMode = pickedMode = (settings.defaultDifficulty !== "last" && MODES[settings.defaultDifficulty])
     ? MODES[settings.defaultDifficulty] : loadMode();

@@ -15,7 +15,7 @@ const lift = (names, env) => {
 test("a friend's link is taken out of the address bar, and kept for a reload until it is answered", () => {
   const kept = {};
   const open = (search, panel = null, pathname = panel ? "/" + panel : "/") => {
-    const env = { URLSearchParams, takeSent, currentRouteSlug: () => panel, SENT_KEY: "k", sentRaw: "", put: null, location: { search, pathname, hash: "" },
+    const env = { URLSearchParams, takeSent, CHALLENGE_BY_ID, currentRouteSlug: () => panel, SENT_KEY: "k", sentRaw: "", put: null, location: { search, pathname, hash: "" },
       history: { state: { panel }, replaceState(state, _t, url) { env.put = url; env.state = state; } },
       sessionStorage: { setItem: (k, v) => { kept[k] = v; }, getItem: (k) => kept[k] ?? null, removeItem: (k) => { delete kept[k]; } } };
     const page = lift(["takeSentFromAddress", "holdSent", "heldSent"], env);
@@ -33,6 +33,25 @@ test("a friend's link is taken out of the address bar, and kept for a reload unt
   const lens = open("?verse-2.16435", "ruthless");
   assert.deepEqual([lens.put, lens.state], ["/", null]);
   assert.equal(open("", "ruthless").put, null);
+  // A sheet that was up when the game was updated is held by an id alone, and what it could not read is still in the bar.
+  for (const [old, bar, raw] of [["vanishing-word", "?11=", "challenge=vanishing-word&11="], ["spot-the-slip", "", "bonus=spot-the-slip"]]) {
+    kept.k = old;
+    assert.deepEqual([open(bar).raw, kept.k], [raw, raw]);
+  }
+  kept.k = "vanishing-word";
+  assert.equal(open("?bonus=spot-the-slip&8").raw, "bonus=spot-the-slip&8=", "and a new link comes before it");
+});
+
+test("the Daily's reader has nothing left to take off a link to anything else", () => {
+  // A dare's ?11 is also the front of a Daily's link with its end cut off, so this one has to be asked first.
+  assert.match(APP, /^  takeSentFromAddress\(\);.*\n  takeFriendFromAddress\(\);$/m);
+  const cut = new Function("return " + APP.match(/const CUT_FRIEND_SHAPE = (.*);/)[1])();
+  assert.ok(cut.test("11"), "or this test can go");
+  for (const link of [dareLink("vanishing-word", 11), bonusLink(BONUS_GAMES[0], 8)]) {
+    const params = new URLSearchParams("challenge=vanishing-word&" + link.split("?")[1]);
+    takeSent(params);
+    assert.equal(params.toString(), "");
+  }
 });
 
 test("a lent challenge starts while it is locked, and only that one", () => {
