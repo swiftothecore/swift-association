@@ -103,7 +103,7 @@ test("the picture has a 0 only for a run that offered hints", () => {
 test("an endless Custom run leads with its pages, on the page and in the picture", () => {
   const { head, stats } = card({ gameType: "custom", customInfinite: () => true, roundResults: [true, true, false] });
   assert.equal(head[0], "3 pages reached");
-  assert.deepEqual(stats, ["2 named"]);
+  assert.deepEqual(stats, ["2/3 songs named"], "whoever is sent the picture was not there for the first number");
   assert.equal(card({ gameType: "custom", customInfinite: () => true, roundResults: [false] }).head[0], "1 page reached");
 
   const end = (roundResults, score, endless = true) => { let told; lift(APP, "endCustom", { gameType: "custom", customInfinite: () => endless, customSessionLen: roundResults.length, roundResults, score, devNoLog: true, TOTAL_ROUNDS: 13,

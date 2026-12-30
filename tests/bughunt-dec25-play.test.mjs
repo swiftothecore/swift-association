@@ -171,5 +171,5 @@ test("a phone's dated tape and rare pens keep off the writing", () => {
 });
 
 test("a downloaded picture outlives an iPhone's question about it", () => {
-  assert.ok(+read("js/braceletcard.js").match(/revokeObjectURL\(dl\), (\d+)\)/)[1] >= 40000);
+  assert.ok(+read("js/pictureframe.js").match(/revokeObjectURL\(url\), (\d+)\)/)[1] >= 40000);
 });

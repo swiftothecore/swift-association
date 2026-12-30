@@ -41,7 +41,7 @@ function cover(id, { hows = "rrrrrrwwww", tracks = list(hows), score = 6, best =
     small: /bg-back-foot"><span>(.*?)<\/span>/.exec(html)[1].replace(/<i class="bg-dot"> <\/i>/g, " · ").replace(/\u00a0/g, " ") };
 }
 const DAY = { ink: "INK", inkSoft: "SOFT", paper: "PAPER", margin: "m", rule: "r" };
-const picture = (tracks, over = {}) => buildBackSVG({ vars: DAY, name: "Only Here", kicker: "k", eyebrow: "", remark: "", score: "6", scoreSub: "/10", foot: "", footer: "", tracks, ...over }, "");
+const picture = (tracks, over = {}) => buildBackSVG({ vars: DAY, name: "Only Here", kicker: "k", remark: "", score: "6", scoreSub: "/10", foot: "", footer: "", tracks, ...over }, "");
 
 /* ---------- What the card says ---------- */
 
@@ -191,14 +191,13 @@ test("a run that has ended turns to its back cover once, however often it is ask
 /* ---------- Track by Track, and Ruthless ---------- */
 
 test("a finished album can be kept as a picture, and one given up cannot", () => {
-  const meta = (rec, secs) => lift(APP, ["buildTrackMeta", "fmtTimeFine"], { roundHundredth, trackCard: { album: "Red", secs, total: 30, wrong: 2, rec }, window: { __devDate: "2026-12-28" }, settings: {},
-    document: { documentElement: { dataset: {} } }, albumSleeve: () => "<svg ></svg>", trackAlbums: () => ["Red"], sleeveName: String }).buildTrackMeta();
+  const meta = (rec, secs) => lift(APP, ["buildTrackMeta", "fmtTimeFine"], { pressedStamp: (_look, words) => `[${words}]`, pictureLook: () => ({}), roundHundredth, trackCard: { album: "Red", secs, total: 30, wrong: 2, rec }, albumSleeve: () => "<svg ></svg>", trackAlbums: () => ["Red"], sleeveName: String }).buildTrackMeta();
   const beat = meta({ isBest: true, plays: 3, best: 100, was: 112.5 }, 100);
   assert.deepEqual([beat.title, beat.headline[0].v, beat.stats.map((s) => `${s.v} ${s.l}`)], ["Red", "1:40.00", ["30 tracks", "2 wrong", "12.50 seconds faster"]]);
-  assert.match(beat.braceletMarkup, />FASTEST YET</);
+  assert.match(beat.braceletMarkup, /\[fastest yet\]/);
   const slower = meta({ isBest: false, plays: 3, best: 90, was: 90 }, 100);
   assert.equal(slower.stats[2].v + " " + slower.stats[2].l, "1:30.00 your best");
-  assert.doesNotMatch(slower.braceletMarkup, /FASTEST/);
+  assert.doesNotMatch(slower.braceletMarkup, /fastest/);
   let head = "";
   lift(APP, "giveUpTrackRun", { trackSheet: { total: 3, slots: [{ n: 1, title: "Mine" }] }, trackAt: 0, escapeHtml, censor: String, closeTrackSheet: (h) => { head = h; }, trackKeepRow: () => "[picture]" }).giveUpTrackRun();
   assert.match(head, /no time kept/);

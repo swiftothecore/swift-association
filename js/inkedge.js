@@ -46,6 +46,11 @@ const CAVEAT = rows(...CAVEAT_ROWS);
 const COURIER = rows(...COURIER_ROWS);
 const INDEX = new Map(Array.from(CHARS, (ch, i) => [ch, i]));
 
+/* How far into its own box a line's ink starts, in px, for text in the computed style `cs`. Ask this and never
+   measureText's actualBoundingBoxLeft: WebKit answers 0 for every letter that starts inside its box. */
+export const inkStart = (text, cs) => parseFloat(cs.fontSize) *
+  inkSidebearing(Array.from(text)[0] || "", cs.fontFamily.split(",")[0].replace(/["']/g, "").trim(), cs.fontWeight, cs.fontStyle !== "normal");
+
 /* The first letter's left sidebearing in em, or 0 for a glyph not measured. */
 export function inkSidebearing(ch, family = "Caveat", weight = 400, italic = false) {
   const i = INDEX.get(ch);

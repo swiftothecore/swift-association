@@ -1,479 +1,356 @@
-// Composites the finished bracelet SVG onto a torn-out notebook page and rasterises
-// it to a PNG the player can keep or share. Pure of app state: the caller hands over
-// the already-rendered strand markup, the run's stat chips, and the live colour
-// tokens; this module frames it, embeds the notebook's own fonts, and downloads it.
-//
-// It is also the workshop the other keepsakes are built in: the fonts, the measuring
-// ruler, the washi tape, the rasteriser and the two ways out (download / clipboard)
-// are all exported, so `backcard.js` frames a bonus run's sleeve without owning a
-// second copy of any of it. Only `buildCardSVG` below is the bracelet's own.
-//
-// Why the fonts are inlined as base64: an SVG drawn through an <img> onto a canvas
-// renders in an isolated context that will NOT reach out for @font-face files, even
-// same-origin ones. So Caveat and Courier Prime are fetched once, base64'd, and
-// written straight into the card's <style>; otherwise the typewriter/handwriting
-// text silently falls back to a system font in the exported PNG.
+/* The picture of a finished run: its bracelet on the notebook's page (js/pictureframe.js, whose head says how a page is made).
 
-import { TAPE_PRINTS } from "./tapeprints.js";
-import { escapeTags as esc } from "./util.js";
-import { inkSidebearing } from "./inkedge.js";
+   One layout for every way of playing, and each thing has its one place on it:
+     the head      the game's name, the run's title, and one line that says what was asked. The corner beside them holds the
+                   one thing the run is about: a challenge's wax, the album's patch, a guest's pass, or the Daily's date.
+     the strand    with a small key to its beads on the rule under it, or the chain of titles a challenge made of it.
+     the score     the biggest thing on the page, alone in the middle. When there is something to say about it, a stamp or a
+                   few words in the hand, that stands to its right and the two take half the page each.
+     the facts     the rest, small, in one row.
+     the foot      who played, and the way to the game.
+   Pure of app state: buildCardMeta and buildTrackMeta in js/app.js say what goes on it. */
 
-// A line's own first letter sits a little in from where the line starts, by a different amount for each letter.
-// The page pulls every line back by it (js/inkedge.js), and a picture's lines are pulled back by the same table.
-export const inkIn = (text, size, family = "Caveat", weight = 700) => size * inkSidebearing(Array.from(String(text))[0] || "", family, weight);
-// How far the ink of a handwritten number runs past the end of its box, in em: its last figure leans over whatever
-// it is set to end on. Less than nothing for one that stops short.
-export function inkPast(text) {
-  try {
-    const ctx = inkPast._c || (inkPast._c = document.createElement("canvas").getContext("2d"));
-    ctx.font = "700 100px Caveat, cursive";
-    const m = ctx.measureText(String(text));
-    return Number.isFinite(m.actualBoundingBoxRight) ? +((m.actualBoundingBoxRight - m.width) / 100).toFixed(3) : 0;
-  } catch (e) { return 0; }
+import { tagPicture, tagStyles } from "./tradetag.js";
+import { artFor, SUIT_LOOK, MARK, RED as RED_SUIT } from "./lineupcards.js";
+import {
+  L, R, COL, MID, TYPE, LABEL, esc, measureText, handFont, typeFont, fitSize, balance, inkIn, inkPast, inks, castOf, hand, type,
+  pressedStamp, dateStamp, pageHead, pageRule, pageFoot, inStep, framePage, pictureBlob, downloadPng, copyPng,
+} from "./pictureframe.js";
+
+const HALF_L = L + COL * 0.25, HALF_R = L + COL * 0.75, HALF_ROOM = COL / 2 - 14;   // the two halves' middles, and what fits in one
+const NUMBER = 124, SONG = 72;   // the size of a score, and of a song in its place
+
+/* ---------- The strand ---------- */
+// It comes with its shadow on it (STRAND_SHADOW in js/bracelet.js), which is cast from under it instead (castOf). Its own numbers are read off it.
+function strandOffItsShadow(markup) {
+  const at = (el, name) => (new RegExp(` ${name}="([^"]*)"`).exec(el) || [])[1];
+  return markup.replace(/(<filter id="(\w+)drop"[^>]*>)((?:<feDropShadow [^>]*>(?:<\/feDropShadow>)?)+)(<\/filter>)/, (_, open, u, drops, shut) =>
+    open + castOf(drops.match(/<feDropShadow [^>]*>/g).map((el) => ({ dx: at(el, "dx"), dy: at(el, "dy"), blur: at(el, "stdDeviation"), ink: at(el, "flood-color"), op: at(el, "flood-opacity") }))) + shut)
+    .replace(/<g filter="url\(#(\w+)drop\)">(?=<g class="b-strand")/, '<use href="#$1whole" filter="url(#$1drop)"/><g id="$1whole" style="isolation:isolate">');
 }
+// By day a missed bead is nearly the paper's own color, and in a small picture it melted into the page. Here its glass is
+// less milky and its line is the ink the other beads wear. At night it already stands clear.
+const missesInked = (markup, ink) => markup.replaceAll('fill="#fff" fill-opacity="0.26"', 'fill="#fff" fill-opacity="0.12"')
+  .replaceAll('fill="#7c7870" fill-rule="evenodd"', `fill="${ink}" fill-rule="evenodd"`);
+// The strand in the text column. Its shape is READ OFF its viewBox and never assumed: that has changed once already.
+function strandAt(markup, y) {
+  const box = /viewBox\s*=\s*["']([^"']*)["']/i.exec(markup), [, , w, h] = box ? box[1].trim().split(/[\s,]+/).map(Number) : [];
+  const good = w > 0 && h > 0 && Number.isFinite(w) && Number.isFinite(h), tall = +(COL * (good ? h / w : 132 / 520)).toFixed(1);
+  return { h: tall, k: COL / (good ? w : 520),
+    svg: markup.replace(/<svg\b/i, `<svg x="${L}" y="${y.toFixed(1)}" width="${COL}" height="${tall}" overflow="visible" preserveAspectRatio="xMidYMid meet"`) };
+}
+const STRAND_CSS = (night) =>
+  `.b-cord-under{fill:none;stroke:#7a6743;stroke-linecap:round;opacity:.32}.b-cord{fill:none;stroke:#c8b28c;stroke-linecap:round}` +
+  `.b-cord-mid{fill:none;stroke:#ded0ae;stroke-linecap:round}.b-cord-hi{fill:none;stroke:#fffcf0;stroke-linecap:round;opacity:.6}` +
+  `.b-prefix{font-family:"Courier Prime",monospace;font-size:15px;fill:var(--ink-soft)}.b-prefix-more{display:none}.b-cube-text{font-family:"Courier Prime",monospace;font-weight:700}` +
+  (night ? `.b-cube-body{fill:#d3c8ad}.b-cube-face{opacity:.5}` : "");   // the number cubes in the page's night bone, which styles.css also states: change both
 
-const FONT_FILES = [
-  { family: "Caveat",        weight: "400 700", style: "normal", file: "fonts/caveat-latin.woff2" },
-  { family: "Courier Prime", weight: "400",     style: "normal", file: "fonts/courierprime-400-latin.woff2" },
-  { family: "Courier Prime", weight: "700",     style: "normal", file: "fonts/courierprime-700-latin.woff2" },
-];
-
-let fontCssPromise = null;
-
-function bytesToBase64(buf) {
-  const bytes = new Uint8Array(buf);
-  let bin = "";
-  const chunk = 0x8000;   // chunk the spread so a big font file doesn't blow the call stack
-  for (let i = 0; i < bytes.length; i += chunk) {
-    bin += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+// The strand's beads, for a key to them. Every one is a real bead off this very strand, so it can never be the wrong color.
+const beadsOf = (markup) => [...markup.matchAll(/<g class="b-pony"[^>]*>(.*?)<\/g>/gs)].map((m) => m[1]);
+const isClear = (bead) => /^<use [^>]*fill="#fff" fill-opacity/.test(bead);
+const beadAt = (bead, x, y, size) => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(size / 26).toFixed(3)})" stroke-linejoin="round">${bead}</g>`;
+// What a clear bead is and what the colors are, on the rule under the strand: a named page's bead, and a missed one where the run has one.
+function beadKey(words, markup, y, ink) {
+  const beads = beadsOf(markup), solid = beads.filter((b) => !isClear(b)), dye = (b) => (b.match(/fill="([^"]*)"/) || [])[1], times = (b) => solid.filter((o) => dye(o) === dye(b)).length;
+  const often = solid.reduce((a, b) => (a && times(a) >= times(b) ? a : b), undefined), SIZE = 21, IN = 9, APART = 30, PAD = 16;
+  const parts = [[often, words.hit], [beads.find(isClear), words.miss]].filter(([bead, says]) => bead && says)
+    .map(([bead, says]) => ({ bead, says, w: SIZE + IN + measureText(says, typeFont(TYPE)) }));
+  if (!parts.length) return "";
+  const wide = parts.reduce((n, p) => n + p.w, 0) + APART * (parts.length - 1);
+  let x = MID - wide / 2, svg = `<rect x="${(x - PAD).toFixed(1)}" y="${y - 6}" width="${(wide + PAD * 2).toFixed(1)}" height="12" fill="${ink.paper}"/>`;
+  for (const p of parts) {
+    svg += beadAt(p.bead, x + SIZE / 2, y, SIZE) + type(p.says, x + SIZE + IN, y + 5, TYPE, { fill: ink.soft });
+    x += p.w + APART;
   }
-  return btoa(bin);
+  return svg;
 }
 
-// Fetch + base64 the notebook's fonts once, memoised as a promise. A failed fetch
-// clears the cache so a later export can retry rather than being poisoned forever.
-export function fontFaceCss() {
-  if (fontCssPromise) return fontCssPromise;
-  fontCssPromise = Promise.all(FONT_FILES.map(async (f) => {
-    const res = await fetch(f.file);
-    if (!res.ok) throw new Error("font fetch failed: " + f.file);
-    const b64 = bytesToBase64(await res.arrayBuffer());
-    return `@font-face{font-family:"${f.family}";font-style:${f.style};font-weight:${f.weight};` +
-           `src:url(data:font/woff2;base64,${b64}) format("woff2");}`;
-  })).then((faces) => faces.join(""))
-     .catch((e) => { fontCssPromise = null; throw e; });
-  return fontCssPromise;
-}
-
-export { esc };
-
-// Trim a string until it fits `maxW` in `font`, appending an ellipsis. Measured rather
-// than counted: a card sets song titles in Caveat, where "Illicit Affairs" and "WWWWWWW"
-// are nowhere near the same width and a character budget would clip one and starve the
-// other.
-export function fitText(str, font, maxW, letterSpacing = 0) {
-  const chars = Array.from(String(str));
-  const width = (text) => measureText(text, font) +
-    Math.max(0, Array.from(text).length - 1) * (Number(letterSpacing) || 0);
-  let s = chars.join("");
-  if (width(s) <= maxW) return s;
-  while (chars.length > 1 && width(chars.join("") + "…") > maxW) chars.pop();
-  s = chars.join("");
-  return s.replace(/[ ,;:.\-]+$/, "") + "…";
-}
-
-// Build the full keepsake-card SVG string. `fontCss` is the inlined @font-face block.
-// The bracelet keeps its class-based styling (.b-cord etc.); the card re-declares
-// those classes against the live colour tokens (passed in meta.vars) and sets the
-// same CSS custom properties the page uses, so per-bead album tints (carried on each
-// bead as an inline `--bead`) still resolve exactly as they do on screen.
-// Measure a string in a given CSS font (the page's real Caveat/Courier are loaded),
-// so a heart can sit flush against the signature without guessing its width.
-export function measureText(str, font) {
-  try {
-    const ctx = measureText._c || (measureText._c = document.createElement("canvas").getContext("2d"));
-    ctx.font = font;
-    return ctx.measureText(str).width;
-  } catch (e) { return String(str).length * 17; }
-}
-
-// How far the ink of `str` sits from the middle of its advance box, in px (negative = the ink
-// is right of centre). Caveat leans: its figures overhang their advance to the right, a "14"
-// at 76px by ten pixels, so a value set text-anchor="middle" drifts visibly off the label
-// centred under it. Adding this to x centres the ink itself.
-export function inkCentreShift(str, font) {
-  try {
-    const ctx = measureText._c || (measureText._c = document.createElement("canvas").getContext("2d"));
-    ctx.font = font;
-    const m = ctx.measureText(str);
-    if (!Number.isFinite(m.actualBoundingBoxRight)) return 0;
-    return m.width / 2 - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2;
-  } catch (e) { return 0; }
-}
-
-// The heart-hands emblem (the game's own HEART_HANDS_SVG, passed in via meta so the
-// keepsake reuses the exact glyph from the notebook signature / settings). Re-tinted to
-// `fill` and placed at (x,y) with the given box, dropping the page-only class.
-function heartHandsMark(markup, x, y, w, h, fill) {
-  if (!markup) return "";
-  return markup
-    .replace('class="np-hands" ', "")
-    .replace('width="52"', `width="${w}"`)
-    .replace('height="42"', `height="${h}"`)
-    .replace('fill="currentColor"', `fill="${fill}"`)
-    .replace("<svg ", `<svg x="${x}" y="${y}" `);
-}
-
-// The dark side's label, the same chip the game prints on a dark run (.dark-label in styles.css): its
-// ink and its lettering by day, and the lighter cut it wears on the night page. Keep the two in step.
-const DARK_CHIP = { day: ["#2f2145", "#e6daf5"], night: ["#54397f", "#f0e6fb"] };
-
-// One strip of frosted washi tape with hand-torn edges, matching the app's real tape
-// (see styles.css .nav-tape): a warm translucent kraft strip that lifts off the page,
-// torn silhouette, translucent fill, a diagonal sheen, faint fibre grain, soft shadow.
-// Positioned by its top-left corner; `idx` disambiguates the per-strip clip id. `tint`
-// is the colour washed through the strip: kraft by default, the game's own colour when
-// a bonus sleeve pins itself down.
-const TORN_TAPE = [[5,0],[96,0],[91,20],[97,40],[88,60],[96,80],[90,100],[8,100],[4,80],[10,60],[3,40],[7,20]];
-export function washiTape(x, y, w, h, rot, idx, tint = "rgba(201,178,122,0.42)", printed = false) {
-  const poly = TORN_TAPE.map(([px, py]) => `${(px / 100 * w).toFixed(1)},${(py / 100 * h).toFixed(1)}`).join(" ");
-  const clip = `tapeClip${idx}`;
-  return `<g transform="translate(${x} ${y}) rotate(${rot})" filter="url(#tapeShadow)">` +
-    `<clipPath id="${clip}"><polygon points="${poly}"/></clipPath>` +
-    `<polygon points="${poly}" fill="rgba(252,248,238,0.72)"/>` +
-    `<polygon points="${poly}" fill="${tint}"/>` +
-    `<rect width="${w}" height="${h}" fill="url(#tapeFibre)" clip-path="url(#${clip})"/>` +
-    (printed ? `<rect width="${w}" height="${h}" fill="url(#dailyPrint)" clip-path="url(#${clip})"/>` : "") +
-    `<rect width="${w}" height="${h}" fill="url(#tapeSheen)" clip-path="url(#${clip})"/>` +
-  `</g>`;
-}
-
-// The surface bits every strip of tape needs, for the card's <defs>: the torn-edge
-// shadow, the raked sheen and the fibre grain. Kept beside washiTape so no card can
-// draw one without the other.
-export const TAPE_DEFS =
-  `<filter id="tapeShadow" x="-25%" y="-45%" width="150%" height="190%">` +
-    `<feDropShadow dx="0" dy="1" stdDeviation="1.1" flood-color="#2b2722" flood-opacity="0.30"/>` +
-  `</filter>` +
-  `<linearGradient id="tapeSheen" x1="0" y1="0" x2="1" y2="0.18">` +
-    `<stop offset="26%" stop-color="#fff" stop-opacity="0"/>` +
-    `<stop offset="40%" stop-color="#fff" stop-opacity="0.30"/>` +
-    `<stop offset="52%" stop-color="#fff" stop-opacity="0"/>` +
-    `<stop offset="66%" stop-color="#2b2722" stop-opacity="0.05"/>` +
-    `<stop offset="78%" stop-color="#fff" stop-opacity="0.14"/>` +
-    `<stop offset="90%" stop-color="#fff" stop-opacity="0"/>` +
-  `</linearGradient>` +
-  `<pattern id="tapeFibre" width="3" height="10" patternUnits="userSpaceOnUse">` +
-    `<rect width="1" height="10" fill="rgba(74,62,42,0.06)"/>` +
-  `</pattern>`;
-
-// A perfect run's numbers, in the one flat gold its results page prints them in (.card.perfect .final-score .big in
-// styles.css: keep the two in step). [day, night], and the pair high contrast has.
-const PERFECT_GOLD = ["#a97a14", "#e9c25a"], PERFECT_GOLD_HC = ["#7a5600", "#ffd766"];
-
-// The card's tape has a frosted cream base even at night. Use the same day
-// tiles as the Mastery rolls, centring the single staff in the visible strip.
-function dailyTapePattern(layer) {
-  if (!layer) return "";
-  const { w, h, svg, repeat } = layer;
-  const staff = repeat === "repeat-x";
-  return `<pattern id="dailyPrint" patternUnits="userSpaceOnUse" width="${w}" height="${staff ? 30 : h}">` +
-    `<g transform="translate(0 ${staff ? 19 - h / 2 : 0})">${svg}</g></pattern>`;
-}
-
-function dailyStamp(date, night) {
-  const ink = night ? "#f29485" : "#a3483d";
-  const text = date.toUpperCase();
-  // Allow for September and two-digit days without crowding the stamp border.
-  const size = Math.min(20, Math.floor((218 - text.length) / (0.6 * text.length)));
-  return `<g transform="translate(591 86) rotate(-5)" fill="${ink}" opacity=".91">` +
-    `<rect x="-119" y="-22" width="238" height="44" rx="3" stroke="${ink}" stroke-width="2" fill="none"/>` +
-    `<text font-family="Courier Prime" font-size="${size}" font-weight="700" letter-spacing="1" text-anchor="middle" y="6">${esc(text)}</text></g>`;
-}
-
-// The other two things that corner can hold. NEW BEST is cut to the pattern of the Daily's date: its ink, its
-// rule, its lettering, and its tilt. A challenge's wax is the game's own seal, its ink on the text's right edge.
-export const CARD_STAMP_W = 136, CARD_SEAL_W = 84;
-function newBestStamp(night) {
-  const ink = night ? "#f29485" : "#a3483d", w = CARD_STAMP_W - 2;
-  return `<g transform="translate(${710 - w / 2} 86) rotate(-5)" fill="${ink}" opacity=".91">` +
-    `<rect x="${-w / 2}" y="-22" width="${w}" height="44" rx="3" stroke="${ink}" stroke-width="2" fill="none"/>` +
-    `<text font-family="Courier Prime" font-size="20" font-weight="700" letter-spacing="1" text-anchor="middle" x=".5" y="6">NEW BEST</text></g>`;
-}
-function waxSeal(markup) {
-  const [open] = /^<svg\b[^>]*>/.exec(markup.trim()) || [""];
-  if (!open) return "";
-  const box = open.replace(/ (?:x|y|width|height)="[^"]*"/g, "").replace("<svg", '<svg x="615" y="32" width="108" height="108"');
-  return box + markup.trim().slice(open.length);
-}
-
-// The row both keepsakes end on: the player's signature on the left, the date, time and domain on
-// the right. The signature is always inked in the house gold (with the heart-hands emblem), a
-// fixed brand mark: the stats above are in ink (or foil, on a perfect run), and the name stays
-// gold in every era.
-const GOLD = "#a9791f";
-export function signOffLine(meta, { left, right, y, size, ink }) {
-  const lineW = right - left, GAP = 24;
-  const hw = 46, hh = 37;
-  const markW = meta.signature && meta.heartHands ? hw + 14 : 0;
-  const sigFont = (px) => `700 ${px}px Caveat, cursive`;
-  const footFont = (px) => `${px}px "Courier Prime", monospace`;
-  const raw = String(meta.footer || "");
-  const footWidth = (text, px) => measureText(text, footFont(px)) + Math.max(0, Array.from(text).length - 1) * 0.4;
-  // The footer is given the line MINUS what the signature actually needs, not a flat share of
-  // it. A fixed 52% cut the date-and-domain line short under a short name like "Corey" while
-  // half the row sat empty.
-  // The footer carries the date, the time and the domain, and the domain is the half a trimmed
-  // line loses. So under a long signature it sets itself smaller rather than shorter, down to
-  // 9.5px, and from there the signature gives way instead: smaller first, letters last.
-  const SMALL = 9.5;
-  const sigNeeds = meta.signature ? measureText(meta.signature, sigFont(34)) + markW + GAP : 0;
-  const footMax = Math.max(lineW - sigNeeds, Math.min(footWidth(raw, SMALL), lineW * 0.6));
-  while (size > SMALL && footWidth(raw, size) > footMax) size -= 0.5;
-  const footer = fitText(raw, footFont(size), footMax, 0.4);
-  let sig = "";
-  if (meta.signature) {
-    const sigMax = Math.max(42, lineW - footWidth(footer, size) - GAP - markW);
-    let px = 34;
-    while (px > 24 && measureText(meta.signature, sigFont(px)) > sigMax) px -= 1;
-    const signature = fitText(meta.signature, sigFont(px), sigMax);
-    const nameW = measureText(signature, sigFont(px));
-    sig = `<g transform="rotate(-3 ${left} ${y})">` +
-      `<text x="${left}" y="${y}" font-family="Caveat" font-weight="700" font-size="${px}" fill="${GOLD}">${esc(signature)}</text>` +
-      heartHandsMark(meta.heartHands, left + nameW + (markW ? 14 : 0), y - 30, hw, hh, GOLD) +
-    `</g>`;
-  }
-  return sig + `<text x="${right}" y="${y}" text-anchor="end" font-family="Courier Prime" font-size="${size}" letter-spacing="0.4" fill="${ink}">${esc(footer)}</text>`;
-}
-
-// One Of A Kind's song, marked as its results page marks it (.hunt-song and .hunt-strike in styles.css: keep the two
-// in step): the highlighter behind one that was found, the red pen through one that got away. `w` is the title's width.
-function songMark(mark, cx, y, size, w, night) {
-  const x0 = cx - w / 2 - size * 0.2, x1 = cx + w / 2 + size * 0.2;
-  if (mark === "found") {
-    const top = y - size * 0.53, bot = y + size * 0.12, lean = (bot - top) * 0.25;
-    const band = (a, b) => `<path d="M${(a + lean).toFixed(1)} ${top.toFixed(1)}H${b.toFixed(1)}L${(b - lean).toFixed(1)} ${bot.toFixed(1)}H${a.toFixed(1)}Z"/>`;
-    return `<g fill="${night ? "rgba(242,184,56,0.36)" : "rgba(247,201,72,0.6)"}">${band(x0, x1)}` +
-      (night ? "" : band(x0, x0 + size * 0.3) + band(x1 - size * 0.3, x1)) + `</g>`;   // by day the ink pools where the pen lands and lifts
-  }
-  if (mark === "struck") return `<path transform="translate(${x0.toFixed(1)} ${(y - size * 0.38).toFixed(1)}) scale(${((x1 - x0) / 400).toFixed(4)} ${(size * 0.34 / 16).toFixed(4)})" fill="${night ? "#e58a84" : "#b23a3a"}"` +
-    ` d="M3 11.4C1.6 10.6 1.7 8.9 3.4 8.4C52 6.3 104 7.9 158 6.6C221 5.1 289 6.2 344 4.3C364 3.6 381 3.4 397.6 2.6C398.9 2.6 398.8 3.6 397.7 3.8C380 5.4 363 6.1 345 7C288 9.4 222 8.3 159 10C105 11.4 53 10 3 11.4Z"/>`;
-  return "";
-}
-
-export function buildCardSVG(meta, fontCss) {
-  const daily = !!meta.dailyDate;
-  const v = meta.vars;
-  const W = 760;
-  const marginX = 54;                       // the red margin rule
-  const contentL = 74, contentR = W - 48;   // text column, right of the margin
-  const contentW = contentR - contentL;
-
-  // The finished strand, nested and scaled into place. Its aspect is READ OFF the markup
-  // rather than assumed: the strand's own viewBox height is a property of the bracelet's
-  // design and has changed once already, and a hardcoded ratio here silently overlaps the
-  // stat row with the signature when it does.
-  // The strand sits in the text column, like the stat chips under it and the title over it.
-  // It used to hang a little wider on both sides, which read as centred only because the
-  // strand's own drawing sat left inside its box; now that the drawing is centred on its
-  // ink, a box that is not on the column's axis shows.
-  const bx = contentL, by = 148, bw = contentW;
-  const markup = String(meta.braceletMarkup || "");
-  const number = "[-+]?(?:\\d*\\.)?\\d+(?:[eE][-+]?\\d+)?";
-  const vb = new RegExp(`viewBox\\s*=\\s*["']\\s*(${number})[\\s,]+(${number})[\\s,]+(${number})[\\s,]+(${number})\\s*["']`, "i").exec(markup);
-  const vbW = vb ? Number(vb[3]) : 520;
-  const vbH = vb ? Number(vb[4]) : 132;
-  const aspect = Number.isFinite(vbW) && Number.isFinite(vbH) && vbW > 0 && vbH > 0
-    ? vbH / vbW : 132 / 520;
-  const bh = +(bw * aspect).toFixed(1);
-  const strand = markup.replace(
-    /<svg\b/i,
-    `<svg x="${bx}" y="${by}" width="${bw}" height="${bh}" overflow="visible" preserveAspectRatio="xMidYMid meet"`
-  );
-
-  // Stat chips, spread evenly under the strand; the page is then cut to fit them.
-  // Four facts fit on one ruled line. A run can honestly need five or six now that its
-  // difficulty and hint use travel with the bracelet, so those cards use two balanced
-  // rows instead of silently dropping the last facts or squeezing album names into slivers.
-  // Daily has one row, with an optional third column for the verse bonus.
-  const headline = (meta.headline || []).slice(0, daily ? 3 : 2);
-  const stats = (meta.stats || []).slice(0, 6);
-  const divY = by + bh + 24;
-  const heroY = divY + 84;
-  const sy = headline.length ? heroY + (headline[0].song ? 84 : 76) : divY + 42;   // a title's tails push the small print down
-  const chipSize = headline.length ? 30 : 40;
-  const labelDy = headline.length ? 21 : 22;
-  const rowSizes = stats.length > 4
-    ? [Math.ceil(stats.length / 2), Math.floor(stats.length / 2)]
-    : [stats.length];
-  const statRowGap = headline.length ? 50 : 58;
-  // With nothing for the small row, the page is cut where the Daily's is.
-  const H = Math.round(sy + (daily || headline.length && !stats.length ? 77 : headline.length ? 137 : 116) + (rowSizes.length - 1) * statRowGap);
-
-  // faint ruled feint across the page
-  let rules = "";
-  for (let y = 132; y < H - 20; y += 30) {
-    rules += `<line x1="0" y1="${y}" x2="${W}" y2="${y}" stroke="${v.rule}" stroke-width="1"/>`;
-  }
-  // One chip: the value in the hand over its label in the typewriter, centred on cx.
-  // A stat value is a name as often as it is a number: a challenge, an album, a guest, and
-  // a name clipped to "Vanishing W…" fails at the one job the chip has. So the ink shrinks
-  // to fit its column first, to two thirds of its size, and only a value still too long after
-  // that is trimmed. Numbers, which fit at full size, are untouched.
-  // Fixed inks keep the result independent of the randomly chosen finale era.
-  const ink = v.ink;
-  const pen = daily ? (meta.night ? "#a5bff3" : "#304e82") : ink;
-  const headInk = meta.perfect ? (meta.highContrast ? PERFECT_GOLD_HC : PERFECT_GOLD)[meta.night ? 1 : 0] : pen;
-  const bonusInk = meta.night ? "#e2b65a" : "#996716";
-  const chip = (s, cx, y, colW, full, dy, fill = ink) => {
-    const raw = s.v == null ? "" : String(s.v);
-    const floor = s.song ? 34 : Math.round(full * 0.66);   // a song's name is never cut while it can still get smaller
-    let size = full;
-    while (size > floor && measureText(raw, `700 ${size}px Caveat, cursive`) > colW - 12) size -= 2;
-    const value = fitText(raw, `700 ${size}px Caveat, cursive`, colW - 12);
-    const label = fitText(String(s.l == null ? "" : s.l).toUpperCase(),
-      '11.5px "Courier Prime", monospace', colW - 12, 1.6);
-    const vx = +(cx + inkCentreShift(value, `700 ${size}px Caveat, cursive`)).toFixed(1);
-    return (s.song ? songMark(s.song, cx, y, size, measureText(value, `700 ${size}px Caveat, cursive`), meta.night) : "") +
-      `<text x="${vx}" y="${y}" text-anchor="middle" font-family="Caveat" font-weight="700" font-size="${size}" fill="${fill}">${esc(value)}</text>` +
-      (s.song === "lost" ? songMark("struck", cx, y, size, measureText(value, `700 ${size}px Caveat, cursive`), meta.night) : "") +
-      `<text x="${cx}" y="${y + dy + (s.song ? 8 : 0)}" text-anchor="middle" font-family="Courier Prime" font-size="11.5" letter-spacing="1.6" fill="${v.inkSoft}">${esc(label)}</text>`;
-  };
-  let statSvg = "";
-  headline.forEach((s, col) => {
-    const colW = contentW / headline.length;
-    statSvg += chip(s, +(contentL + colW * (col + 0.5)).toFixed(1), heroY, colW,
-      s.bonus ? 66 : 76, 26, s.bonus ? bonusInk : s.plain ? pen : headInk);
+/* ---------- Under the strand, on the runs that have it ---------- */
+// The chain Wrapped Like A Chain made, as its results page writes it (.strung in styles.css: keep the two in step): every title,
+// the shared letters in the red pen, and a pen hook tying each pair. All of them, on as many lines as they need.
+function chainWriting({ links, hooks }, y, ink) {
+  const px = 28, step = 38, HOOK = 20, GAP = 16, wide = (t, bold) => measureText(t, handFont(px, bold ? 700 : 600));
+  const parts = links.map(({ chars, red, hook }) => {
+    const letters = Array.from(chars), runs = [];
+    letters.forEach((c, i) => { const r = red.includes(i), last = runs[runs.length - 1]; if (last && last[1] === r) last[0] += c; else runs.push([c, r]); });
+    return { runs, hook, w: runs.reduce((n, [t, r]) => n + wide(t, r), 0) };
   });
-  let statIndex = 0;
-  rowSizes.forEach((rowSize, rowIndex) => {
-    const colW = rowSize ? contentW / rowSize : contentW;
-    const rowY = sy + rowIndex * statRowGap;
-    for (let col = 0; col < rowSize; col++) {
-      statSvg += chip(stats[statIndex++], +(contentL + colW * (col + 0.5)).toFixed(1), rowY, colW, chipSize, labelDy);
-    }
-  });
-  const divider = stats.length || headline.length
-    ? `<line x1="${contentL}" y1="${divY}" x2="${contentR}" y2="${divY}" stroke="${v.inkSoft}" stroke-dasharray="4 5" stroke-width="1" opacity="0.45"/>`
-    : "";
-
-  // Signature + footer along the bottom.
-  const signOff = signOffLine(meta, { left: contentL, right: contentR, y: H - 46, size: daily ? 14 : 12, ink: v.inkSoft });
-  // Whatever is pressed into the top right corner, the title stops 24px short of it: smaller first, letters last.
-  const titleW = contentW - (meta.cornerW ? meta.cornerW + 24 : 0);
-  let titleSize = 46;
-  while (titleSize > 34 && measureText(meta.title || "", `700 ${titleSize}px Caveat, cursive`) > titleW) titleSize -= 1;
-  const title = fitText(meta.title || "", `700 ${titleSize}px Caveat, cursive`, titleW);
-
-  // A dark run is marked the way the game marks it everywhere else: its two words on a
-  // chip of the dark ink, standing level with the kicker. Without it a
-  // dark side exports as an ordinary run of the same challenge.
-  const kicker = String(meta.kicker || "").toUpperCase();
-  const kickFont = '700 12px "Courier Prime", monospace';
-  let darkBadge = "";
-  if (meta.dark) {
-    const kickW = measureText(kicker, kickFont) + Math.max(0, kicker.length - 1) * 2.6;
-    // Capitals beside capitals, so the chip is centred on the kicker's own: 0.58em tall from its line.
-    const x = contentL + kickW + 14, size = 10, track = 1.1, mid = 54 - 12 * 0.29;
-    const [stock, ink] = DARK_CHIP[meta.night ? "night" : "day"];
-    const textW = measureText("DARK SIDE", '700 10px "Courier Prime", monospace') + 8 * track;
-    darkBadge = `<rect x="${x}" y="${mid - 8}" width="${textW + 14}" height="16" rx="1.5" fill="${stock}"/>` +
-      `<text x="${x + 7}" y="${mid + size * 0.29}" font-family="Courier Prime" font-weight="700" font-size="${size}"` +
-      ` letter-spacing="${track}" fill="${ink}">DARK SIDE</text>`;
+  const after = (p) => (p.hook ? HOOK : GAP);
+  const lineW = (a, b) => parts.slice(a, b).reduce((n, p, i, all) => n + p.w + (i < all.length - 1 || b < parts.length ? after(p) : 0), 0);
+  // As few lines as hold it, and as even as they come.
+  let cuts = null;
+  for (let n = 1; !cuts && n <= parts.length; n++) {
+    let best = Infinity;
+    const cut = (from, k, had, most) => {
+      if (k === 1) { const w = Math.max(most, lineW(from, parts.length)); if (w <= COL && w < best) { best = w; cuts = [...had, parts.length]; } return; }
+      for (let i = from + 1; i <= parts.length - k + 1; i++) { const w = lineW(from, i); if (w > COL) break; cut(i, k - 1, [...had, i], Math.max(most, w)); }
+    };
+    cut(0, n, [], 0);
   }
-  const print = daily && TAPE_PRINTS[meta.tape];
-  const pattern = dailyTapePattern(print?.layers?.[0]);
-  const tapeTint = meta.dark ? "rgba(122,75,176,0.34)"
-    : print?.ground ? `rgba(201,178,122,${print.ground.day[0] / 100})` : undefined;
-
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}" viewBox="0 0 ${W} ${H}">` +
-    `<defs><style>${fontCss}` +
-      `svg{--ink:${v.ink};--ink-soft:${v.inkSoft};--bead:${v.bead};--paper:${v.paper};--paper-edge:${v.paperEdge}}` +
-      `.b-cord-under{fill:none;stroke:#7a6743;stroke-linecap:round;opacity:.32}` +
-      `.b-cord{fill:none;stroke:#c8b28c;stroke-linecap:round}` +
-      `.b-cord-mid{fill:none;stroke:#ded0ae;stroke-linecap:round}` +
-      `.b-cord-hi{fill:none;stroke:#fffcf0;stroke-linecap:round;opacity:.6}` +
-      `.b-prefix{font-family:"Courier Prime",monospace;font-size:10px;font-weight:700;letter-spacing:.04em;fill:var(--ink-soft)}` +
-      `.b-cube-text{font-family:"Courier Prime",monospace;font-weight:700}` +
-      // the number cubes in the page's night bone, which styles.css also states: change both
-      (meta.night ? `.b-cube-body{fill:#d3c8ad}.b-cube-face{opacity:.5}` : "") +
-    `</style>` +
-    // washi-tape surface bits, mirroring styles.css .nav-tape (sheen + fibre + torn-edge shadow)
-    TAPE_DEFS + pattern + `</defs>` +
-    `<rect width="${W}" height="${H}" fill="${v.paper}"/>` +
-    rules +
-    `<line x1="${marginX}" y1="0" x2="${marginX}" y2="${H}" stroke="${v.margin}" stroke-width="2"/>` +
-    `<text x="${(contentL - inkIn(kicker, 12, "Courier Prime")).toFixed(2)}" y="54" font-family="Courier Prime" font-weight="700" font-size="12" letter-spacing="2.6" fill="${v.inkSoft}">${esc(kicker)}</text>` +
-    darkBadge +
-    `<text x="${(contentL - inkIn(title, titleSize)).toFixed(2)}" y="112" font-family="Caveat" font-weight="700" font-size="${titleSize}" fill="${v.ink}">${esc(title)}</text>` +
-    (daily ? dailyStamp(meta.dailyDate, meta.night) : meta.seal ? waxSeal(meta.seal) : meta.newBest ? newBestStamp(meta.night) : "") +
-    strand + divider + statSvg + signOff +
-    washiTape(80, -9, 104, 30, -4, 0, tapeTint, !!pattern) + washiTape(W - 190, -9, 104, 30, 3, 1, tapeTint, !!pattern) +
-  `</svg>`;
-}
-
-// Rasterise a card SVG string to a PNG blob (2x for a crisp file). Rejects on any
-// render failure so callers can surface it. Shared by every keepsake and by both the
-// download and the copy path.
-export async function rasterisePng(svg, fallbackW = 760, fallbackH = 430) {
-  const scale = 2;
-  const svgUrl = URL.createObjectURL(new Blob([svg], { type: "image/svg+xml;charset=utf-8" }));
-  try {
-    const img = new Image();
-    img.decoding = "async";
-    await new Promise((resolve, reject) => {
-      img.onload = resolve;
-      img.onerror = () => reject(new Error("card SVG failed to render"));
-      img.src = svgUrl;
+  cuts ||= parts.map((_, i) => i + 1);
+  let from = 0, svg = "", k = 0;
+  cuts.forEach((to, row) => {
+    let x = MID - lineW(from, to) / 2;
+    const by = y + row * step;
+    parts.slice(from, to).forEach((p, i) => {
+      for (const [t, red] of p.runs) { svg += `<text x="${x.toFixed(1)}" y="${by.toFixed(1)}" xml:space="preserve" font-family="Caveat" font-weight="${red ? 700 : 600}" font-size="${px}" fill="${red ? ink.red : ink.ink}">${esc(t)}</text>`; x += wide(t, red); }
+      if (p.hook) svg += `<path transform="translate(${(x - 3).toFixed(1)} ${(by + 1).toFixed(1)}) scale(${((HOOK + 6) / 24).toFixed(3)} 1.05)" d="${hooks[k % hooks.length]}" fill="none" stroke="${ink.red}" stroke-width="1.6" stroke-linecap="round"/>`;
+      if (from + i < parts.length - 1) x += after(p);
+      k++;
     });
-    const w = img.naturalWidth || fallbackW, h = img.naturalHeight || fallbackH;
-    const canvas = document.createElement("canvas");
-    canvas.width = w * scale;
-    canvas.height = h * scale;
-    const ctx = canvas.getContext("2d");
-    ctx.scale(scale, scale);
-    ctx.drawImage(img, 0, 0, w, h);
-    return await new Promise((res, rej) =>
-      canvas.toBlob((b) => (b ? res(b) : rej(new Error("toBlob failed"))), "image/png"));
-  } finally {
-    URL.revokeObjectURL(svgUrl);
+    from = to;
+  });
+  return { svg, bottom: y + (cuts.length - 1) * step };
+}
+// Who a lineup's strand was strung with, each beside their own first bead off it: the only thing that says what its colors are.
+function castNames(artists, markup, y, ink) {
+  const PX = 25, BEAD = 21, IN = 7, APART = 24, beads = beadsOf(markup), rows = [];
+  for (const a of artists) {
+    const w = BEAD + IN + measureText(a.name, handFont(PX)), row = rows[rows.length - 1];
+    if (row && row.w + APART + w <= COL) { row.w += APART + w; row.who.push({ ...a, w }); } else rows.push({ w, who: [{ ...a, w }] });
   }
+  const svg = rows.map((row, i) => {
+    let x = MID - row.w / 2;
+    return row.who.map((a) => { const at = x, by = y + i * 33; x += a.w + APART; return beadAt(beads[a.page] || "", at + BEAD / 2, by - 7, BEAD) + hand(a.name, at + BEAD + IN, by, PX, { fill: ink.ink }); }).join("");
+  }).join("");
+  return { svg, bottom: y + (rows.length - 1) * 33 };
 }
 
-// Download a rendered keepsake as a PNG file. `render` is a function returning the
-// blob, so this is the same shape as copyPng below and the callers stay symmetrical.
-export async function downloadPng(render, filename) {
-  const blob = await render();
-  const dl = URL.createObjectURL(blob);
-  const a = document.createElement("a");
-  a.href = dl;
-  a.download = filename || "keepsake.png";
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  // An iPhone asks "do you want to download" first and reads the file only on the answer, so a file
-  // let go of after a few seconds failed for anyone who took a moment to reply.
-  setTimeout(() => URL.revokeObjectURL(dl), 60000);
-  return true;
+/* ---------- The score ---------- */
+// The highlighter behind a found song or a beaten score, and the red pen through a song that got away, as the results page has
+// them (.hunt-song and .hunt-strike in styles.css: keep the three in step). `w` is how wide the writing is, and cx its middle.
+function swipe(cx, y, size, w, fill, night) {
+  const x0 = cx - w / 2 - size * 0.2, x1 = cx + w / 2 + size * 0.2, top = y - size * 0.53, bot = y + size * 0.12, lean = (bot - top) * 0.25;
+  const band = (a, b) => `<path d="M${(a + lean).toFixed(1)} ${top.toFixed(1)}H${b.toFixed(1)}L${(b - lean).toFixed(1)} ${bot.toFixed(1)}H${a.toFixed(1)}Z"/>`;
+  return `<g fill="${fill}">${band(x0, x1)}` + (night ? "" : band(x0, x0 + size * 0.3) + band(x1 - size * 0.3, x1)) + `</g>`;   // by day the ink pools where the pen lands and lifts
 }
+function strike(cx, y, size, w, fill) {
+  const x0 = cx - w / 2 - size * 0.2, long = w + size * 0.4;
+  return `<path transform="translate(${x0.toFixed(1)} ${(y - size * 0.38).toFixed(1)}) scale(${(long / 400).toFixed(4)} ${(size * 0.34 / 16).toFixed(4)})" fill="${fill}"` +
+    ` d="M3 11.4C1.6 10.6 1.7 8.9 3.4 8.4C52 6.3 104 7.9 158 6.6C221 5.1 289 6.2 344 4.3C364 3.6 381 3.4 397.6 2.6C398.9 2.6 398.8 3.6 397.7 3.8C380 5.4 363 6.1 345 7C288 9.4 222 8.3 159 10C105 11.4 53 10 3 11.4Z"/>`;
+}
+const PEN_STRIKE = ["#b23a3a", "#e58a84"], GOLD_SWIPE = ["rgba(247,201,72,0.6)", "rgba(242,184,56,0.36)"];
 
-// Copy a rendered keepsake to the clipboard. Throws if the browser can't write images
-// to the clipboard (older Firefox), letting the caller fall back to a download. The
-// blob is handed to ClipboardItem as a PROMISE so the write stays inside the user
-// gesture even while the fonts + raster resolve (required by Safari), which is why
-// `render` is passed in uncalled and must not be awaited here.
-export async function copyPng(render) {
-  if (!navigator.clipboard || typeof window.ClipboardItem !== "function") {
-    throw new Error("clipboard image write unsupported");
+// One number in the hand, what it is out of small beside it, and what it counts under it.
+function bigNumber(look, lead, cx, y, room, fill) {
+  const ink = inks(look), [, big, of] = /^(\d+)\/(\d+)$/.exec(lead.v) || [0, String(lead.v), ""], unit = of && "/ " + of;
+  const wide = (px) => measureText(big, handFont(px)) + (unit ? px * 0.1 + measureText(unit, handFont(px * 0.4)) : 0);
+  let px = NUMBER;
+  while (px > 40 && wide(px) > room) px -= 1;
+  const end = unit ? inkPast(unit) * px * 0.4 : inkPast(big) * px, x = cx - (wide(px) + end + inkIn(big, px)) / 2, w = measureText(big, handFont(px)), label = String(lead.l || "").toUpperCase();
+  const size = fitSize(label, room, LABEL, TYPE, typeFont);
+  return (lead.past ? swipe(x + (w + inkPast(big) * px + inkIn(big, px)) / 2, y - px * 0.04, px * 0.72, w, GOLD_SWIPE[look.night ? 1 : 0], look.night) : "") +
+    `<text x="${x.toFixed(1)}" y="${y}" font-family="Caveat" font-weight="700" font-size="${px}" fill="${fill}">${esc(big)}</text>` +
+    (unit ? `<text x="${(x + w + px * 0.1).toFixed(1)}" y="${y}" font-family="Caveat" font-weight="700" font-size="${(px * 0.4).toFixed(1)}" fill="${ink.soft}">${esc(unit)}</text>` : "") +
+    type(label, cx, y + 36, size, { fill: ink.soft, at: "middle", track: 1 });
+}
+// Deep Cut's: the count, and beside it what it counts, ending on the album's own name in its ink. A long name takes two lines.
+function namedNumber(look, lead, cx, y, room, fill) {
+  const ink = inks(look), px = 104, numW = measureText(lead.v, handFont(px)) + inkPast(lead.v) * px, GAP = 18, left = room - numW - GAP, words = lead.name.split(" ");
+  let lines = [lead.name], size = fitSize(lead.name, left, 42, 32);
+  if (measureText(lead.name, handFont(size)) > left && words.length > 1) {
+    lines = balance(lead.name, handFont(32), left);
+    size = lines.length ? 32 : 26;
+    while (size > 26 && lines.some((l) => measureText(l, handFont(size)) > left)) size -= 1;
   }
-  const item = new window.ClipboardItem({ "image/png": render() });
-  await navigator.clipboard.write([item]);
-  return true;
+  const step = size * 0.92, from = lead.l.toUpperCase(), w = Math.max(measureText(from, typeFont(TYPE)) + from.length, ...lines.map((t) => measureText(t, handFont(size))));
+  const x = cx - (numW + GAP + w) / 2, tx = x + numW + GAP, top = y - 4 - (lines.length - 1) * step + (lines.length > 1 ? 10 : 0);
+  return hand(lead.v, x, y, px, { fill }) + type(from, tx, top - size * 0.86, TYPE, { fill: ink.soft, track: 1 }) +
+    lines.map((t, i) => hand(t, tx, top + i * step, size, { fill: lead.ink || fill })).join("");
+}
+// One Of A Kind's: the song, across the page.
+function songLine(look, lead, y) {
+  const ink = inks(look), size = fitSize(lead.v, COL - 40, SONG, 34), w = measureText(lead.v, handFont(size)), at = { fill: ink.soft, at: "middle", track: 1 }, lost = lead.song === "lost";
+  return type(lead.over.toUpperCase(), MID, y - 68, LABEL, at) + (lost ? "" : swipe(MID, y, size, w, lead.swipe, look.night)) +
+    hand(lead.v, MID, y, size, { fill: lost ? lead.ink || ink.ink : ink.ink, at: "middle" }) + (lost ? strike(MID, y, size, w, PEN_STRIKE[look.night ? 1 : 0]) : "") +
+    type(lead.l.toUpperCase(), MID, y + 46, LABEL, at);
 }
 
-export async function renderCardPng(meta) {
-  return rasterisePng(buildCardSVG(meta, await fontFaceCss()), 760, 496);
+/* ---------- What is said about it ---------- */
+// A challenge's stamp, as its results page presses it on a narrow page (.chall-verdict-stamp in styles.css: keep the two in step).
+// A dark side's is violet, and says only that it was beaten: here the name it stands under already has DARK SIDE beside it.
+const VERDICT_INK = { red: ["#ba4d49", "#e58a84"], dark: ["#8454b5", "#c9a9f7"], redHC: ["#7d1410", "#ff8a80"], darkHC: ["#4a2280", "#d9c2ff"] };
+function defeatedStamp(look, dark, star, cx, cy, size) {
+  const fill = VERDICT_INK[(dark ? "dark" : "red") + (look.highContrast ? "HC" : "")][look.night ? 1 : 0], [a, b] = ["CHALLENGE", "DEFEATED"];
+  const track = size * 0.12, line = size * 1.22, words = 9 * size * 0.6 + 8 * track, starW = size * 1.75, gap = size * 0.6, padX = size * 0.75, padY = size * 0.5, rule = size / 15;
+  const w = words + starW + gap + padX * 2, h = line + size * 0.58 + padY * 2, tx = -w / 2 + padX + starW + gap + words / 2, top = -h / 2 + padY + size * 0.58;
+  const box = (d, r) => `<rect x="${(-w / 2 + d).toFixed(2)}" y="${(-h / 2 + d).toFixed(2)}" width="${(w - 2 * d).toFixed(2)}" height="${(h - 2 * d).toFixed(2)}" rx="${r}" fill="none" stroke="${fill}" stroke-width="${rule.toFixed(2)}" stroke-opacity=".78"/>`;
+  const word = (t, y) => type(t, tx, y, size, { fill, bold: true, at: "middle", track });
+  return `<g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(-2.2)">` + box(rule / 2, 4) + box(rule * 2.5, 2.5) + word(a, top) + word(b, top + line) +
+    star.replace("<svg ", `<svg x="${(-w / 2 + padX).toFixed(2)}" y="${(-starW / 2).toFixed(2)}" width="${starW.toFixed(2)}" height="${starW.toFixed(2)}" `) + `</g>`;
+}
+// Words in the hand, and a line or two of type under them: how a lost run ended.
+function saidLoss(look, { say, why = "" }, cx, cy, room) {
+  const ink = inks(look), px = fitSize(say, room, 46, 30), lines = why ? balance(why, typeFont(TYPE), room) : [], y = cy + 14 - lines.length * 13;
+  return hand(say, cx, y, px, { fill: ink.soft, at: "middle" }) + lines.map((l, i) => type(l, cx, y + 31 + i * 23, TYPE, { fill: ink.soft, at: "middle" })).join("");
+}
+// Everything to the right of a score, on the middle of its figures: what became of a challenge or a best, how far past it the
+// run went, and the stamp for how it was played. Two at the most.
+function saidOfScore(look, meta, cx, cy) {
+  const { verdict, newBest, news, story } = meta;
+  const small = (y, turn = 3) => pressedStamp(look, story, cx, y, { size: 17, turn });
+  if (verdict) return !verdict.won ? saidLoss(look, verdict, cx, cy, HALF_ROOM)
+    : defeatedStamp(look, verdict.dark, meta.star, cx, story ? cy - 24 : cy + 4, 25) + (story ? small(cy + 45) : "");
+  if (!newBest) return pressedStamp(look, story, cx, cy + 4, { size: 21 });
+  const px = fitSize(news, HALF_ROOM, 32, 22);
+  return pressedStamp(look, "new best", cx, cy - 22) + (story ? small(cy + 40) : news ? hand(news, cx, cy + 40, px, { fill: inks(look).news, at: "middle" }) : "");
 }
 
+/* ---------- A lineup's hand ----------
+   A goal card, small: the deck's own stock and line art (js/lineupcards.js, LINEUP CARD STOCK in styles.css: keep the two in
+   step), with only its corner and its name, set big enough to read. Held, it is ticked in the red pen. Lost, its ink is
+   knocked back and its name struck, as the page strikes it. */
+const GOAL_W = 98, GOAL_H = 148;
+const GOAL_CSS = ".lu-ln,.lu-ln-o,.ink-fill{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round}.lu-ln,.lu-ln-o{stroke-width:var(--ln)}.lu-ln-o{fill:var(--card)}.ink-fill{stroke-width:1.7}";
+function goalCard({ name, rank, suit, held }, x, y, night) {
+  const ink = RED_SUIT[suit] ? "#a8322e" : "#2b2722", stock = night ? "#d6cbb0" : "#fdfaf0", back = night ? "#a99c7c" : "#e2d5b6";
+  const look = SUIT_LOOK[suit], W = GOAL_W, H = GOAL_H, fold = 13, pen = night ? "#a3322b" : "#b23a3a";
+  // the drawing's box on the card, and where the name's middle sits under or inside it
+  const [ax, ay, aw, ah, box, mid] = { facet: [22, 13, 54, 54, 100, 93], strandbare: [21, 9, 70, 50, 100, 90], vine: [13, 11, W - 26, H - 22, 100, 72], frame: [8, 17, 82, 114, 100, 67] }[look];
+  const art = artFor(look, suit).replace("<svg ", `<svg x="${ax}" y="${ay}" width="${aw}" height="${ah}" style="--ln:${(1.05 * box / aw).toFixed(2)};--card:${stock}" `);
+  const room = look === "frame" ? 60 : W - 18;
+  let size = 23, lines;
+  for (;; size -= 1) {
+    lines = name.split(" ").reduce((a, w) => {
+      const t = a.length ? `${a[a.length - 1]} ${w}` : w;
+      if (a.length && measureText(t, handFont(size)) > room) a.push(w); else a[Math.max(0, a.length - 1)] = t;
+      return a;
+    }, []);
+    if (size <= 17 || lines.length < 4 && lines.every((l) => measureText(l, handFont(size)) <= room)) break;
+  }
+  const sheet = `M5 0H${W - fold}L${W} ${fold}V${H - 5}Q${W} ${H} ${W - 5} ${H}H5Q0 ${H} 0 ${H - 5}V5Q0 0 5 0Z`, step = size * 0.86, top = mid - (lines.length - 1) * step / 2 + size * 0.27;
+  const corner = `<text x="${rank === "10" ? 14.5 : 13}" y="17" text-anchor="middle" font-family="Courier Prime" font-weight="700" font-size="14" fill="${ink}">${rank}</text><svg x="7.5" y="18.5" width="11" height="11" viewBox="0 0 24 24">${MARK[suit]}</svg>`;
+  return `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})"><path transform="translate(1 2)" d="${sheet}" fill="#2b2722" opacity="${night ? .4 : .14}"/>` +
+    `<path d="${sheet}" fill="${stock}" stroke="rgba(43,39,34,0.22)" stroke-width=".8"/>` +
+    `<path d="M${W - fold} 0V${fold - 2}Q${W - fold} ${fold} ${W - fold + 2} ${fold}H${W}Z" fill="${back}" stroke="rgba(43,39,34,0.3)" stroke-width=".6"/>` +
+    `<g color="${ink}"${held ? "" : ' opacity=".4"'}><path d="M8 4H${W - fold - 2}V${fold + 2}H${W - 4}V${H - 8}Q${W - 4} ${H - 4} ${W - 8} ${H - 4}H8Q4 ${H - 4} 4 ${H - 8}V8Q4 4 8 4Z" fill="none" stroke="currentColor" stroke-width=".7" opacity=".5"/>` +
+      art + corner + `<g transform="rotate(180 ${W / 2} ${H / 2})">${corner}</g>` + lines.map((l, i) => hand(l, W / 2, top + i * step, size, { fill: "#302a24", at: "middle" })).join("") + `</g>` +
+    (held ? `<path transform="translate(${W / 2 - 8} ${(top + (lines.length - 1) * step + size * 0.36).toFixed(1)}) scale(1.25)" d="M1.4 6.3Q3.1 7.6 4.5 10.2Q7.3 4.4 11.8 1.3" fill="none" stroke="${pen}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>`
+      : lines.map((l, i) => strike(W / 2, top + i * step, size, measureText(l, handFont(size)), pen)).join("")) + `</g>`;
+}
+function handOfCards(look, cards, cx, y) {
+  const n = cards.length, held = cards.filter((c) => c.held).length, gap = 12, wide = n * GOAL_W + (n - 1) * gap;
+  const said = held === n ? (n === 1 ? "THE CARD, HELD" : "THE WHOLE HAND, HELD") : n === 1 ? "THE CARD, LOST" : `${held} OF ${n} CARDS HELD`;
+  return cards.map((c, i) => goalCard(c, cx - wide / 2 + i * (GOAL_W + gap), y, look.night)).join("") + type(said, cx, y + GOAL_H + 28, TYPE, { fill: inks(look).soft, at: "middle", track: 1 });
+}
+
+/* ---------- The row of facts ---------- */
+function factsRow(look, facts, y, from, to) {
+  const ink = inks(look), V = 23, w = (c) => Math.max(measureText(String(c.v), typeFont(V, true)), measureText(c.l, typeFont(TYPE)));
+  const half = Math.ceil(facts.length / 2), rows = facts.length > 4 ? [facts.slice(0, half), facts.slice(half)] : facts.length ? [facts] : [], typed = [];
+  let svg = "";
+  for (const row of rows) {
+    const used = row.reduce((n, c) => n + w(c), 0), pad = Math.min(30, (to - from - used) / row.length / 2);
+    let x = (from + to) / 2 - used / 2 - pad * row.length;
+    row.forEach((c, i) => {
+      const cw = w(c) + pad * 2, mid = x + cw / 2;
+      if (i) svg += `<path d="M${x.toFixed(1)} ${y + 2}v44" stroke="${ink.soft}" stroke-width="1" opacity="${look.highContrast ? 1 : 0.4}"/>`;
+      svg += type(String(c.v), mid, y + 19, V, { fill: ink.ink, bold: true, at: "middle" }) + type(c.l, mid, y + 43, TYPE, { fill: ink.soft, at: "middle" });
+      x += cw;
+    });
+    typed.push(y + 19, y + 43);
+    y += 60;
+  }
+  return { svg, typed, bottom: rows.length ? y - 12 : y };
+}
+
+/* ---------- The corner ---------- */
+// Black wax (a beaten dark side's, and a perfect run's) goes out on the night page, so there it wears the pale line the beads wear: the seal's
+// own outline through its own warp, laid over its edge, with the warp's stair-steps smoothed out of it.
+function withPaleRim(markup) {
+  const id = /<g filter="url\(#([\w-]+)-fx\)">/.exec(markup)?.[1];
+  return !id ? markup : markup.replace(/<\/svg>\s*$/, `<filter id="${id}-rim" x="-10%" y="-10%" width="120%" height="120%"><feGaussianBlur stdDeviation="0.36"/>` +
+    `<feComponentTransfer><feFuncA type="linear" slope="2.6" intercept="-0.62"/></feComponentTransfer></filter>` +
+    `<g filter="url(#${id}-rim)"><use href="#${id}-blob" fill="none" stroke="#ece5d6" stroke-width="1.3" filter="url(#${id}-fx)"/></g></svg>`);
+}
+const placed = (markup, x, y, w, h) => markup.trim().replace(/^<svg\b[^>]*>/, (open) => open.replace(/ (?:x|y|width|height)="[^"]*"/g, "").replace("<svg", `<svg x="${x.toFixed(1)}" y="${y.toFixed(1)}" width="${w}" height="${h}"`));
+// A won challenge's wax. Its drawing has room round it, and it is the wax that stops at the edge of the writing.
+const sealCorner = (look, seal) => ({ w: 84, h: 84, draw: (right, top) => placed(look.night && /id="wax(?:dark|jet)/.test(seal) ? withPaleRim(seal) : seal, right - 95, top - 12, 108, 108) });
+// The album's patch or the guest's pass (cardKeep in js/app.js), turned a little. At night it is dimmed whole, as the drawer's things are (--drawer-lamp in styles.css).
+const KEEP_DEFS = `<filter id="keepLie" x="-20%" y="-20%" width="145%" height="145%" color-interpolation-filters="sRGB"><feDropShadow dx="1.4" dy="2.6" stdDeviation="2.4" flood-color="#2d2010" flood-opacity=".34"/></filter>` +
+  `<filter id="keepLamp" x="-20%" y="-20%" width="145%" height="145%" color-interpolation-filters="sRGB"><feColorMatrix type="saturate" values=".94"/><feComponentTransfer><feFuncR type="linear" slope=".78"/><feFuncG type="linear" slope=".78"/><feFuncB type="linear" slope=".78"/></feComponentTransfer></filter>`;
+const KEEP_CSS = (night) => `.q-dim{display:${night ? "block" : "none"};fill:#000;fill-opacity:.18}.q-svg,.q-scrap{overflow:visible;--q-p0:${night ? "#433c31" : "#f1e8d3"};--q-lead:${night ? "#a2957b" : "#9a8c70"};--q-rim:${night ? "#17130e" : "#2b2722"};--q-bare:${night ? "#6d634f" : "#f1e8d3"}}`;
+function keepCorner(look, keep) {
+  const pass = keep.kind === "pass", w = pass ? 88 : 102, h = w * keep.h / keep.w, a = 3 * Math.PI / 180, boxW = w * Math.cos(a) + h * Math.sin(a), boxH = h * Math.cos(a) + w * Math.sin(a);
+  return { w: boxW, h: boxH, draw: (right, top) => {
+    const cx = right - boxW / 2, cy = top + boxH / 2, art = placed(keep.svg, cx - w / 2, cy - h / 2, w, h.toFixed(1));
+    return `<g transform="rotate(3 ${cx.toFixed(1)} ${cy.toFixed(1)})"${pass ? ' filter="url(#keepLie)"' : ""}>` + (look.night && pass ? `<g filter="url(#keepLamp)">${art}</g>` : art) + `</g>`;
+  } };
+}
+const dateCorner = (look, date) => ({ w: 241, h: 64, draw: (right, top) => dateStamp(look, date, right, top + 32) });
+
+/* ---------- Two bracelets ----------
+   A friend's strand goes under this player's, the same size and in line with it bead for bead. The two scores are one size and
+   in the Daily's own blue, with no time, no gold, and not a word about who did better. */
+function twoStrands(look, mine, friend, y) {
+  const ink = inks(look), named = (words, score, at) => hand(words, L, at, 34, { fill: ink.ink }) + hand(score, R, at, 50, { fill: ink.blue, at: "end" });
+  const first = strandAt(mine, y + 38), secondY = y + 38 + first.h + 44, second = strandAt(friend.markup, secondY + 6), under = secondY + second.h;
+  return { svg: named("my bracelet", friend.mine, y + 34) + first.svg + named("a friend’s bracelet", friend.score, secondY) + second.svg, bottom: under };
+}
+
+// A Custom run's own rules, whole, on one line or two. A line only ever breaks between two of them.
+const termLines = (terms) => balance(terms.map((t) => t.replaceAll(" ", "\u00a0")).join("\u00a0· "), typeFont(TYPE), COL).map((l) => l.replace(/\u00a0·$/, ""));
+
+/* ---------- The picture ---------- */
+export function buildCardSVG(meta, fontCss) {
+  const look = meta, ink = inks(look), typed = [];
+  // The first of `headline` is the score. Anything after it is a fact like the rest.
+  const [lead, ...more] = meta.headline || [], facts = [...more, ...(meta.stats || [])].slice(0, 8);
+  const corner = meta.dailyDate ? dateCorner(look, meta.dailyDate) : meta.seal ? sealCorner(look, meta.seal) : meta.keep ? keepCorner(look, meta.keep) : null;
+  const head = pageHead(look, { shelf: meta.shelf, title: meta.title, says: meta.says, lines: meta.terms?.length ? termLines(meta.terms) : [], chip: meta.dark ? "DARK SIDE" : "", corner });
+  typed.push(...head.typed);
+  let body = head.svg, y, defs = meta.keep ? KEEP_DEFS : "", css = STRAND_CSS(look.night) + (meta.keep ? KEEP_CSS(look.night) : "");
+  const markup = strandOffItsShadow(look.night ? String(meta.braceletMarkup || "") : missesInked(String(meta.braceletMarkup || ""), ink.ink));
+
+  if (meta.friend) {
+    const pair = twoStrands(look, markup, { ...meta.friend, markup: strandOffItsShadow(look.night ? meta.friend.markup : missesInked(meta.friend.markup, ink.ink)) }, head.bottom + 26);
+    body += pair.svg;
+    y = pair.bottom;
+  } else {
+    // ---- the strand, what hangs from it, and what is written under it
+    const by = head.bottom + 6, strand = strandAt(markup, by);
+    body += strand.svg;
+    y = by + strand.h - (meta.bare ? 60 : 0);   // nothing named, so nothing hangs: the page closes up by the length of the threads, as the results page does (.is-bare)
+    const below = meta.chain ? chainWriting(meta.chain, y + (meta.knot ? 34 : 22), ink) : meta.artists?.length ? castNames(meta.artists, markup, y + 28, ink) : null;
+    if (below) { body += below.svg; y = below.bottom; }
+    if (meta.knot) y = Math.max(y, by + meta.knot.y * strand.k + 96);   // the tag hangs lower than a strand with nothing on it
+    if (meta.knot) { css += tagStyles(look.night); body += tagPicture("yours", L + meta.knot.x * strand.k, by + meta.knot.y * strand.k, 1.08, 19, 16); }
+    const first = typed.at(-1), ruleY = meta.beadKey ? inStep(y + 24, [5], first) : Math.round(y + (below ? 30 : 24));
+    if (lead) body += pageRule(look, ruleY, meta.perfect) + (meta.beadKey ? beadKey(meta.beadKey, markup, ruleY, ink) : "");
+    if (meta.beadKey) typed.push(ruleY + 5);
+    y = ruleY;
+
+    // ---- the score, and what is said about it
+    let from = L;
+    if (lead?.song) {
+      const at = inStep(ruleY + 114, [-68, 46], first);
+      body += songLine(look, lead, at);
+      typed.push(at - 68, at + 46);
+      y = at + 76;
+      // The song needs the whole line, so the verdict leads the row under it.
+      if (meta.verdict) {
+        body += meta.verdict.won ? defeatedStamp(look, meta.verdict.dark, meta.star, L + 112, y + 24, 21) : hand(meta.verdict.say, L + 112, y + 38, 38, { fill: ink.soft, at: "middle" });
+        from = L + 244;
+      }
+    } else if (lead) {
+      const fill = meta.perfect ? ink.gold : meta.dailyDate ? ink.blue : ink.ink, at = lead.name ? ruleY + 116 : inStep(ruleY + 116, [36], first), said = meta.verdict || meta.newBest || meta.story, halves = said || meta.hand?.length;
+      const [cx, room] = halves ? [HALF_L, HALF_ROOM] : [MID, COL];
+      body += (lead.name ? namedNumber : bigNumber)(look, lead, cx, at, room, fill);
+      if (!lead.name) typed.push(at + 36);
+      if (meta.hand?.length) { css += GOAL_CSS; body += handOfCards(look, meta.hand, HALF_R, ruleY + 22); typed.push(ruleY + 22 + GOAL_H + 28); y = ruleY + 22 + GOAL_H + 34; }
+      else { if (said) body += saidOfScore(look, meta, HALF_R, at - 32); y = at + (!lead.name || meta.story ? 42 : 28); }
+      y += facts.length ? 22 : 0;
+    }
+    const row = factsRow(look, facts, facts.length ? inStep(y, [19, 43], first) : y, from, R);
+    body += row.svg;
+    typed.push(...row.typed);
+    y = row.bottom;
+  }
+
+  const foot = pageFoot(look, inStep(y + 34, [13, 40], typed[0]), { over: meta.footer, ...(meta.address ? { address: meta.address, lead: meta.lead } : {}) });
+  return framePage(look, { h: foot.bottom, body: body + foot.svg, typed: [...typed, ...foot.typed], tape: meta.dark ? "dark" : meta.perfect ? "gold" : "plain", defs, css, fontCss });
+}
+
+export const renderCardPng = (meta) => pictureBlob(meta, (fontCss) => buildCardSVG(meta, fontCss));
 export function exportBraceletCard(meta) { return downloadPng(() => renderCardPng(meta), meta.filename || "bracelet.png"); }
 export function copyBraceletCard(meta)   { return copyPng(() => renderCardPng(meta)); }

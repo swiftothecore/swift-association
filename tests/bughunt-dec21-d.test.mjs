@@ -25,9 +25,9 @@ const { buildBackSVG } = await import('../js/backcard.js');
 
 const DAY = { ink: '#2b2722', inkSoft: '#6f675a', paper: '#f5efe1', paperEdge: '#efe7d4', bead: '#c8951f', margin: '#b55', rule: '#ddd' };
 const NIGHT = { ...DAY, ink: '#ece5d6', inkSoft: '#9d947f', paper: '#2b241b' };
-const FOOTER = 'December 19, 2026 · 10:52 PM · swiftassociation.com';
+const FOOTER = 'December 19, 2026';
 const card = (over = {}) => buildCardSVG({
-  vars: DAY, kicker: 'Swift to the Song Association', title: 'Classic Game',
+  vars: DAY, title: 'Classic Game',
   braceletMarkup: '<svg viewBox="0 0 520 132"></svg>', headline: [{ v: '12/13', l: 'strung' }], stats: [], footer: FOOTER, ...over,
 }, '');
 
@@ -36,7 +36,7 @@ const card = (over = {}) => buildCardSVG({
 test('a long signature does not cost the saved card its web address', () => {
   const name = 'Bartholomew Longname';   // twenty letters, the most the notebook takes
   const svg = card({ signature: name, heartHands: '<svg width="52" height="42"></svg>' });
-  assert.ok(svg.includes(FOOTER), 'the domain was cut off the end of the line');
+  assert.ok(svg.includes(FOOTER) && svg.includes('>swiftassociation.com</text>'), 'the address was cut off the end of the line');
   assert.ok(svg.includes(`>${name}</text>`), 'and the name is still whole');
   assert.match(card({ signature: 'Corey' }), /font-size="34" fill="#a9791f">Corey/, 'a short name keeps its size');
 });
@@ -53,7 +53,7 @@ test('a dark side saved from the night page is marked in the ink the night page 
 /* ---------- the saved back cover ---------- */
 
 const back = (over = {}) => buildBackSVG({
-  vars: DAY, name: 'Name That Song', kicker: 'lyric in, title out', eyebrow: 'bonus games', remark: 'a clean copy',
+  vars: DAY, name: 'Name That Song', kicker: 'lyric in, title out', remark: 'a clean copy',
   score: '7', scoreSub: '/10', foot: 'best 7 / 10', footer: FOOTER,
   tracks: [{ n: 1, ok: true, title: 'Babylon' }, { n: 2, ok: false, title: 'Opalite' }], ...over,
 }, '');
@@ -64,21 +64,19 @@ test('a back cover saved at night is still written in ink on its cream card', ()
   for (const text of ['Name That Song', 'a clean copy', '7<', 'Babylon', 'Opalite', 'best 7'])
     assert.ok(['#2b2722', '#6f675a'].includes(inkOf(text)), `${text} was written in ${inkOf(text)} on cream`);
   assert.equal(inkOf('December 19'), NIGHT.inkSoft, 'the page behind the card is the night page');
-  assert.match(liftMeta('dark').night + '', /true/);
-  assert.equal(liftMeta('light').night, false);
+  const look = (theme) => lift(APP, 'pictureLook', { document: { documentElement: { dataset: { theme } }, body: { dataset: {} }, querySelector: () => null }, getComputedStyle: () => ({}), settings: {} }).pictureLook();
+  assert.deepEqual([look('dark').night, look('light').night], [true, false]);
 });
-function liftMeta(theme) {
-  const env = { document: { documentElement: { dataset: { theme } } }, bonusBackRun: { game: {}, tracks: [] }, window: {}, settings: {} };
-  return lift(APP, 'buildBackMeta', env).buildBackMeta();
-}
 
 test('a long signature on a back cover stops short of the date line', () => {
   const svg = back({ signature: 'Bartholomew Longname', heartHands: '<svg width="52" height="42"></svg>' });
-  const foot = /<text x="([\d.]+)"[^>]*text-anchor="end"[^>]*font-size="([\d.]+)" letter-spacing="0.4"[^>]*>([^<]+)/.exec(svg);
-  const hands = /<svg x="([\d.]+)" y="[\d.]+" width="46"/.exec(svg);
-  const footLeft = +foot[1] - Array.from(foot[3]).length * (+foot[2] * 0.6 + 0.4);
-  assert.ok(+hands[1] + 46 < footLeft, `the name ran to ${+hands[1] + 46} and the date starts at ${Math.round(footLeft)}`);
-  assert.equal(foot[3], FOOTER);
+  const foot = [...svg.matchAll(/<text x="([\d.]+)"[^>]*text-anchor="end" font-family="Courier Prime"[^>]*font-size="([\d.]+)"[^>]*>([^<]+)/g)].filter((m) => [FOOTER, 'swiftassociation.com'].includes(m[3]));
+  const hands = /<svg x="([\d.]+)" y="[\d.]+" width="(\d+)"/.exec(svg.slice(svg.indexOf('Bartholomew Longname</text>')));
+  assert.equal(foot.length, 2, 'the day and the address');
+  for (const [, right, size, words] of foot) {
+    const left = +right - Array.from(words).length * +size * 0.6, ends = +hands[1] + +hands[2];
+    assert.ok(ends < left, `the name ran to ${ends} and ${words} starts at ${Math.round(left)}`);
+  }
 });
 
 /* ---------- what the saved card says ---------- */

@@ -233,23 +233,23 @@ test("a card judged on something other than pages says so on its bracelet's pict
   const picture = (rule, figures, won = false) => {
     const c = Object.values(CHALLENGE_BY_ID).find((x) => x.rule === rule);
     const env = { window: {}, todayKey: () => '2026-12-25', fmtClock: () => '', tallyTime: () => null, roundResults: figures.pages || [], settings: {}, censor: String, hintsUsed: 0, perkHints: false, runOfferedHints: () => false, dailyResultIsSealed: () => false,
-      gameType: 'challenge', deepCutLeader: () => ({ album: 'Red', count: figures.album }), gameVersePerfect: figures.lines, score: 13, impostorFlagged: 9, newSongFoundPage: figures.page };
+      gameType: 'challenge', deepCutLeader: () => ({ album: 'Red', count: figures.album }), gameVersePerfect: figures.lines, score: 13, impostorFlagged: 9, newSongFoundPage: figures.page, albumInWords: String };
     const f = lift(APP, ['challengeJudgedFigure', 'judgedBestUnit', 'judgedForCard', 'buildCardMeta'], env);
     env.challengeCard = { name: c.name, dark: false, bead: false, ink: null, secs: null, survived: null, total: 13, score: 13, won, judged: f.judgedForCard(c),
-      hunt: new Function('c', 'won', 'challengeTargetSong', 'newSongFoundPage', 'roundResults', `return ${hunted};`)(c, won, song('Dear John'), figures.page, env.roundResults) };
+      hunt: new Function('c', 'won', 'challengeTargetSong', 'newSongFoundPage', 'albumColor', 'challengeForcedRound', 'newSongLives', 'newSongLivesMax', `return ${hunted};`)(c, won, song('Dear John'), figures.page, () => '#33447a', 9, 2, 3) };
     return f.buildCardMeta();
   };
-  const card = (...run) => picture(...run).headline.map((h) => `${h.v} ${h.l}`);
+  const card = (...run) => { const { headline, stats } = picture(...run); return [...headline, ...stats.filter((s) => s.l === 'needed')].map((h) => `${h.v} ${h.l}`); };   // what was needed is a fact in the row under the score
   assert.equal(picture('impostor', {}, true).perfect, true, 'a flawless win is foiled here as it is on the results');
   assert.equal(picture('impostor', {}).perfect, false);
   assert.deepEqual(card('verse', { lines: 3 }), ['3 whole lines', '6 needed'], 'thirteen pages cleared and a lost run');
-  assert.deepEqual(card('album5', { album: 1 }), ['1 answer from one album', '5 needed']);
+  assert.deepEqual(card('album5', { album: 1 }), ['1 answer from', '5 needed']);
+  assert.equal(picture('album5', { album: 1 }).headline[0].name, 'Red', 'and the album it was from is written beside the number');
   assert.deepEqual(card('impostor', {}), ['4 real words', '6 needed']);
-  assert.deepEqual(card('chain', {}), ['13 songs', '6 needed']);
-  // One Of A Kind is headed by its song, and the pages stand under it, on a win and a loss alike.
-  const found = picture('newsong', { page: 4, pages: [true, false, true, true] }, true);
-  assert.deepEqual([found.headline, found.stats, found.perfect], [[{ v: 'Dear John', l: 'found on page 4', song: 'found' }], [{ v: '3/4', l: 'pages right' }], false]);
-  const lost = picture('newsong', { page: 0, pages: Array(13).fill(true) });
-  assert.deepEqual([lost.headline, lost.stats, lost.perfect], [[{ v: 'Dear John', l: 'never found', song: 'lost' }], [{ v: '13/13', l: 'pages right' }], false],
+  assert.deepEqual(card('chain', {}), ['13 songs chained', '6 needed']);
+  // One Of A Kind is headed by its song, on a win and a loss alike.
+  const found = picture('newsong', { page: 4, pages: [true, false, true, true] }, true), hunt = ({ headline: [{ v, l, song }], perfect }) => [v, l, song, perfect];
+  assert.deepEqual(hunt(found), ['Dear John', 'found on page 4', 'found', false]);
+  assert.deepEqual(hunt(picture('newsong', { page: 0, pages: Array(13).fill(true) })), ['Dear John', 'it was waiting on page 9', 'lost', false],
     'thirteen right answers and the song never found is a lost run, and is not foiled');
 });

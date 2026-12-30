@@ -3801,6 +3801,69 @@ export const TITLE_RENAMES = {
 // pentagram plotted from a compass, which beside handwriting read as a printed dingbat. Now
 // no two arms are the same length, the notches don't sit on one circle and the whole thing
 // leans a little: the irregularity is the drawing, so don't tidy it.
+// What each challenge asks, on the picture a run leaves behind: one line, for somebody who has never seen the game. At most 61
+// letters, which with its period is what the line holds. A dark side prints its `offer` unless that only makes sense beside the
+// challenge above it, and then it has a line of its own.
+export const CHALLENGE_SAID = {
+  "vanishing-word": "the word is gone after a second and a half",
+  "deep-cut": "thirteen words, and five answers have to share one album",
+  "word-modifiers": "the word is jumbled, missing letters, backwards, then all 3",
+  "one-of-a-kind": "you get one song, to save for a word it sings",
+  "choose-your-path": "pick a perk to keep after page 4, and another after page 8",
+  "wildcard": "every page brings a new rule to answer by",
+  "revolving-door": "the word changes every 5 seconds and wipes what you typed",
+  "shrinking-timer": "16 seconds on the first page, and only 5 from the ninth on",
+  "title-in": "only songs with the word in the title count",
+  "short-title": "only songs with one- or two-word titles count",
+  "lyric-lover": "answer with the whole lyric line, not the song's title",
+  "lyric-ink": "write as much of the lyric around each word as you can",
+  "wrapped-chain": "each title starts with the last letter of the one before",
+  "on-tour": "every answer has to come from that page's album",
+  "its-a-clock": "one 20-second clock for all 13 pages, and right answers add 5",
+  "switch-up": "some pages want a song's title, and some want a lyric line",
+  "double-trouble": "two different songs for every word, and no wrong ones",
+  "devils-path": "choose a curse after pages 4 and 8, and keep both to the end",
+  "ready-for-it": "the word is backwards, jumbled, and gone in about a second",
+  "home-invasion": "12 seconds a page, and every miss steals 3 of them for good",
+  "thirty-one": "31 words in a row, and one miss ends it",
+  "smallest-song": "the word shrinks to almost nothing and drifts around the page",
+  "impostor": "some words are fakes no song sings, and missing one ends it",
+  "sea-of-songs": "16 song titles a page, and only 2 to 4 of them sing the word",
+  "common-thread": "three lyric lines, one word they all share, and 3.5 seconds",
+  "odd-one-out": "four songs, and the word is in the lyrics of all but one",
+  "whose-line": "one lyric line, four songs to pick from, and 5 seconds",
+  "both-of-us": "two words a page, and one song has to sing both",
+  "name-three": "three different songs for every word",
+  "press-your-luck": "every right answer grows the pot, and one miss wipes it",
+  "confidence-wager": "bet on every word before you see it",
+  "insurance": "one miss ends the run, unless you shielded that page first",
+  "the-1": "every word is sung in just one song"
+};
+export const DARK_SAID = {
+  "deep-cut": "six answers from one album, and the album is dealt to you",
+  "word-modifiers": "the word is missing letters, backwards, then jumbled as well",
+  "one-of-a-kind": "you get one song to save for a word it sings, and one guess",
+  "wildcard": "two new rules on every page",
+  "revolving-door": "the word changes every 3 seconds and wipes what you typed",
+  "lyric-lover": "answer with the whole lyric line, and get eight of them right",
+  "lyric-ink": "write 1200 characters of lyrics in 13 pages",
+  "wrapped-chain": "start each title on the last one's last letter, in 8 seconds",
+  "on-tour": "every answer from that page's album, and nothing is suggested",
+  "its-a-clock": "one 14-second clock for all 13 pages, and right answers add 3",
+  "switch-up": "a title or a lyric line, and five pages switch as you answer",
+  "double-trouble": "two different songs for every word, and the words are rarer",
+  "devils-path": "a curse after pages 2, 5, 8, and 11, and all four stay",
+  "impostor": "five words are fakes no song sings, and missing one ends it",
+  "sea-of-songs": "16 song titles a page, and only 1 or 2 of them sing the word",
+  "common-thread": "four lyric lines, one word they all share, and 3 seconds",
+  "odd-one-out": "six songs, and the word is in the lyrics of all but one",
+  "whose-line": "one lyric line, no choruses, four songs, and 3 seconds",
+  "both-of-us": "three words a page, and one song has to sing all of them",
+  "press-your-luck": "one miss wipes the pot, and banking takes two right in a row",
+  "confidence-wager": "bet on every word before you see it, or hear how rare it is",
+  "insurance": "one miss ends the run, and only two pages can be shielded",
+  "the-1": "every word is sung in just one song, and nothing is suggested"
+};
 export const STAR_PATH = "M11.6 2.0 L15.0 8.2 L21.6 9.4 L16.5 13.9 L18.1 20.3 L12.1 16.6 L5.9 19.4 L7.5 13.3 L2.6 8.6 L9.0 7.7 Z";
 
 /* ---------- Achievements ---------- */

@@ -127,12 +127,15 @@ export const BRACELET_ROW_CAP = 13;
 // paper under it: at 88 every trinket on the strip hung one to two units out of the bottom.
 const STRIP_H = 92;
 export const BRACELET_RESULT_ROWS = 3;
+// The saved picture has no page under it to push down, so there a long run is strung whole, on shorter threads that
+// let its rows lie closer. 338 pages: past that the coil comes back, or the picture outgrows a phone's canvas.
+export const BRACELET_PICTURE_ROWS = 26;
 
 // Pure geometry model for both the SVG and the developer audit. A live long run
 // shows the last 12 pages and the one it is on, sliding along by one a page: cut into sections of
 // 13 it went back to a single bead on page 14. A completed long run shows at most the most
 // recent 39 pages, wrapped like one bracelet laid in a loose serpentine coil.
-export function braceletLayout(totalValue, activeRound = 0, filledValue = 0, compact = false) {
+export function braceletLayout(totalValue, activeRound = 0, filledValue = 0, compact = false, picture = false) {
   const parsedTotal = Number(totalValue);
   const total = Math.max(1, Math.floor(Number.isFinite(parsedTotal) ? parsedTotal : TOTAL_ROUNDS));
   const parsedFilled = Number(filledValue);
@@ -140,7 +143,7 @@ export function braceletLayout(totalValue, activeRound = 0, filledValue = 0, com
     Math.floor(Number.isFinite(parsedFilled) ? parsedFilled : 0)));
   const live = Number(activeRound) > 0;
   const active = Math.max(1, Math.min(total, Math.floor(Number(activeRound) || 1)));
-  const maxFinished = BRACELET_ROW_CAP * BRACELET_RESULT_ROWS;
+  const maxFinished = BRACELET_ROW_CAP * (picture ? BRACELET_PICTURE_ROWS : BRACELET_RESULT_ROWS);
 
   let visibleStart = 0;
   let visibleCount;
@@ -167,7 +170,7 @@ export function braceletLayout(totalValue, activeRound = 0, filledValue = 0, com
 
   const W = 520, CENTRE = 220, PITCH = 29;
   const prefixOffset = visibleStart > 0 ? 22 : 0;
-  const rowStep = 96;   // the lowest star clears the beads under it by 15. At 88 they nearly touch.
+  const rowStep = picture ? 72 : 96;   // the lowest star clears the beads under it by 15. At 88 they nearly touch.
   const rows = [];
   const slots = [];
   let cursor = 0;
@@ -201,7 +204,7 @@ export function braceletLayout(totalValue, activeRound = 0, filledValue = 0, com
 
   const height = live
     ? prefixOffset + (compact ? STRIP_H : 132)
-    : prefixOffset + (rowCount - 1) * rowStep + 132;
+    : prefixOffset + (rowCount - 1) * rowStep + (picture ? 108 : 132);
   return {
     width: W, height, total, filled, live, compact,
     visibleStart, visibleCount, omitted: visibleStart,
@@ -1130,11 +1133,11 @@ function buildCoiledBraceletSVG(results, activeRound, freshIndex, albums, opts =
   const total = Math.max(1, Math.floor(Number(opts.total) || TOTAL_ROUNDS));
   const colors = opts.colors || ALBUM_COLORS;
   const tints = opts.beadTints || [];   // see the note on the single-row builder above
-  const compact = !!opts.compact;
+  const picture = !!opts.picture, compact = !!opts.compact || picture;
   const sealed = !!opts.sealed;
   const live = activeRound > 0;
   const filled = sealed ? total : results.reduce((m, v, i) => (v == null ? m : i + 1), 0);
-  const layout = braceletLayout(total, activeRound, filled, compact);
+  const layout = braceletLayout(total, activeRound, filled, compact, picture);
   const u = "br" + (++BR_UID);
   const XEND = 494;
   const yAt = (x, row) => row.y + 5 * Math.sin(Math.PI * ((x - 14) / (XEND - 14)));
@@ -1217,6 +1220,15 @@ function buildCoiledBraceletSVG(results, activeRound, freshIndex, albums, opts =
         // next row, every join tangent to the last. A single curve hung between the two rows
         // leaves each one with a corner, and a cord does not have corners.
         const out = row.dir * 20, ax = toX + out, bx = nextX + out;
+        // The picture's rows are close, and beside a row one bead shorter the turn below came out kinked. There both ends
+        // go out as far as the longer row, and the cord runs in level to the shorter.
+        if (picture) {
+          const turn = row.dir * Math.max(row.dir * toX, row.dir * nextX), side = turn + out, mid = (y2 - y1) / 2;
+          cord += `L${n(turn)},${n(y1)}C${n(turn + out * 0.55)},${n(y1)} ${n(side)},${n(y1 + 9)} ${n(side)},${n(y1 + 20)}` +
+            `C${n(side)},${n(y1 + mid)} ${n(side)},${n(y2 - mid)} ${n(side)},${n(y2 - 20)}` +
+            `C${n(side)},${n(y2 - 9)} ${n(turn + out * 0.55)},${n(y2)} ${n(turn)},${n(y2)}L${n(nextX)},${n(y2)}`;
+          return;
+        }
         cord += `C${n(toX + out * 0.55)},${n(y1)} ${n(ax)},${n(y1 + 9)} ${n(ax)},${n(y1 + 20)}` +
           `C${n(ax)},${n(y1 + 40)} ${n(bx)},${n(y2 - 40)} ${n(bx)},${n(y2 - 20)}` +
           `C${n(bx)},${n(y2 - 9)} ${n(nextX + out * 0.55)},${n(y2)} ${n(nextX)},${n(y2)}`;
@@ -1294,7 +1306,7 @@ function buildCoiledBraceletSVG(results, activeRound, freshIndex, albums, opts =
   return `<svg viewBox="0 0 ${layout.width} ${layout.height}" xmlns="http://www.w3.org/2000/svg" aria-hidden="true" focusable="false" ` +
     `data-bracelet-layout="${layout.rows.length > 1 ? "coil" : "section"}" data-bracelet-total="${total}" ` +
     `data-visible-start="${layout.visibleStart}" data-visible-count="${layout.visibleCount}">` +
-    `<defs>${beadDefs(u, null, finishes)}${[...hung].map((t) => trinketDefs(t, `${u}t${t}`)).join("")}${paintDefs}<filter id="${u}drop" x="-15%" y="-18%" width="130%" height="145%">` +
+    `<defs>${beadDefs(u, null, finishes)}${[...hung].map((t) => trinketDefs(t, `${u}t${t}`)).join("")}${paintDefs}<filter id="${u}drop" ${picture ? `filterUnits="userSpaceOnUse" x="-20" y="-10" width="${layout.width + 40}" height="${layout.height + 10}"` : 'x="-15%" y="-18%" width="130%" height="145%"'}>` +
     `${STRAND_SHADOW}</filter></defs>` +
     `${prefixLabel}<g filter="url(#${u}drop)"><g class="b-strand">` +
     `${cordStack(cord, 3.6, { covered, runOn: curlOver ? "end" : "" })}` +

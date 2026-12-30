@@ -44,7 +44,7 @@ import {
   BONUS_CLOUD_SECONDS, BONUS_SIGNS_SECONDS, SIGNS_EASY_PAGES, CLOUD_WIDE_PAGES, CLOUD_WORDS_WIDE, CLOUD_WORDS_SPARE,
   RUTHLESS_WORD_MS, RUTHLESS_OPEN_WORDS,
   RUTHLESS_PACE_SECONDS, RUTHLESS_RUN_RUNGS,
-  CHALLENGES, CHALLENGE_BY_ID, ONE_SONG_WORDS, CHALLENGE_ORDER, CHALLENGE_SEALS, byShelf, DARK_SIDE_IDS, DARK_SIDE_TODO,
+  CHALLENGE_SAID, DARK_SAID, CHALLENGES, CHALLENGE_BY_ID, ONE_SONG_WORDS, CHALLENGE_ORDER, CHALLENGE_SEALS, byShelf, DARK_SIDE_IDS, DARK_SIDE_TODO,
   DARK_SIDE_MILESTONE, CHALLENGE_RETURN_RUNS, THIN_RECORD_WORDS,
   IMPOSTOR_WORDS, IMPOSTOR_COUNT, DARK_IMPOSTOR_WORDS,
   SEA_GRID_SIZE, SEA_MIN_VALID, SEA_MAX_VALID, NEAR_WORDS,
@@ -98,17 +98,19 @@ import { STICKERS, STICKER_BY_ID, stickerArt, stickerSetComplete } from "./stick
 import { showCover, hideCover, placeCoverStickers, sweepStickerHolo } from "./stickercover.js";
 import { coverStickerSlots, toggleCoverSticker } from "./stickerselection.js";
 import {
-  BRACELET_ROW_CAP, buildBraceletSVG, braceletFinish, braceletLayout, braceletTrinketId,
+  BRACELET_ROW_CAP, BRACELET_RESULT_ROWS, buildBraceletSVG, braceletFinish, braceletLayout, braceletTrinketId,
   centreStrand, trinketPreviewSVG, beadPreviewSVG, randomTrinketForBead, streakStrandSVG, SEALED_STREAK_BEAD,
 } from "./bracelet.js";
 import { wordCube, wordInks, wordStrand, wordTurn, wordWidth } from "./wordbeads.js";
 import {
-  exportBraceletCard, copyBraceletCard, renderCardPng, buildCardSVG, fontFaceCss, measureText, inkPast, CARD_SEAL_W, CARD_STAMP_W,
+  exportBraceletCard, copyBraceletCard, renderCardPng, buildCardSVG,
 } from "./braceletcard.js";
+import { fontFaceCss, measureText, inkPast, inkIn, pressedStamp } from "./pictureframe.js";
+import { songSwipe } from "./songswipe.js";
 import { exportBackCard, copyBackCard, buildBackSVG } from "./backcard.js";
 import { sfx } from "./sound.js";
 import { faviconBlobUrl, faviconSVG } from "./favicon.js";
-import { settleInkEdges, watchInkEdges } from "./inkedge.js";
+import { settleInkEdges, watchInkEdges, inkStart } from "./inkedge.js";
 import { wordRegex as wordRegexCore, extractLineWithWord as extractLineWithWordCore, highlightWord as highlightWordCore, variantBody, exactWordBody, strictBody, otherNumeral, numberInWords, boundedWordBody, falseFriendRegex, addedLettersRegex, siblingForm, compoundForm, buildLyricTokenIndex, indexMatches } from "./match.js";
 import { buildLyricReveal, revealSections } from "./lyric-reveal.mjs";
 import { verdictMark, verdictStrike } from "./verdictmark.js";
@@ -4019,7 +4021,7 @@ async function alignStatsTicket(root) {
     const cs = getComputedStyle(el);
     cx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
     const m = cx.measureText(el.textContent.trim());
-    if ("actualBoundingBoxLeft" in m) el.style.setProperty("--d-nudge", (m.width / 2 - (m.actualBoundingBoxRight - m.actualBoundingBoxLeft) / 2).toFixed(2) + "px");
+    if ("actualBoundingBoxLeft" in m) el.style.setProperty("--d-nudge", (m.width / 2 - (m.actualBoundingBoxRight + inkStart(el.textContent.trim(), cs)) / 2).toFixed(2) + "px");
   });
 }
 
@@ -16096,7 +16098,7 @@ function endBonusRun() {
   let shown = sliceOf(slice);
   const listLabel = sliceLabel(shown);
   bonusBackRun = {
-    game: bonusGame,
+    game: bonusGame, at: new Date(),
     endless,
     remark: endless ? endlessRemark(bonusScore) : bonusRemark(bonusScore, max, perfect, bonusLog.filter((t) => !t.ok && !t.passed).length),
     aside, stamp: stampText, foot, label: listLabel,
@@ -16475,7 +16477,7 @@ function endRuthlessRun() {
 
   // The finished run, written down for the bracelet keepsake, which is pressed long after
   // `bonusGame` and `bonusScore` have been cleared: the back cover's snapshot, for that reason.
-  ruthlessCard = { beat, first: !!rec.isBest && !beat, lens: lens ? lens.label : "", secs, named, pages: pages.length,
+  ruthlessCard = { beat, was: rec.was, first: !!rec.isBest && !beat, lens: lens ? lens.label : "", secs, named, pages: pages.length,
     // The titles on the card again, for "Censor explicit words" switched with it up.
     relist: () => screens.results.querySelectorAll(".rl-page-title").forEach((el, i) => { el.textContent = censor(pages[i].title); }) };
   bonusGame = null;
@@ -18464,7 +18466,7 @@ function endTrackRun() {
      run that completes the set of twelve can count itself. endBonusRun has the same order for the
      same two reasons. */
   foldTrackCharms(snapped, rec);
-  trackCard = { album: trackSheet.album, secs: snapped, total: trackSheet.total, wrong: trackWrong, rec };
+  trackCard = { at: new Date(), album: trackSheet.album, secs: snapped, total: trackSheet.total, wrong: trackWrong, rec };
   closeTrackSheet(trackEndHead(rec, snapped), bonusCharmRow());
   wireTrackKeep();
 }
@@ -18578,38 +18580,30 @@ function wireTrackKeep() {
       copy: copyBraceletCard, download: exportBraceletCard, noun: "album sheet", intent }));
 }
 function buildTrackMeta() {
-  const { album, secs, total, wrong, rec } = trackCard;
-  const dateKey = window.__devDate || todayKey();
+  const { album, secs, total, wrong, rec } = trackCard, dateKey = pictureDate(trackCard.at), look = pictureLook();
   const beat = rec.isBest && rec.plays > 1;
   // The sleeve carries no time here: the one under it is this run's, and on a slower run the label's would be another.
   const sleeve = albumSleeve(album, albumColor(album) || "#999999", "",
     commonNameSize(trackAlbums(trackIndexNow()).map(sleeveName)));
-  const w = 322, h = w * 104 / 160, x = (638 - w) / 2;
+  const w = 322, h = w * 104 / 160, x = (638 - w) / 2, top = 22;
   const stats = [{ v: String(total), l: "tracks" }, { v: String(wrong), l: "wrong" }];
   if (beat) {
     const by = roundHundredth(rec.was - secs);
     stats.push({ v: by >= 60 ? fmtTimeFine(by) : by.toFixed(2), l: by >= 60 ? "faster" : "seconds faster" });
   } else if (!rec.isBest) stats.push({ v: fmtTimeFine(rec.best), l: "your best" });
   return {
-    kicker: "Swift to the Song Association · Track by Track",
+    ...look,
+    shelf: "Track by Track",
     title: album,
-    night: document.documentElement.dataset.theme === "dark",
-    braceletMarkup: `<svg viewBox="0 0 638 ${h + 4}"><rect x="${x + 3}" y="3.5" width="${w}" height="${h}" rx="3" fill="#2b2722" opacity="0.22"/>` +
-      sleeve.replace("<svg ", `<svg x="${x}" y="0" width="${w}" height="${h}" `) +
-      // The page's own stamp for it, on the same slip off the sleeve's corner.
-      (beat ? `<g transform="translate(${x + w - 62} ${h - 9}) rotate(-7)"><rect x="-75" y="-17" width="155" height="38" rx="4" fill="#1a140e" opacity="0.34"/>` +
-        `<rect x="-78" y="-20" width="156" height="38" rx="4" fill="#f2ead8"/>` +
-        `<rect x="-76.4" y="-18.4" width="152.8" height="34.8" rx="3" fill="none" stroke="#a8322e" stroke-width="3.2"/>` +
-        `<rect x="-72.4" y="-14.4" width="144.8" height="26.8" rx="1.4" fill="none" stroke="#a8322e" stroke-width="1.2"/>` +
-        `<text x="1.2" y="5.2" text-anchor="middle" font-family="Courier Prime" font-weight="700" font-size="17.5" letter-spacing="2.2" fill="#a8322e">FASTEST YET</text></g>` : "") + `</svg>`,
+    says: [`Every track on Taylor Swift's ${album}, in order, from memory.`, `Every track on ${albumInWords(album)}, in order, from memory.`, `Every track on ${albumInWords(album)}, in order.`],
+    // The sleeve stands where a strand would. The stamp is on a slip of its own, so it can be read over the art.
+    braceletMarkup: `<svg viewBox="0 0 638 ${h + top + 4}"><rect x="${x + 3}" y="${top + 3.5}" width="${w}" height="${h}" rx="3" fill="#2b2722" opacity="0.22"/>` +
+      sleeve.replace("<svg ", `<svg x="${x}" y="${top}" width="${w}" height="${h}" `) +
+      (beat ? pressedStamp({ ...look, night: false }, "fastest yet", x + w - 70, top + h - 19, { slip: "#f2ead8" }) : "") + `</svg>`,
     headline: [{ v: fmtTimeFine(secs), l: "every track, in order" }],
     stats,
-    signature: (settings.playerName || "").trim(),
-    footer: new Date(dateKey + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" }) +
-      " · " + fmtClock(new Date()) + " · swiftassociation.com",
+    footer: pictureDay(dateKey),
     filename: "swift-track-by-track-" + dateKey + ".png",
-    heartHands: HEART_HANDS_SVG,
-    vars: cardVars(),
   };
 }
 
@@ -21120,6 +21114,66 @@ function resultsSaid() {
 // card matches whatever paper and palette is active), and the exact
 // strand markup already on the results screen, reused verbatim so the keepsake is
 // pixel-identical to what the player just saw.
+// What the run left you holding, for the corner of its picture, as its results page shows it: the album's patch as it is
+// sewn now, or the guest's pass, cream until they let you in and in their own color after.
+function cardKeep() {
+  if (gameType === "album" && focusAlbum) return { kind: "patch", w: 124, h: 126, svg: quiltScrap(quiltEntry(focusAlbum)) };
+  const g = gameType === "guest" && GUESTS.find((x) => x.id === guestRunId);
+  return g && g.ink ? guestPassPicture(g) : null;
+}
+
+// A color with this much of its light left, which is what color-mix(in oklab, <color>, #000) comes to. A saved picture
+// is drawn on its own, and not every browser mixes a color there.
+function shadeHex(hex, keep) {
+  const lin = (v) => (v <= 0.04045 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4), k = keep ** 3;
+  return "#" + [1, 3, 5].map((i) => { const v = lin(parseInt(hex.slice(i, i + 2), 16) / 255) * k;
+    return Math.round((v <= 0.0031308 ? v * 12.92 : 1.055 * v ** (1 / 2.4) - 0.055) * 255).toString(16).padStart(2, "0"); }).join("");
+}
+
+// The pass off the results page (.run-end-pass in styles.css: keep the two in step), as one drawing the picture can
+// carry. Its sizes are the page's own, for a pass 104 wide.
+function guestPassPicture(g) {
+  const rec = guestRecord(g.id), into = rec.admitted, H = into ? 144 : 123, stubY = into ? 101 : 92, u = "gpp" + ++guestToneN;
+  const tone = g.ink.tone || shadeHex(g.ink.card || g.ink.deep, 0.84), pen = into ? "#fdf6e6" : g.ink.pen, words = g.name.split(" ");
+  const type = (x, y, size, track, fill, text) => `<text x="${x}" y="${y}" font-family="Courier Prime" font-size="${size}" letter-spacing="${track}" fill="${fill}">${escapeHtml(text)}</text>`;
+  const bars = (x, y, w, h, gap) => { const n = g.ink.ticks.length, one = (w - gap * (n - 1)) / n;
+    return g.ink.ticks.map((c, i) => `<rect x="${(x + i * (one + gap)).toFixed(2)}" y="${y}" width="${one.toFixed(2)}" height="${h}" fill="${c}"${into ? "" : ' rx="1" stroke="#2b2722" stroke-opacity=".32" stroke-width=".75"'}/>`).join(""); };
+  const [mx, my] = g.markMid || [10, 10];
+  const put = (at, turn) => `<g transform="translate(${at} ${at}) rotate(${turn}) scale(.76) translate(${-mx} ${-my})">${g.mark}</g>`;
+  const name = words.length === 1
+    ? `<text x="${(13 - inkIn(words[0], 28)).toFixed(2)}" y="60.3" font-size="28">${escapeHtml(words[0])}</text>`
+    : words.map((w, i) => `<text x="${(13 - inkIn(w, 20)).toFixed(2)}" y="${(into ? 48.6 : 47.6) + i * 20}" font-size="20">${escapeHtml(w)}</text>`).join("");
+  const all = rec.best >= TOTAL_ROUNDS;
+  const foot = into
+    ? `<rect x="5" y="${stubY}" width="94" height="${H - 5 - stubY}" fill="#f7f0e1"/><rect x="5" y="${stubY}" width="94" height="6.5" fill="#fbf5e7"/>${bars(5, stubY + 2, 94, 4, 1)}` +
+      `<g transform="translate(52 ${stubY + 22}) rotate(-2.4)" color="#8a2415" fill="#8a2415" font-family="Courier Prime" font-weight="700">` +
+        guestFrankSVG("admitted").replace("<svg ", '<svg x="-37" y="-10.5" width="74" height="21" overflow="visible" ').replace("#stampInk0", `#${u}ink`) + `</g>`
+    : bars(13, 77.4, 78, 4.2, 2) + `<rect x="5" y="${stubY}" width="94" height="${H - 5 - stubY}" fill="#2b2722" fill-opacity=".025"/>` +
+      `<path d="M5 ${stubY}H99" stroke="#2b2722" stroke-opacity=".3" stroke-dasharray="3 2"/>` +
+      type(13, 109.6, 8, 1.3, "#4a4338", all ? "HINTED" : "BEST") +
+      `<text x="${all ? 53 : 42.5}" y="109.6" font-family="Caveat" font-weight="700" font-size="17" fill="${g.ink.pen}">${rec.best}/${TOTAL_ROUNDS}</text>`;
+  const st = into && STICKER_BY_ID["guest-" + g.id], sw = 94 / 128, side = g.stick ? g.stick.w * sw : 0;
+  const sticker = st && g.stick
+    ? stickerArt(st).replace(/<svg[^>]*>([\s\S]*)<\/svg>/, (all_, art) => `<svg x="${(108 - g.stick.right * sw - side).toFixed(2)}" y="${(H - 48 - g.stick.up * sw - side).toFixed(2)}" width="${side.toFixed(2)}" height="${side.toFixed(2)}" viewBox="0 0 100 100" overflow="visible">` +
+        `<g filter="url(#${u}cut)"><g transform="rotate(${g.stick.turn} 50 50)">${art}</g></g></svg>`) : "";
+  const [r0, r1] = into ? ["#fbf8f0", "#ece5d6"] : ["#fbf8f0", "#ece5d6"];
+  return { kind: "pass", w: 104, h: H, svg: `<svg viewBox="0 0 104 ${H}" overflow="visible"><defs>` +
+    `<linearGradient id="${u}lam" x1=".25" y1="0" x2=".75" y2="1"><stop offset="0" stop-color="${r0}"/><stop offset=".55" stop-color="${r1}"/><stop offset="1" stop-color="#f4eee2"/></linearGradient>` +
+    `<linearGradient id="${u}band" x1="0" y1="0" x2="1" y2=".03"><stop offset=".42" stop-color="${shadeHex(g.ink.deep, 0.9)}"/><stop offset=".66" stop-color="${g.ink.accent}"/></linearGradient>` +
+    `<clipPath id="${u}clip"><rect x="5" y="5" width="94" height="${H - 10}" rx="2"/></clipPath>` +
+    (into ? `<pattern id="${u}tone" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="translate(2 -16)"><g fill="none" stroke="${tone}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${put(10, -9)}${put(30, 8)}</g></pattern>` : "") +
+    [["ink", document.getElementById("stampInk0")], ["cut", document.getElementById("passCut")]].map(([k, el]) => el ? el.outerHTML.replace(/ xmlns="[^"]*"/g, "").replace(/ id="[^"]*"/, ` id="${u}${k}"`) : "").join("") +
+    `<style>.gm-d{fill:${tone};stroke:none}</style></defs>` +
+    `<rect x=".5" y=".5" width="103" height="${H - 1}" rx="6" fill="url(#${u}lam)" stroke="#78644a" stroke-opacity=".42"/>` +
+    `<g clip-path="url(#${u}clip)"><rect x="5" y="5" width="94" height="${H - 10}" fill="${into ? g.ink.card : "#f9f4e8"}"/>` +
+      (into ? `<rect x="5" y="5" width="94" height="${stubY - 5}" fill="url(#${u}tone)"/>` : "") +
+      `<rect x="5" y="5" width="94" height="17" fill="url(#${u}band)"/>` + foot + `</g>` +
+    `<rect x="5" y="5" width="94" height="${H - 10}" rx="2" fill="none" stroke="#78644a" stroke-opacity=".3"/>` +
+    type(13, 16.6, 8, 1.3, "#f7f2e6", "GUEST") +
+    `<path transform="translate(82.8 9.2) scale(.3333)" fill="#f7f2e6" opacity=".9" d="M12 1.6l2.7 6.1 6.6.6-5 4.4 1.5 6.5L12 16.3 6.2 19.7l1.5-6.5-5-4.4 6.6-.6z"/>` +
+    `<g font-family="Caveat" font-weight="700" fill="${pen}">${name}</g>${sticker}</svg>` };
+}
+
 function cardVars() {
   const cs = getComputedStyle(document.body);
   const g = (name, fallback) => (cs.getPropertyValue(name).trim() || fallback);
@@ -21366,10 +21420,11 @@ function setHuntHeadline(won) {
   const el = $("finalScore");
   el.classList.add("is-song");
   const title = escapeHtml(censor(challengeTargetSong.title));
+  const [byDay, atNight] = songSwipe(challengeTargetSong.title, albumColor(challengeTargetSong.album));   // the highlighter, in the song's own color
   // The stroke goes over the writing, so it is carried by a second, clear copy of the title that
   // wraps exactly where the first one does.
   el.innerHTML = `<span class="hunt-song${won ? " is-found" : ""}" ` +
-    `style="--alb:${albumColor(challengeTargetSong.album) || "var(--ink-soft)"}">${title}</span>` +
+    `style="--alb:${albumColor(challengeTargetSong.album) || "var(--ink-soft)"};--swipe-day:${byDay};--swipe-night:${atNight}">${title}</span>` +
     (won ? "" : `<span class="hunt-over" aria-hidden="true"><span class="hunt-strike">${title}</span></span>`);
   tallyLabel().textContent = won ? "you found" : "you were looking for";
 }
@@ -21443,7 +21498,7 @@ function centreTallyHead() {
       if (document.fonts && !document.fonts.check(font)) pending = true;
       const m = ctx.measureText(el.textContent.trim());
       if (!m || m.actualBoundingBoxRight == null) return null;   // no ink metrics on this engine
-      return side < 0 ? -m.actualBoundingBoxLeft : m.actualBoundingBoxRight;
+      return side < 0 ? inkStart(el.textContent.trim(), cs) : m.actualBoundingBoxRight;
     } catch { return null; }
   };
   const first = parts[0], last = parts[parts.length - 1];
@@ -21468,16 +21523,85 @@ function centreTallyHead() {
   return dx;
 }
 
+// The day on a picture is the run's own: when it ended, as the postmark on the page has it, and not when a button was pressed.
+const pictureDate = (at) => window.__devDate || zoneFormats().day.format(at instanceof Date ? at : new Date());
+
+// What every picture is drawn with, whatever it is of (the head of js/pictureframe.js): the page's colors, the player's own
+// title ink and tape, and the name on the notebook. A picture's meta starts with it.
+function pictureLook() {
+  const night = document.documentElement.dataset.theme === "dark", highContrast = document.body.dataset.contrast === "high";
+  // The inks the title over this page is wearing now. The brown is the masthead's (.mast-line in styles.css), and at night its cream.
+  const of = (sel, prop) => getComputedStyle(document.querySelector("header.title " + sel))[prop];
+  return { vars: cardVars(), night, highContrast, tape: settings.masteryTape, signature: (settings.playerName || "").trim(), heartHands: HEART_HANDS_SVG,
+    mark: { ink: highContrast ? (night ? "#fffdf6" : "#2b1a06") : night ? "#ece5d6" : "#5a3f1e", gold: of(".mast-gold", "color"), trim: of(".mast-star", "stroke"),
+      gild: document.body.dataset.gild === "leaf" ? of(".mast-gild", "fill") : "" } };
+}
+// A day as a picture writes it.
+const pictureDay = (dateKey) => new Date(dateKey + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
+// The color something on the page is written in, as a plain hex: a picture is drawn outside the page's CSS.
+function inkOnPage(sel) {
+  const el = document.querySelector(sel), ctx = document.createElement("canvas").getContext("2d");
+  if (!el) return "";
+  ctx.fillStyle = getComputedStyle(el).color;
+  ctx.fillRect(0, 0, 1, 1);
+  return "#" + [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => v.toString(16).padStart(2, "0")).join("");
+}
+
+// The rule of the game just played, in one line for a stranger, longest first: the picture prints the first that fits
+// (pageHead in js/pictureframe.js). A lyric-only run asks for a lyric where the others ask for a song. A challenge has its own.
+function cardSays(friend) {
+  const what = currentMode?.lyricOnly ? "lyric" : "song";
+  const hers = (who) => `${/^[AEIOU]/.test(who) ? "An" : "A"} ${who} ${what}`;
+  const each = (line) => [`${TOTAL_ROUNDS} words. ${line} for each.`];
+  if (gameType === "challenge") {
+    const id = currentChallenge?.id, offer = CHALLENGE_BY_ID[id]?.hard?.offer;
+    return id ? [asSentences(currentChallenge.dark ? DARK_SAID[id] || offer : CHALLENGE_SAID[id])] : [];
+  }
+  if (gameType === "infinite") return [`${hers("Taylor Swift")} for every word, until the ${infiniteVariant === "sudden" ? "first" : "third"} miss.`];
+  if (gameType === "daily") return [friend ? `${TOTAL_ROUNDS} words, two bracelets. ${hers("Taylor Swift")} for each word.` : `The same ${TOTAL_ROUNDS} words for everyone. ${hers("Taylor Swift")} for each.`];
+  if (gameType === "album" && focusAlbum) return [...each(`${hers("Taylor Swift")} from ${albumInWords(focusAlbum)}`), ...each(`A ${what} from ${albumInWords(focusAlbum)}`), ...each(`A ${what} from this album`)];
+  if (gameType === "guest" && guestRunId) return [...each(hers(GUESTS.find((g) => g.id === guestRunId)?.name || "guest")), ...each(`A guest’s ${what}`)];
+  if (gameType === "lineup") return [`${TOTAL_ROUNDS} words, ${SHELF} artists, and a hand of goals to hold.`];
+  if (gameType === "ruthless") return [`${ruthlessCard?.pages || BONUS_ROUNDS} Taylor Swift lyrics, a word a second. Name the songs fast.`];
+  if (gameType === "custom") return [customInfinite() ? `${hers("Taylor Swift")} for every word, on custom rules.`
+    : `${plural(customSessionLen, "word")}, on custom rules. ${hers("Taylor Swift")} for each.`];
+  return each(hers("Taylor Swift"));
+}
+// The strand for the picture, and whether it is `bare`, with no right answer and so nothing hanging. It is the one on the page,
+// down to the bead, until a run is too long for the page to show whole: then it is strung again with every page on it,
+// centered by the same measure.
+function pictureStrand() {
+  const { results, albums, opts } = finishedStrand || {}, shown = $("resultBracelet"), bare = shown.classList.contains("is-bare");
+  if (!results || results.length <= BRACELET_ROW_CAP * BRACELET_RESULT_ROWS || dailyResultIsSealed()) return { braceletMarkup: shown.innerHTML, bare };
+  const bench = document.createElement("div");
+  bench.style.cssText = "position:fixed;left:-2000px;top:0;width:520px;visibility:hidden";
+  bench.innerHTML = buildBraceletSVG(results, 0, -1, albums, { ...braceletRenderOptions(results, opts), picture: true });
+  document.body.append(bench);
+  centreStrand(bench);
+  bench.remove();
+  return { braceletMarkup: bench.innerHTML, bare };
+}
+
+// The words of the stamp the results page pressed for how the run went. Read off the page, so the two can never disagree.
+function storyPressed() {
+  const pressed = document.querySelector("#screen-results > .run-stamp");
+  return RUN_STORIES.find((s) => s.id === pressed?.dataset.story)?.words.join(" ") || "";
+}
+// What the page says of a best this run beat, for somebody who is not "you". `past`: its number has a swipe over it. Off
+// Infinite the page only says it is a best, which the picture's stamp has said, so the picture counts how far past instead.
+function bestBeaten() {
+  const old = [...$("finalLedger").querySelectorAll(".is-best")].find((c) => c.querySelector(".tally-l").textContent === "old best")?.querySelector(".tally-v").textContent;
+  let news = $("newBestBanner").textContent.replace("your best", "the old best").replace("a new best time, ", "");
+  if (news === "a new personal best") news = old ? plural(score - parseInt(old, 10), currentMode?.lyricOnly ? "line" : "song") + " past the old best" : "";
+  return { old, news, past: $("finalScore").classList.contains("is-past") };
+}
+const offTheBest = (secs) => (secs >= 60 ? fmtTimeFine(secs) + " faster" : secs.toFixed(2) + " seconds faster");
 function buildCardMeta() {
   const correct = roundResults.filter(Boolean).length;
   // The time and the verse bonus the results page rules off under the score (tallyTail), so the
   // card keeps whatever the page printed: Relaxed's count-up included.
   const runTime = gameType === "daily" ? dailyShareTime : tallyTime();
-  const dateKey = window.__devDate || todayKey();
-  const dateLabel = new Date(dateKey + "T00:00:00").toLocaleDateString("en-US",
-    { month: "long", day: "numeric", year: "numeric" });
-  // Stamp the time the keepsake was made (real clock; the date honours any dev override).
-  const timeLabel = fmtClock(new Date());
+  const dateKey = pictureDate(postmarkAt), look = pictureLook();
 
   // Every card is titled with what was played, in Title Case ("Classic Game", "Press Your
   // Luck"), so no mode chip repeats it underneath. What the run was judged on is lifted into
@@ -21485,16 +21609,18 @@ function buildCardMeta() {
   // so in its score's label rather than trading its title away.
   const stats = [];
   let headline = [];
-  let footer = dateLabel + " · " + timeLabel + " · swiftassociation.com";
+  let footer = pictureDay(dateKey);   // the small line over the address
   let title = "Classic Game";
-  let shelf = "";                 // the part of the game played, after its name in the top line
+  let shelf = "";                 // the part of the game played, small over the title
   let dailyDate = "";
+  let verdict = null;             // a challenge's stamp, or its line on a loss
   let darkRun = false;            // a dark side signs the card in its own violet ink
   // A card that prints a full strand is a perfect card, and its headline is pressed in foil.
   let perfect = false;
   const strung = (n, of) => {
     if (n === of) perfect = true;
-    return { v: n + "/" + of, l: n === of ? "perfect" : "named" };
+    const [what, done] = currentMode?.lyricOnly ? ["line", "sung"] : ["song", "named"];   // Lyricist takes lines, not titles
+    return { v: n + "/" + of, l: n === of ? `every ${what} ${done}` : `${what}s ${done}` };
   };
   const clock = runTime != null ? { v: fmtTime(runTime), l: "time taken" } : null;
 
@@ -21502,7 +21628,7 @@ function buildCardMeta() {
     title = infiniteVariant === "sudden" ? "Sudden Death Run" : "Infinite Run";
     headline = [{ v: String(roundResults.length), l: roundResults.length === 1 ? "page reached" : "pages reached" }, clock].filter(Boolean);
     stats.push({ v: currentMode.label, l: "difficulty" });
-    stats.push({ v: String(correct), l: "named" });
+    stats.push({ v: correct + "/" + roundResults.length, l: correct === 1 ? "song named" : "songs named" });
   } else if (gameType === "album" && focusAlbum) {
     // The album is the title, where even The Tortured Poets Department fits whole, and the score is
     // the big line, as on every other card. The game itself goes up in the top line.
@@ -21528,7 +21654,7 @@ function buildCardMeta() {
     // the last classic run's thirteen. The clock is the score here (low wins), so it leads.
     title = ruthlessCard.lens ? "Ruthless Game: " + ruthlessCard.lens : "Ruthless Game";
     headline = [{ v: fmtTimeFine(ruthlessCard.secs), l: "the run" },
-      { v: ruthlessCard.named + "/" + ruthlessCard.pages, l: "named" }];
+      { v: ruthlessCard.named + "/" + ruthlessCard.pages, l: "songs named" }];
   } else if (gameType === "custom") {
     const finite = !customInfinite();
     title = "Custom Game";
@@ -21536,8 +21662,8 @@ function buildCardMeta() {
     // A form never copied from a filed preset has no name of its own ("Unsaved mode" is a
     // description, not a name), so it gets no preset chip.
     const named = customPreset && !(customPreset.id === CUSTOM_DRAFT_ID && !customPreset.src);
-    if (named) stats.push({ v: customPreset.name, l: "preset" });
-    if (!finite) stats.push({ v: String(correct), l: "named" });   // as Infinite's
+    if (named) { title = customPreset.name; shelf = "Custom Game"; }
+    if (!finite) stats.push({ v: correct + "/" + roundResults.length, l: correct === 1 ? "song named" : "songs named" });   // as Infinite's
   } else if (gameType === "challenge" && (challengeCard || currentChallenge)) {
     // Every challenge names itself here, base or dark. Only Thirty-One used to, so every other
     // card, Vanishing Word, and its dark side, fell through to the fixed-13 branch below and
@@ -21558,8 +21684,9 @@ function buildCardMeta() {
     // A risk challenge is scored in beads against a target rather than out of its pages, the
     // same reading the tally on screen gives it, and the pair reads as the verdict.
     if (ch.bead) {
-      headline = [{ v: String(ch.score), l: ch.score === 1 ? "bead" : "beads" }];
-      if (ch.target) headline.push({ v: String(ch.target), l: "needed", plain: true });
+      // The strand beside it has a bead to a page, so the ones being counted say what became of them.
+      headline = [{ v: String(ch.score), l: (ch.score === 1 ? "bead " : "beads ") + (pressRuleActive() || doubleRuleActive() ? "banked" : "held") }];
+      if (ch.target) headline.push({ v: String(ch.target), l: "needed" });
       perfect = ch.won && correct === TOTAL_ROUNDS;   // beads are not pages, so the pages are asked
       if (chClock) stats.push(chClock);
     } else if (ch.ink != null) {
@@ -21567,29 +21694,43 @@ function buildCardMeta() {
       // was actually judged on. Pages cleared are not on the card at all: thirteen cheap
       // answers is a full strand and a lost run, and printing "13/13" would say the opposite.
       headline = [{ v: String(ch.ink), l: ch.ink === 1 ? "character" : "characters" }];
-      if (ch.inkTarget) headline.push({ v: String(ch.inkTarget), l: "needed", plain: true });
+      if (ch.inkTarget) headline.push({ v: String(ch.inkTarget), l: "needed" });
       perfect = ch.won && ch.score === ch.total;
       if (chClock) stats.push(chClock);
     } else if (ch.hunt) {
       // One Of A Kind is a hunt for one song, so the song is the headline, marked as the results page marks it.
-      headline = [{ v: censor(ch.hunt.song), l: ch.hunt.page ? "found on page " + ch.hunt.page : "never found", song: ch.hunt.page ? "found" : "lost" }];
-      stats.push({ v: ch.hunt.right + "/" + ch.hunt.of, l: "pages right" });
+      headline = [{ v: censor(ch.hunt.song), l: ch.hunt.page ? "found on page " + ch.hunt.page : "never found", song: ch.hunt.page ? "found" : "lost", over: "the one song to find",
+        ...(ch.hunt.page ? { swipe: songSwipe(ch.hunt.song, ch.hunt.color)[look.night ? 1 : 0] } : { ink: inkOnPage("#finalScore .hunt-song") }) }];
+      if (!ch.hunt.page && ch.hunt.was) headline[0].l = "it was waiting on page " + ch.hunt.was;
+      stats.push({ v: ch.hunt.left + "/" + ch.hunt.all, l: ch.hunt.all === 1 ? "guess left" : "guesses left" });
       if (chClock) stats.push(chClock);
     } else if (ch.judged) {
       // The other cards that are not judged on pages say what they are judged on, as their results do:
       // a lost Lyric Lover run could hand over a picture reading "13/13".
       headline = [{ v: String(ch.judged.got), l: ch.judged.said }];
-      if (ch.judged.need) headline.push({ v: String(ch.judged.need), l: "needed", plain: true });
+      // Deep Cut is judged on one album, so the picture names it, in the ink its results page writes it in, and says how many
+      // pages were right: the strand shows those, and they are not what was counted.
+      if (ch.judged.album) {
+        Object.assign(headline[0], { l: ch.judged.got === 1 ? "answer from" : "answers from", name: albumInWords(ch.judged.album), ink: inkOnPage("#finalUnit .tally-album") });
+        stats.push({ v: ch.score + "/" + ch.total, l: "pages right" });
+      }
+      // One bad call ends an Impostor run however many it had, so "6 needed" beside a 6 said it had passed.
+      if (ch.fell?.word) { headline.push({ v: ch.fell.word, l: ch.fell.how, why: ch.fell.why }); stats.push({ v: ch.fell.pages, l: "pages played" }); }
+      else if (ch.judged.need) headline.push({ v: String(ch.judged.need), l: "needed" });
       if (chClock) stats.push(chClock);
       perfect = ch.won && ch.score === ch.total;   // the same run the results page foils
     } else {
       // No target on the card to read a verdict off, so the score's label carries it. Insurance's is the
       // pages it survived, as its results say: "11/13, defeated" is a win that reads two short.
       const kept = ch.survived != null;
-      headline = [{ v: (kept ? ch.survived : ch.score) + "/" + ch.total, l: ch.won ? "defeated" : kept ? "survived" : "cleared" }, chClock].filter(Boolean);
-      if (ch.need) stats.push({ v: String(ch.need), l: "needed" });
+      headline = [{ v: (kept ? ch.survived : ch.score) + "/" + ch.total, l: kept ? "pages survived" : "pages cleared" }, chClock].filter(Boolean);
+      if (ch.need && ch.need < ch.total) stats.push({ v: String(ch.need), l: "needed" });   // all of them is what the score is out of
       perfect = ch.won && ch.score === ch.total;   // the same run the results page foils
     }
+    // One layout for all of them: the score with the verdict beside it, and in the row under them what was needed, the time, and the rest.
+    verdict = { won: ch.won, dark: darkRun, say: ch.say || "not this time", why: headline[1]?.why || ch.why || "" };
+    const rest = [...headline.splice(1).filter((s) => !s.why), ...stats], order = ["needed", "time taken"], rank = (s) => (order.indexOf(s.l) + 3) % 3;
+    stats.splice(0, stats.length, ...rest.map(({ v, l }) => ({ v, l })).sort((a, b) => rank(a) - rank(b)), ...(ch.fact ? [ch.fact] : []));
   } else if (gameType === "daily") {
     // Stamp the puzzle day even when an old Daily is reopened. Everyone plays
     // the same rules, so the single row only reports what this player earned.
@@ -21598,9 +21739,9 @@ function buildCardMeta() {
       .toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
     const no = dailySerial(dailyRunDate || dateKey);
     title = hidden ? "Daily Challenge, sealed" : no ? `Daily No. ${+no}` : "Daily Challenge";
-    headline = hidden ? [{ v: "?", l: "named" }] : [strung(score, TOTAL_ROUNDS), clock].filter(Boolean);
-    if (!hidden && verseBonus > 0) headline.push({ v: "+" + verseBonus, l: "verse bonus", bonus: true });
-    footer = [hidden ? "" : daysRunning(dailyRunDate || dateKey), "swiftassociation.com"].filter(Boolean).join(" · ");
+    headline = hidden ? [{ v: "?", l: "songs named" }] : [strung(score, TOTAL_ROUNDS), clock].filter(Boolean);
+    if (!hidden && verseBonus > 0) headline.push({ v: "+" + verseBonus, l: "verse bonus" });
+    footer = hidden ? "" : daysRunning(dailyRunDate || dateKey) || "";
   } else {
     // classic and the other fixed 13-round pages
     title = (GAMETYPE_LABELS[gameType] || "Classic") + " Game";
@@ -21618,29 +21759,45 @@ function buildCardMeta() {
   const helped = pagesHinted();
   if (gameType !== "ruthless" && !dailyDate && (helped > 0 || runOfferedHints() || perkHints)) stats.push({ v: String(helped), l: helped === 0 ? "hints used" : helped === 1 ? "page hinted" : "pages hinted" });
 
-  const name = (settings.playerName || "").trim();
-  // One thing in the corner: a won challenge's wax, or the stamp for a best that was beaten. The Daily has its date there.
-  const seal = gameType === "challenge" && challengeCard?.seal ? challengeCard.seal() : "";
-  // Records voided over the page take the best with them (showTallyBest).
-  const newBest = !seal && !dailyDate && (gameType === "ruthless" ? !!ruthlessCard?.beat : gameType !== "challenge" && runBeatBest && !$("newBestBanner").hidden);
+  // Records voided over the page take the best with them (showTallyBest). A Daily and a challenge keep no best here.
+  const newBest = gameType === "ruthless" ? !!ruthlessCard?.beat : !dailyDate && gameType !== "challenge" && runBeatBest && !$("newBestBanner").hidden;
+  const story = gameType === "ruthless" ? "" : storyPressed();
+  // How far past the old best the run went. Two stamps leave no room to write it, so there the old best itself is one of the facts.
+  const best = !newBest ? {} : gameType === "ruthless" ? { news: offTheBest(roundHundredth(ruthlessCard.was - ruthlessCard.secs)) } : bestBeaten();
+  if (headline[0] && best.past) headline[0].past = true;
+  if (story && best.old) stats.push({ v: best.old, l: "old best" });
+  // The friend's strand hung under this one goes along, as the page shows it (hangFriendStrand).
+  const friend = dailyDate && !dailyResultIsSealed() && $("friendStrand") ? { markup: $("friendStrand").querySelector(".bracelet").innerHTML, mine: `${score}/${TOTAL_ROUNDS}`,
+    score: `${friendOn(dailyRunDate || todayKey())?.score ?? 0}/${TOTAL_ROUNDS}` } : null;
+  const base = gameType === "challenge" && !darkRun ? currentChallenge?.id : "";
   return {
-    seal, newBest, cornerW: seal ? CARD_SEAL_W : newBest ? CARD_STAMP_W : 0,
-    kicker: "Swift to the Song Association" + (shelf ? " · " + shelf : ""),
-    title,
-    dailyDate,
-    tape: dailyDate ? settings.masteryTape : "",
-    night: document.documentElement.dataset.theme === "dark",
-    braceletMarkup: $("resultBracelet").innerHTML,
-    headline,
-    stats: stats.slice(0, 6),
-    dark: darkRun,          // dark side label on the kicker + violet tape, as the game marks it
-    signature: name,
-    footer,
+    ...look,
+    // The head: the part of the game, what was played, and what it asked. A Custom run says its own rules, with the clock in
+    // words: "12s" is only clear beside a clock, and "title or lyric" is every other game's rule too, and goes unsaid.
+    shelf, title, says: cardSays(!!friend),
+    terms: gameType === "custom" ? customTermList(currentMode).map((t) => t.text).filter((t) => t !== "title or lyric").map((t) => t.replace(/^(\d+)s$/, (_, n) => plural(+n, "second") + " a page")) : null,
+    // Its corner: the Daily's date, a won challenge's wax, or what the run left you holding (cardKeep).
+    dailyDate, seal: gameType === "challenge" && challengeCard?.seal ? challengeCard.seal() : "", keep: cardKeep(),
+    dark: darkRun,          // the dark side's label beside its name, and violet tape
+    // The strand, and what goes under it.
+    ...pictureStrand(),
+    // What a bead stands for, on the runs where it is a song: a challenge strings other things too, and a sealed Daily is shut.
+    beadKey: gameType === "challenge" || gameType === "lineup" || (dailyDate && dailyResultIsSealed()) ? null
+      : { hit: gameType === "album" ? "a song named" : "a song, in its album's color", miss: "a miss" },
+    chain: gameType === "challenge" && currentChallenge?.rule === "chain" ? chainLinks(roundSongs.filter(Boolean)) : null,
+    // Each artist with a page they answered alone where there is one, for the bead that is theirs.
+    artists: gameType === "lineup" ? lineupCovered().map((name) => {
+      const alone = roundArtists.findIndex((a) => a?.length === 1 && a[0] === name);
+      return { name, page: alone >= 0 ? alone : roundArtists.findIndex((a) => a?.includes(name)) };
+    }) : null, friend,
+    // The score, what is said about it, and the facts.
+    headline, stats: stats.slice(0, 6),
+    perfect: gameType === "lineup" ? lineupWholeHand() : perfect,   // the hand is what a lineup is judged on, here and on its page
+    verdict, star: CHALL_STAR, newBest, news: best.news || "", story,
+    hand: gameType === "lineup" ? judgeLineupHand().map(({ card, state }) => ({ name: card.name, rank: card.rank, suit: card.suit, held: state === WON })) : null,
+    // The foot. A challenge has an address of its own, and it opens for somebody who has not unlocked it, so the leather tag hangs there too. A dark side has none.
+    footer, address: base ? `${SITE_URL.replace(/^https?:\/\//, "")}/?challenge=${base}` : "", lead: "try it at", knot: base ? strandKnot() : null,
     filename: "swift-bracelet-" + (gameType === "daily" && dailyRunDate ? dailyRunDate : dateKey) + ".png",
-    heartHands: HEART_HANDS_SVG,   // the notebook's own emblem, re-tinted on the card
-    perfect,
-    highContrast: document.body.dataset.contrast === "high",
-    vars: cardVars(),
   };
 }
 
@@ -21649,12 +21806,11 @@ function buildCardMeta() {
    zine's cover, the clock, the era's colours, and the player's signature. */
 function buildBackMeta() {
   const r = bonusBackRun;
-  const dateKey = window.__devDate || todayKey();
-  const dateLabel = new Date(dateKey + "T00:00:00").toLocaleDateString("en-US",
-    { month: "long", day: "numeric", year: "numeric" });
+  const dateKey = pictureDate(r.at);
   const cover = bonusCover(r.game);
   return {
-    eyebrow: "Swift to the Song Association · bonus games",
+    ...pictureLook(),
+    shelf: "Bonus games",
     name: r.game.name,
     kicker: r.game.kicker,
     tint: r.game.tint,
@@ -21668,12 +21824,8 @@ function buildBackMeta() {
     tracks: r.tracks.map((t) => ({ n: t.n, ok: t.ok, passed: !!t.passed, said: !!t.said, plain: !!t.plain, named: r.named, title: censor(t.title), note: censor(t.note || ""),
       pts: t.pts ?? null, ...(t.pics ? { pics: t.pics.map((i) => signsData.marks[i] || "") } : {}) })),
     cover,
-    signature: (settings.playerName || "").trim(),
-    footer: dateLabel + " · " + fmtClock(new Date()) + " · swiftassociation.com",
+    footer: pictureDay(dateKey),
     filename: "swift-" + r.game.id + (r.endless ? "-endless" : "") + "-" + dateKey + ".png",
-    heartHands: HEART_HANDS_SVG,
-    night: document.documentElement.dataset.theme === "dark",
-    vars: cardVars(),
   };
 }
 
@@ -23866,6 +24018,11 @@ function lineupCovered() {
 // the difficulty boards or the history: those are Taylor's, and two thirds of what this run
 // dealt is not hers. markRunBreadth is skipped for the same reason the bonus shelf skips it:
 // the breadth ladder is a main-game charm and this is not a main-game run.
+// The whole hand held: the one thing a lineup run is written in gold for.
+function lineupWholeHand() {
+  const verdict = judgeLineupHand();
+  return !!verdict.length && verdict.every((v) => v.state === WON);
+}
 function endLineup() {
   stopLineupCuff();
   const covered = lineupCovered();
@@ -23885,6 +24042,7 @@ function endLineup() {
   // there at the time rather than sprung on the player now.
   const verdict = judgeLineupHand();
   const won = verdict.filter((v) => v.state === WON).length;
+  $("screen-results").classList.toggle("perfect", lineupWholeHand());
   /* THE ONE THING A LINEUP RUN WRITES. The mode is sandboxed the way Custom and the guest shelf
      are, so this is its whole footprint: the goal board, ticked. Written HERE, before the cards
      are drawn, because recordLineupRun answers with the ids won for the first time ever and
@@ -24815,7 +24973,7 @@ async function centreDayNumerals() {
     if ("letterSpacing" in cx) cx.letterSpacing = cs.letterSpacing;
     const m = cx.measureText(el.textContent.trim());
     if (!("actualBoundingBoxLeft" in m)) return;   // keep the CSS default
-    const inkCentre = (-m.actualBoundingBoxLeft + m.actualBoundingBoxRight) / 2;
+    const inkCentre = (inkStart(el.textContent.trim(), cs) + m.actualBoundingBoxRight) / 2;
     el.style.setProperty("--n-nudge", (m.width / 2 - inkCentre).toFixed(2) + "px");
   });
 }
@@ -30054,6 +30212,14 @@ function renderWordFx(wrap, word, level) {
    no letter to hand on ("22") has no hook, since the next link was a free one. */
 const CHAIN_HOOKS = ["M1.8 1.7 C4.6 8.3 18.2 9.4 22.3 2.2", "M1.6 2.3 C5.8 9.4 16.4 8.6 22.6 1.6", "M2 1.4 C3.8 7.4 17.4 10.2 22 2.7"];
 const chainHook = (i) => `<svg class="strung-hook" viewBox="0 0 24 10" aria-hidden="true"><path d="${CHAIN_HOOKS[i % 3]}"/></svg>`;
+// The same chain for the bracelet's picture: each title in its pieces, the linked letters apart, and whether a hook ties it to the next.
+function chainLinks(titles) {
+  const joined = titles.map((t, i) => i < titles.length - 1 && !!lastChainLetter(t) && lastChainLetter(t) === firstAlphaLetter(titles[i + 1]));
+  return titles.length < 2 ? null : { hooks: CHAIN_HOOKS, links: titles.map((title, i) => {
+    const t = [...censor(title)], a = i > 0 && joined[i - 1] ? t.findIndex((ch) => /^[a-z]$/i.test(ch)) : -1, b = joined[i] ? t.findLastIndex((ch) => /^[a-z]$/i.test(ch)) : -1;
+    return { chars: t.join(""), red: [a, b].filter((x) => x >= 0), hook: joined[i] };
+  }) };
+}
 const CHAIN_LINES = 2;   // lines it may take before the rest folds behind "+ 5 more"
 function strungChainHTML(titles) {
   if (titles.length < 2) return "";
@@ -30127,6 +30293,17 @@ function challengeStopped(c) {
   if (c.rule === "survive") return lives <= 0 ? `a miss on ${on} ended it` : "";
   if (c.rule === "spite") return spiteSeconds <= 0 ? `the fourth break-in ended it on ${on}` : "";
   return "";
+}
+
+// The one figure of its own a challenge's page tells the run by, for the small row of its picture. Most have none.
+function challengeFact(c) {
+  if (c.rule === "impostor") return { v: String(impostorFlagged), l: impostorFlagged === 1 ? "fake caught" : "fakes caught" };
+  if (c.rule === "insurance") return { v: String(insuranceTokens), l: insuranceTokens === 1 ? "shield left" : "shields left" };
+  if (c.rule === "press") return potsWiped ? { v: String(beadsWiped), l: beadsWiped === 1 ? "bead lost" : "beads lost" } : { v: "0", l: "pots lost" };
+  if (c.rule === "wager") return betsMade ? { v: betsWon + "/" + betsMade, l: "bets won" } : null;
+  if (c.rule === "spite") { const n = Math.ceil(((c.seconds || 12) - spiteSeconds) / (c.penalty || 3)); return { v: String(n), l: n === 1 ? "break-in" : "break-ins" }; }
+  if (c.rule === "common") { const t = roundTimes.filter((x, i) => roundResults[i] === true && typeof x === "number"); return t.length ? { v: threadTime(Math.min(...t)) + "s", l: "fastest thread" } : null; }
+  return null;
 }
 
 // The ledger under a challenge's headline. Every card gets the scale its headline is read
@@ -30233,8 +30410,8 @@ function sideBest(side, best) {
 // The same pair for the bracelet's picture, with what was needed, or null on a card judged on its pages
 // (and on One Of A Kind, whose picture is headed by its song).
 function judgedForCard(c) {
-  const got = challengeJudgedFigure(c), said = judgedBestUnit(c, got);
-  return said ? { got, said: said.trim(), need: c.need || c.target } : null;
+  const got = challengeJudgedFigure(c), said = c.rule === "chain" ? (got === 1 ? "song chained" : "songs chained") : judgedBestUnit(c, got);
+  return said ? { got, said: said.trim(), need: c.need || c.target, album: c.rule === "album5" ? deepCutLeader().album : null } : null;
 }
 // `unit` is the plural, which is what a fraction reads in ("1 / 9 pages cleared"); `one` is the
 // same unit for a bare count of one, which the results page heads Insurance with and reads aloud for every card
@@ -30370,10 +30547,11 @@ function endChallenge() {
     // The wax on the results page, read when the picture is made: the side just played, after the win is on the record.
     seal: won ? () => sealMarkup(playedSideSeals(c)[c.id]) : null,
     survive: c.rule === "survive",
+    fell: c.rule === "impostor" && impostorFailed ? { ...impostorFall(), pages: `${roundResults.length}/${challengeTotal}` } : null,
     survived: c.rule === "insurance" ? challengeTally(c).got : null,
     judged: judgedForCard(c),
-    hunt: c.rule === "newsong" && challengeTargetSong ? { song: challengeTargetSong.title, page: won ? newSongFoundPage : 0,
-      right: roundResults.filter(Boolean).length, of: roundResults.length } : null,
+    hunt: c.rule === "newsong" && challengeTargetSong ? { song: challengeTargetSong.title, color: albumColor(challengeTargetSong.album), page: won ? newSongFoundPage : 0,
+      was: challengeForcedRound, left: newSongLives, all: newSongLivesMax } : null,
   };
   // The two challenge stickers, both read off THIS run rather than off the board, which is what
   // keeps them repeatable: a dark side beaten a second time still earns the queen.
@@ -30655,6 +30833,7 @@ function endChallenge() {
   // character is no near miss.
   const oneShort = tally && c.rule !== "ink" && tally.need - tally.got === 1 && !challengeStopped(c)
     ? { impostor: "one real word", verse: "one whole line", chain: "one song", album5: "one answer" }[c.rule] || (beadScoredRule() ? "one bead" : "one page") : "";
+  challengeCard.say = oneShort ? `${oneShort} short` : "not this time";   // a lost run's line on the bracelet's picture
   const verdict = won
     // A dark run's stamp is violet, not red: the drawer already prints the dark record in
     // that ink, and a beaten dark side that signs off in the base challenge's red is the one
@@ -30669,6 +30848,8 @@ function endChallenge() {
             : oneShort ? `${oneShort} short`
             : beatenBefore ? "not this time" : "not yet") +
         `</div>` + whyLine + goalLine + `</div>`;
+  challengeCard.fact = challengeFact(c);
+  challengeCard.why = won ? "" : c.rule === "impostor" && impostorFailed ? `one bad call on\u00a0page\u00a0${roundResults.length} ended it` : `${challengeStopped(c)}`.replace(/, with .*$/, "");
   const inkLine = c.rule === "common" ? fastestThreadLine() : "";
   // Impostor: the fakes it caught, when no bad call ended it.
   const impostorLine = c.rule === "impostor" && !stopped
@@ -31796,6 +31977,13 @@ function tradeTagAnchor(host) {
   return { x: host.offsetLeft + best.x * k, y: host.offsetTop + pad + best.y * k };
 }
 
+// Where the strand's loose end is in its own drawing, for the tag on the picture.
+function strandKnot() {
+  const host = $("resultBracelet"), svg = host.querySelector("svg"), at = tradeTagAnchor(host);
+  if (!at || !svg) return null;
+  const k = svg.viewBox.baseVal.width / host.clientWidth;
+  return { x: (at.x - host.offsetLeft) * k, y: (at.y - host.offsetTop - (parseFloat(getComputedStyle(host).paddingTop) || 0)) * k };
+}
 let tradeTagWatch = null;   // the ResizeObserver keeping the tag on the knot
 
 // Take the tag down, and give the keepsake chips back any room they made for it. Every results
@@ -32964,7 +33152,7 @@ function settleCurtainCard(card) {
     cx.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`;
     const m = cx.measureText(el.textContent.trim());
     if (!Number.isFinite(m.actualBoundingBoxLeft)) return;
-    const x = (m.width + m.actualBoundingBoxLeft - m.actualBoundingBoxRight) / 2;
+    const x = (m.width - inkStart(el.textContent.trim(), cs) - m.actualBoundingBoxRight) / 2;
     set(el, "--goal-x", `${x.toFixed(2)}px`);
     if (Number.isFinite(m.fontBoundingBoxAscent) && Number.isFinite(m.actualBoundingBoxAscent)) {
       const y = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent
@@ -37926,6 +38114,14 @@ function impostorReason() {
   const held = impostorProof(roundPrompts[i]);
   return `You flagged ${w} on ${on}. She sings it in ` +
     (held.length === 1 ? `one song, “${censor(held[0].title)}”.` : `${held.length} songs, “${censor(held[0].title)}” among them.`);
+}
+// The word that did it, for the bracelet's picture: the word itself, and what became of it.
+function impostorFall() {
+  const i = roundImpostorAct.findIndex((act) => act && act !== "flag");
+  if (i < 0) return null;
+  const word = `“${printedWord(roundPrompts[i])}”`, on = `on\u00a0page\u00a0${i + 1}`, act = roundImpostorAct[i];
+  return act === "falseflag" ? { word, how: `a real word, flagged ${on}`, why: `${word} was real, and flagged ${on}` }
+    : { word, how: `${act === "slipped" ? "got past" : "fooled"} me ${on}`, why: `${word} ${act === "slipped" ? "got past" : "fooled"} me ${on}` };
 }
 // The same pages in the results' list of them, which have no song to print.
 const IMPOSTOR_ACTS = { flag: "impostor, caught", falseflag: "a real word, flagged", fell: "an impostor, answered", slipped: "an impostor, missed" };

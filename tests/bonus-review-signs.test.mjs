@@ -290,7 +290,7 @@ test("a page leaves its first row and what it paid, and a miss leaves the row al
 test("the saved picture draws the same rows, with the points in one column", () => {
   const DAY = { ink: "#2b2722", inkSoft: "#6f675a", paper: "#f5efe1", margin: "#b55", rule: "#ddd" };
   const pics = [mark("an ocean wave"), mark("a white heart"), mark("a lit match")];
-  const back = (tracks, over = {}) => buildBackSVG({ vars: DAY, name: "So Many Signs", kicker: "pictures in, title out", eyebrow: "bonus games", remark: "a clean copy",
+  const back = (tracks, over = {}) => buildBackSVG({ vars: DAY, name: "So Many Signs", kicker: "pictures in, title out", remark: "a clean copy",
     score: "3", scoreSub: "/20", foot: "best 3 / 20", footer: "swiftassociation.com", tracks, ...over }, "");
   const tracks = [{ n: 1, ok: true, title: "Mine", pics, pts: 2 }, { n: 2, ok: true, title: "Red", pics: pics.slice(1), pts: 1 }, { n: 3, ok: false, title: "Lover", pics, pts: "" }];
   const svg = back([...tracks, ...Array.from({ length: 7 }, (_, i) => ({ n: i + 4, ok: true, title: "Red", note: "" }))]);   // all three in the first column

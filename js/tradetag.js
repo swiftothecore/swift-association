@@ -115,7 +115,7 @@ const TICK = "M23.4 53.2 L27.4 57.2 L35.2 48.8";
    self-hosted faces) if a word, a size, or a tracking in styles.css changes. */
 export const TAG_WORDS = {
   copy: ["COPY", 10.2, "to trade", 5.98], open: ["OPEN", 10.3, "to see", 12.61], dare: ["DARE", 10.57, "a friend", 6.01],
-  copied: ["copied", 7.88], failed: ["oops", 13.95, "RETRY", 11.16],
+  yours: ["YOUR", 10.34, "turn", 16.06], copied: ["copied", 7.88], failed: ["oops", 13.95, "RETRY", 11.16],
 };
 let uid = 0;
 
@@ -150,6 +150,22 @@ export function tagThread(len, lean = 0) {
   const box = `viewBox="0 ${-len} ${TAG_W} ${len + TAG_H}" width="${TAG_W}" height="${len + TAG_H}" aria-hidden="true" focusable="false">`;
   return [`${open} tag-thread--back" ${box}${cordStack(backLeg(x, 1 - len, lean), CORD_W)}</svg>`,
     `${open} tag-thread--front" ${box}${threaded(u, x, HOLE_Y, frontLeg(x, HOLE_Y, 1 - len, lean))}<g transform="translate(${n(x + lean)} ${n(0.2 - len)})">${HITCH}</g></svg>`];
+}
+
+/* ---- on a picture ----
+   The hanging tag whole, with its cord, its colors, and its lettering, for a drawing outside the page's CSS (js/braceletcard.js). The
+   colors and the sizes are the ones in styles.css (THE LEATHER TAG): keep the two in step. */
+const LT_DAY = "--lt-face:#7d4727;--lt-core:#582f17;--lt-edge:#3f2010;--lt-lit:#b87c50;--lt-low:#57301a;--lt-groove:#5b3115;--lt-lip:#a06a42;--lt-wax:#e2cfa4;--lt-wax-lit:#fffaf0;--lt-gold:#f6db98;--lt-cut:#371a0b;";
+const LT_NIGHT = "--lt-face:#734124;--lt-core:#502a14;--lt-edge:#371c0d;--lt-lit:#a66f47;--lt-low:#4d2a16;--lt-lip:#8f5e3a;--lt-wax:#cdbb93;--lt-wax-lit:#e8dfc9;--lt-gold:#ebcf8c;";
+export const tagStyles = (night) => `svg{${LT_DAY}${night ? LT_NIGHT : ""}}.lt-line{fill:${night ? "#17120d" : "#2b2722"};stroke:${night ? "#17120d" : "#2b2722"};stroke-linejoin:round}` +
+  ".lt-edge{fill:var(--lt-edge)}.lt-core{fill:var(--lt-core)}.lt-face{fill:var(--lt-face)}.lt-groove,.lt-groove-lip,.lt-stitch-foot,.lt-stitch,.lt-stitch-lit,.lt-leg-cast,.lt-deep{fill:none;stroke-linecap:round}" +
+  ".lt-groove{stroke:var(--lt-groove);stroke-width:1.9}.lt-groove-lip{stroke:var(--lt-lip);stroke-width:.5}.lt-stitch-foot{stroke:#3a1d0b;stroke-width:1.75}.lt-stitch{stroke:var(--lt-wax);stroke-width:1.15}.lt-stitch-lit{stroke:var(--lt-wax-lit);stroke-width:.4}" +
+  ".lt-leg-cast{stroke:#1d0e05;stroke-width:2;stroke-linecap:butt;opacity:.34}.lt-deep{stroke:#20160a;stroke-width:1.75;opacity:.4}.lt-eye-cast{fill:#1d0e05;opacity:.4}.lt-eye-line{fill:#5a4012}.lt-eye-hole{fill:var(--paper)}.lt-eye-shade{fill:#3a2a10;fill-rule:evenodd;opacity:.5}" +
+  '.lt-gold{fill:var(--lt-gold)}.lt-cut{fill:var(--lt-cut)}.tag-type{font-family:"Courier Prime",monospace;font-weight:700;font-size:13.5px;letter-spacing:1.6px}.tag-hand{font-family:Caveat,cursive;font-weight:700;font-size:15.5px}';
+export function tagPicture(words, x, y, k, len, lean = 0) {
+  const size = (svg, w, h) => svg.replace("<svg ", `<svg width="${w}" height="${h}" overflow="visible" `), own = (svg) => svg.replace("<svg ", '<svg overflow="visible" ');
+  const [behind, before] = tagThread(len, lean);
+  return `<g transform="translate(${n(x)} ${n(y)}) scale(${k}) translate(${n(-TAG_W / 2 - lean)} 0)">${own(behind)}<g transform="translate(0 ${len})">${size(tagFace("front", words, len, lean), TAG_W, TAG_H)}</g>${own(before)}</g>`;
 }
 
 /* ---- on its side ----

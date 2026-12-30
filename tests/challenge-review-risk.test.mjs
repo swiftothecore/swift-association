@@ -238,10 +238,10 @@ test("Insurance's keepsake counts the pages survived, and is foiled only for a r
       gameType: 'challenge', challengeCard: { name: 'Insurance', dark: false, bead: false, ink: null, secs: null, total: 13, ...run }, settings: {}, dailyResultIsSealed: () => false }).buildCardMeta();
     return [`${headline[0].v} ${headline[0].l}`, perfect];
   };
-  assert.deepEqual(card({ won: true, score: 11, survived: 13 }), ['13/13 defeated', false]);
-  assert.deepEqual(card({ won: true, score: 13, survived: 13 }), ['13/13 defeated', true]);
-  assert.deepEqual(card({ won: false, score: 3, survived: 5 }), ['5/13 survived', false]);
-  assert.deepEqual(card({ won: false, score: 7, survived: null }), ['7/13 cleared', false]);   // every other card counts its right answers
+  assert.deepEqual(card({ won: true, score: 11, survived: 13 }), ['13/13 pages survived', false]);
+  assert.deepEqual(card({ won: true, score: 13, survived: 13 }), ['13/13 pages survived', true]);
+  assert.deepEqual(card({ won: false, score: 3, survived: 5 }), ['5/13 pages survived', false]);
+  assert.deepEqual(card({ won: false, score: 7, survived: null }), ['7/13 pages cleared', false]);   // every other card counts its right answers
 });
 
 test("the Wager's one rare word a run comes on pages 4 to 12, and never on the dark side", () => {

@@ -83,9 +83,8 @@ test('the back cover keepsake masks a censored word in its listing notes', () =>
     bonusBackRun: { game: { id: 'sing-it-back', name: 'Sing It Back', kicker: '', tint: '#000000' },
       endless: false, remark: '', aside: '', score: '0', scoreSub: '/10', stamp: '', foot: '', label: '',
       tracks: [{ n: 1, ok: false, title: 'champagne problems', note: 'fucked' }] },
-    window: { __devDate: '2026-12-16' }, todayKey: () => '2026-12-16', bonusCover: () => '',
-    censor: censorOn, settings: { playerName: '' }, fmtClock: () => '', HEART_HANDS_SVG: '', cardVars: () => ({}),
-    document: { documentElement: { dataset: {} } },
+    window: { __devDate: '2026-12-16' }, pictureDate: () => '2026-12-16', pictureDay: () => '', pictureLook: () => ({}), bonusCover: () => '',
+    censor: censorOn, settings: {},
   };
   const { buildBackMeta } = load(['buildBackMeta'], stubs);
   assert.equal(buildBackMeta().tracks[0].note, censorOn('fucked'));

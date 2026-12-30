@@ -240,15 +240,15 @@ test("the saved picture shares a row out as the card does: the note is whole, an
 
 test("the picture of a short run parts its pages as the card does, and comes up by the rows it does not need", () => {
   const back = (n) => {
-    const svg = buildBackSVG({ vars: { ink: "#000", inkSoft: "#555", paper: "#fff", margin: "#f00", rule: "#eee" }, name: "Redacted", kicker: "", eyebrow: "", remark: "", score: "2", scoreSub: "", foot: "best 5", footer: "",
+    const svg = buildBackSVG({ vars: { ink: "#000", inkSoft: "#555", paper: "#fff", margin: "#f00", rule: "#eee" }, name: "Redacted", kicker: "", remark: "", score: "2", scoreSub: "", foot: "best 5", footer: "",
       tracks: Array.from({ length: n }, (_, i) => ({ n: i + 1, ok: true, title: "Mine", note: "" })) }, "");
     const xs = [...svg.matchAll(/<text x="([\d.]+)" y="[\d.]+" font-family="Courier Prime" font-size="10" fill="#555">\d+</g)].map((m) => m[1]);
     return [+/<svg [^>]*height="(\d+)"/.exec(svg)[1], xs.filter((x) => x === xs[0]).length, xs.filter((x) => x !== xs[0]).length];
   };
-  assert.deepEqual(back(10), [514, 5, 5]);
-  assert.deepEqual(back(7), [484, 4, 3]);
-  assert.deepEqual(back(3), [424, 2, 1]);
-  assert.deepEqual(back(1), [394, 1, 0]);
+  assert.deepEqual(back(10), [634, 5, 5]);
+  assert.deepEqual(back(7), [604, 4, 3]);
+  assert.deepEqual(back(3), [544, 2, 1]);
+  assert.deepEqual(back(1), [514, 1, 0]);
 });
 
 test("a phone's row keeps its note, whole, and it is the title that makes the room", () => {

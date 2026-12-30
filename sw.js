@@ -140,7 +140,9 @@ const ASSETS = [
   "js/trinketart.js",       // The drawings behind trinkets.js, printed.
   "js/trinkets.js",
   "js/tapeprints.js",
+  "js/pictureframe.js",
   "js/braceletcard.js",
+  "js/songswipe.js",
   "js/backcard.js",
   // The bonus shelf's torn-paper zine covers (pure; see js/zine.js). app.js imports it at
   // load, so a stale copy of one and a fresh copy of the other is a broken shelf.

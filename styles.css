@@ -15105,7 +15105,7 @@
   :root[data-theme="dark"] body:not([data-contrast="high"]) :is(.album-tag, .ms-album, .lyric-fullsong, .deepcut-note-album, .chall-banner .is-album, .hunt-missed b, .hunt-song, .tally-album, .vw-also b) {
     color: color-mix(in oklab, var(--name-hue) 46%, var(--ink));
   }
-  /* A found title is written over the gold highlighter, so at night it takes the page's full ink. */
+  /* A found title is written over the highlighter, so at night it takes the page's full ink. */
   :root[data-theme="dark"] body:not([data-contrast="high"]) :is(.hunt-song, .chall-banner .is-album).is-found {
     color: var(--ink);
   }
@@ -15484,9 +15484,9 @@
   .final-score .big.is-song { font-size: clamp(38px, 10vw, 48px); line-height: 1.16; max-width: 470px; text-wrap: balance; position: relative; }
   .tally-head:has(> .is-song) { transform: none; padding: 5px 18px 9px; }
   .hunt-song, .hunt-strike { padding: 0 0.2em; -webkit-box-decoration-break: clone; box-decoration-break: clone; background-repeat: no-repeat; }
-  /* Found: the chisel highlighter the lyric cards mark a word with, one swipe to a line of the title. */
+  /* Found: the chisel highlighter the lyric cards mark a word with, one swipe to a line of the title, in the song's own color (js/songswipe.js). */
   .hunt-song.is-found {
-    --hl: rgba(247, 201, 72, 0.6);
+    --hl: var(--swipe-day);
     background-image:
       linear-gradient(transparent 46%, rgba(255,255,255,0.16) 47% 51%, transparent 52%),
       linear-gradient(104deg, transparent 0 5px, var(--hl) 5px 13px, transparent 18px calc(100% - 18px), var(--hl) calc(100% - 13px) calc(100% - 5px), transparent calc(100% - 5px)),
@@ -15494,7 +15494,7 @@
     background-size: 100% 56%; background-position: 0 74%;
   }
   :root[data-theme="dark"] .hunt-song.is-found {
-    --hl: rgba(242, 184, 56, 0.36);
+    --hl: var(--swipe-night);
     background-image: linear-gradient(104deg, transparent 0 5px, var(--hl) 5px calc(100% - 5px), transparent calc(100% - 5px));
   }
   /* Got away: one stroke of the red pen to a line, heavier where it lands and lifting off at the end. */
