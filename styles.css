@@ -8144,7 +8144,7 @@
   .bg-back-score {
     flex: none; font-family: var(--hand); font-weight: 700; font-size: calc(46px + var(--text-size-adjust)); line-height: 0.9;
     color: var(--ink);
-    /* The last figure's ink, and not its box, ends on the end of the rule under it (inkPast in js/braceletcard.js). */
+    /* The last figure's ink, and not its box, ends on the end of the rule under it (inkPast in js/pictureframe.js). */
     translate: calc(var(--past, 0) * -1em) 0;
   }
   .bg-back-score:has(> span) { translate: calc(var(--past, 0) * -1 * (19px + var(--text-size-adjust))) 0; }
@@ -12627,7 +12627,7 @@
   /* The number cubes at night: a warm bone, level with the cord and the cream discs. In their day
      white they outshine the score. The lit face goes to half strength, or the darker body stands
      round it as a hard bevel, like a computer key. The saved picture carries its own styles and
-     says this again, so change both (buildCardSVG in js/braceletcard.js). */
+     says this again, so change both (STRAND_CSS in js/braceletcard.js). */
   :root[data-theme="dark"] .b-cube-body { fill: #d3c8ad; }
   :root[data-theme="dark"] .b-cube-face { opacity: 0.5; }
   /* A sealed Daily's folded letters are paper, so they stay cream at night with less light on
@@ -15487,6 +15487,7 @@
   /* Found: the chisel highlighter the lyric cards mark a word with, one swipe to a line of the title, in the song's own color (js/songswipe.js). */
   .hunt-song.is-found {
     --hl: var(--swipe-day);
+    color: var(--ink);   /* the swipe has the color, and the same one twice cannot be read */
     background-image:
       linear-gradient(transparent 46%, rgba(255,255,255,0.16) 47% 51%, transparent 52%),
       linear-gradient(104deg, transparent 0 5px, var(--hl) 5px 13px, transparent 18px calc(100% - 18px), var(--hl) calc(100% - 13px) calc(100% - 5px), transparent calc(100% - 5px)),

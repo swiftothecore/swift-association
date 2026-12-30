@@ -44194,7 +44194,7 @@ function exportBackup() {
   document.body.appendChild(a); a.click(); a.remove();
   const line = document.querySelector("#settingsBody .last-backup");
   if (line) line.innerHTML = lastBackupHTML("just now");
-  setTimeout(() => URL.revokeObjectURL(url), 60000);   // an iPhone asks first (downloadPng, js/braceletcard.js)
+  setTimeout(() => URL.revokeObjectURL(url), 60000);   // an iPhone asks first (downloadPng, js/pictureframe.js)
   return true;
 }
 

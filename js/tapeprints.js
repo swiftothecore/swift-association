@@ -51,7 +51,7 @@ function note(x, y, rnd, up = true, len = 5.2) {
 }
 
 // One background layer: the tile, and where it sits on the strip. `css` is the layer as the
-// shared rule reads it; the rest is for the bracelet card (js/braceletcard.js), which paints it.
+// shared rule reads it; the rest is for a picture's tape (js/pictureframe.js), which is painted.
 function layer(svg, w, h, pos = "0 0", repeat = "repeat") {
   return { css: `${uri(svg)} ${pos} / ${w}px ${h}px ${repeat}`, svg, w, h, pos, repeat };
 }
