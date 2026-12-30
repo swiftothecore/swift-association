@@ -7878,8 +7878,8 @@
   /* White is the paper, left showing. The one place a mark lies on dark paper is the back cover's list at
      night, where it has to be filled, and the pen inside it turns dark. */
   .sign-mark .tint[data-c="white"] { fill: none; }
-  :root[data-theme="dark"] .bg-track-pics .tint[data-c="white"] { fill: var(--ink); }
-  :root[data-theme="dark"] .bg-track-pics .on-white { color: var(--paper); }
+  :root[data-theme="dark"] :is(.bg-track-pics, .bg-clue-pics) .tint[data-c="white"] { fill: var(--ink); }
+  :root[data-theme="dark"] :is(.bg-track-pics, .bg-clue-pics) .on-white { color: var(--paper); }
   .sign-mark .tint-line { fill: none; stroke-width: 2.4; stroke-linecap: round; stroke-linejoin: round; opacity: 0.85; }
   /* The face-down card: the zine's own yellow ruled across it like the back of a playing card,
      with what it does, and what that costs, written on in typewriter. */
@@ -8085,11 +8085,8 @@
      all flipped to cream at night: the run's only keepsake was a blank slab with a faint "/10"
      on it. A filter would have dimmed the blankness rather than fixed it.
 
-     This does not touch the PNG. The saved card is drawn from scratch in js/backcard.js on a
-     canvas that cannot see this stylesheet at all, the skill notes say so explicitly, down to
-     color-mix() not resolving in there, so what you take off the page stays the printed cream
-     card whatever the screen is wearing, which is correct: a keepsake is a thing you printed,
-     not a screenshot of the room you printed it in. */
+     The saved picture cannot see this stylesheet, so js/backcard.js keeps these colors of its own
+     (cardInks): keep the two in step. */
   :root[data-theme="dark"] .bg-back {
     background: #3a3226;
     border-color: rgba(236, 229, 214, 0.14);
@@ -8120,6 +8117,8 @@
     font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust)); letter-spacing: 1.8px; text-transform: uppercase;
     color: color-mix(in srgb, var(--bg-tint, #4a8c87) 54%, #2b2722);
   }
+  .bg-back-endless { white-space: nowrap; margin-left: 9px; }
+  .bg-back-endless .play-loop { width: 17px; height: 10px; margin-right: 5px; vertical-align: -1.5px; }
   .bg-back-name {
     font-family: var(--hand); font-weight: 700; font-size: calc(26px + var(--text-size-adjust)); line-height: 1.05;
     color: var(--ink); margin: 1px 0 0; text-wrap: balance;
@@ -8155,6 +8154,7 @@
   body[data-contrast="high"] .bg-back.is-sweep .bg-back-score { color: #7a5600; }
   :root[data-theme="dark"] body[data-contrast="high"] .bg-back.is-sweep .bg-back-score { color: #ffd766; }
   /* An endless run's number and the "in a row" beside it. On the narrowest phones the words go under it. */
+  .bg-back-score:not(.is-row) span { margin-left: calc(var(--lean, 0) * 2.5em); }   /* what the last figure leans out over the slash, all of it for a 2, whose foot is where the slash's is (backHead in js/backcard.js) */
   .bg-back-score.is-row { white-space: nowrap; }
   .bg-back-score.is-row span { margin-left: 2px; }
   @media (max-width: 339px) {
@@ -8197,6 +8197,7 @@
      are under it. A row rather than a block for that reason alone: the arrows say which ten,
      and the words beside them say which ten, so they are one thing. */
   .bg-back-label {
+    text-wrap: balance;
     font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust)); letter-spacing: 1.8px; text-transform: uppercase;
     color: var(--ink-soft); margin: 11px 0 6px;
     display: flex; align-items: center; gap: 10px;
@@ -8266,6 +8267,8 @@
   /* Running Order's time keeps its small s, as the clock writes it: at this size "0.50S" reads as 0.505. */
   .bg-track-note.is-time { flex: none; text-transform: none; }
   .bg-track-note.is-count { flex: none; }
+  /* Spot the Slip: the word that was never sung, with the red pen through it, before the one she sings. */
+  .bg-slip { text-decoration: line-through; text-decoration-color: var(--red-pen); text-decoration-thickness: 1px; color: var(--ink-soft); margin-right: 1px; }
   /* So Many Signs: the row each page opened on, and what the page paid. All three have to fit the line
      beside the title, so everything here is a little tighter than on the other cards.
      The marks are small enough that the pen's wobble only breaks their lines, so it is left off. A
@@ -8285,6 +8288,7 @@
     font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust)); color: var(--ink-soft);
     position: relative; top: var(--typed-y);
   }
+  [data-bonus-game="only-here"] .bg-track-pts { width: 3ch; }   /* what the page paid, over what it could have: "1/5" */
   .bg-track-note + .bg-track-pts { margin-left: 4px; }   /* clear of a word, so the digits read as their own column */
   /* 14px tall and stood on the baseline too. It goes by a whole number of pixels from the type, so the two round the same way,
      and the drawing is moved by what is left over. */
@@ -8297,14 +8301,18 @@
   /* The gold tick carries onto the night stock and these two sank into it, so they take the inks of the note beside them. */
   :root[data-theme="dark"] .bg-mark-red { stroke: var(--red-pen); }
   .bg-mark-pencil { stroke: var(--ink-soft); }
-  /* The Capitals' missed page: the whole message, under the title and in line with it, and never cut. Any other note goes there
-     too where it leaves the title a column too narrow to write in, which takes a very narrow phone at large text (fitTracks). */
-  .bg-track:is(.is-said, .is-under) { row-gap: 0; }
-  :is(.is-said, .is-under) > .bg-track-n { grid-area: 1 / 1; }
-  :is(.is-said, .is-under) > .bg-track-title { grid-area: 1 / 2; }
-  :is(.is-said, .is-under) > :is(.bg-track-pts, .bg-track-mark) { grid-area: 1 / 3; }
-  :is(.is-said, .is-under) > .bg-track-pts ~ .bg-track-mark { grid-area: 1 / 4; }
-  :is(.is-said, .is-under) > .bg-track-note { grid-area: 2 / 2 / auto / span 2; top: 0; min-width: 0; text-align: left; white-space: normal; line-height: 1.3; padding-bottom: 2px; }
+  /* What the page asked, on the two games whose question is not in the title: the message, or the track, under it and in line with it,
+     and never cut. A note goes there too where it leaves the title a column too narrow to write in, which takes a very narrow phone
+     at large text (fitTracks). */
+  .bg-track:is(.is-asked, .is-under) { row-gap: 0; }
+  :is(.is-asked, .is-under) > .bg-track-n { grid-area: 1 / 1; }
+  :is(.is-asked, .is-under) > .bg-track-title { grid-area: 1 / 2; }
+  .is-asked > .bg-track-note { grid-area: 1 / 3; }
+  .is-under > .bg-track-pts { grid-area: 1 / 3; }
+  :is(.is-asked, .is-under) > .bg-track-mark { grid-area: 1 / 4; }
+  .bg-track-asked, .is-under > .bg-track-note { grid-area: 2 / 2 / auto / span 3; top: 0; min-width: 0; text-align: left; white-space: normal; text-wrap: balance; line-height: 1.3; padding-bottom: 2px; }
+  .bg-track-asked { font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust)); letter-spacing: 0.7px; text-transform: uppercase; color: var(--ink-soft); }
+  .is-asked.is-under > .bg-track-note { grid-area: 3 / 2 / auto / span 3; }
   .bg-track.no .bg-track-title { color: var(--ink-soft); }
   /* On a missed track the note is the answer you didn't have, so it's written in red pen. */
   .bg-track.no .bg-track-note { color: var(--red-pen); }
@@ -8324,8 +8332,26 @@
   /* Taking the card off the page (pictureButtons in app.js), in the card they copy, so they read as part of that object
      and not as controls floating beneath it. */
   .bg-back-foot .picture-keys { margin-left: auto; }
-  :root[data-theme="dark"] body:not([data-contrast="high"]) .bg-back-foot .bracelet-action:not([data-state]) { background: rgba(236, 229, 214, 0.07); }
-  @media (hover: hover) { :root[data-theme="dark"] body:not([data-contrast="high"]) .bg-back-foot .bracelet-action:not([data-state]):hover { background: rgba(236, 229, 214, 0.14); } }
+  :root[data-theme="dark"] body:not([data-contrast="high"]) :is(.bg-back-foot, .bg-clue) .bracelet-action:not([data-state]) { background: rgba(236, 229, 214, 0.07); }
+  @media (hover: hover) { :root[data-theme="dark"] body:not([data-contrast="high"]) :is(.bg-back-foot, .bg-clue) .bracelet-action:not([data-state]):hover { background: rgba(236, 229, 214, 0.14); } }
+
+  /* A So Many Signs clue to send to a friend (clueRow in app.js), on a line of its own under the small print. */
+  .bg-clue {
+    display: flex; flex-wrap: wrap; align-items: center; gap: 8px 12px; margin-top: 10px; padding-top: 10px;
+    border-top: 1px dotted rgba(var(--line-rgb), 0.3); font-family: var(--type); font-size: calc(10px + var(--text-size-adjust)); color: var(--ink-soft);
+  }
+  .bg-clue-ask { letter-spacing: 0.9px; }
+  .bg-clue-pics { display: flex; gap: 4px; min-width: 124px; color: var(--ink); --sign-card: #fbf7ea; }
+  :root[data-theme="dark"] .bg-clue-pics { --sign-card: #3a3226; }
+  .bg-clue-pics .sign-mark { width: 28px; height: 28px; filter: none; }
+  .bg-clue-next {
+    border: 0; padding: 4px 0; background: none; cursor: pointer; font: inherit; letter-spacing: 0.4px; color: var(--red-pen);
+    text-decoration: underline dashed; text-decoration-thickness: 1px; text-underline-offset: 4px;
+  }
+  .bg-clue-next:focus-visible { outline: 1.5px dashed currentColor; outline-offset: 3px; }
+  .bg-clue .picture-keys { margin-left: auto; }
+  @media (max-width: 560px) { .bg-clue { gap: 8px 10px; } .bg-clue-next { margin-left: auto; padding: 12px 0; margin-block: -8px; } }
+  @media (max-width: 360px) { .bg-clue { column-gap: 7px; } :is(.bg-clue-ask, .bg-clue-next) { letter-spacing: 0; } .bg-clue-pics { gap: 2px; min-width: 0; } .bg-clue-pics .sign-mark { width: 20px; height: 20px; } }
 
   /* ---- The run's charms, lying on the desk under the back cover ----
      Outside the card and under the keys (see bonusCharmRow in app.js), 20px below them: the row of
@@ -8535,9 +8561,9 @@
     .bg-back-foot { min-height: 24px; letter-spacing: 0.4px; }
     .bg-tracks { display: block; }
     /* Small print, and still nothing a player is meant to read goes under 10px. */
-    :is(.bg-track-note, .bg-track-pts, .bg-track-n, :where(.bg-back:not(.rl-back)) .bg-back-label) { font-size: calc(10.5px + var(--text-size-adjust)); }
+    :is(.bg-track-note, .bg-track-asked, .bg-track-pts, .bg-track-n, :where(.bg-back:not(.rl-back)) .bg-back-label) { font-size: calc(10.5px + var(--text-size-adjust)); }
     :where(.bg-back:not(.rl-back)) .bg-back-label { letter-spacing: 1.4px; }
-    .bg-track-note { letter-spacing: 0.4px; }
+    :is(.bg-track-note, .bg-track-asked) { letter-spacing: 0.4px; }
     /* Tighter on a phone, where four charms across the card's width would wrap to a word a
        line. The row still never gets a scroller: it is a handful of objects, not a list. */
     .bg-charms-row { gap: 4px 13px; }

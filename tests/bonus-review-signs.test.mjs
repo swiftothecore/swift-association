@@ -169,7 +169,7 @@ test("the cards stay pale at night, and only the back cover's list fills its whi
   assert.match(mark("a white horse"), /class="ink on-white"/);
   const css = read("styles.css");
   assert.match(css, /\n {2}\.sign-mark \.tint\[data-c="white"\] \{ fill: none; \}/);
-  assert.match(css, /dark"\] \.bg-track-pics \.tint\[data-c="white"\] \{ fill: var\(--ink\); \}/);
+  assert.match(css, /dark"\] :is\(\.bg-track-pics, \.bg-clue-pics\) \.tint\[data-c="white"\] \{ fill: var\(--ink\); \}/);
   assert.doesNotMatch(css, /dark"\] \.sign-mark/, "nothing re-inks a picture on its card");
   assert.match(css, /dark"\] :is\(\.bg-sign-card, \.dd-signs-card\) \{ --sign-card: #f5eedd; --ink: #2b2722;/);
   const lamp = /dark"\] :is\(\.bg-sign-card, \.dd-signs-card\)::after \{[^}]*\}/.exec(css)[0];
@@ -293,8 +293,8 @@ test("the saved picture draws the same rows, with the points in one column", () 
   const back = (tracks, over = {}) => buildBackSVG({ vars: DAY, name: "So Many Signs", kicker: "pictures in, title out", remark: "a clean copy",
     score: "3", scoreSub: "/20", foot: "best 3 / 20", footer: "swiftassociation.com", tracks, ...over }, "");
   const tracks = [{ n: 1, ok: true, title: "Mine", pics, pts: 2 }, { n: 2, ok: true, title: "Red", pics: pics.slice(1), pts: 1 }, { n: 3, ok: false, title: "Lover", pics, pts: "" }];
-  const svg = back([...tracks, ...Array.from({ length: 7 }, (_, i) => ({ n: i + 4, ok: true, title: "Red", note: "" }))]);   // all three in the first column
-  const paid = (s) => [...s.matchAll(/<text x="([\d.]+)" y="[\d.]+" text-anchor="end"[^>]*font-size="9.5" fill="[^"]*">(\d*)<\/text>/g)].map((m) => [m[1], m[2]]);
+  const svg = back([...tracks, ...Array.from({ length: 7 }, (_, i) => ({ n: i + 4, ok: true, title: "Red", note: "" }))]);
+  const paid = (s) => [...s.matchAll(/<text x="([\d.]+)" y="[\d.]+" text-anchor="end"[^>]*font-size="17" fill="[^"]*">(\d*)<\/text>/g)].map((m) => [m[1], m[2]]);
   const points = paid(svg);
   assert.deepEqual(points.map((p) => p[1]), ["2", "1"], "and nothing for the miss");
   assert.equal(points[0][0], points[1][0]);
@@ -303,7 +303,7 @@ test("the saved picture draws the same rows, with the points in one column", () 
   assert.equal(new Set(ends).size, 1, "every row of pictures ends in the same place");
   assert.match(svg, /<pattern id="sign-hatch-sky"/, "it carries its own pencils");
   assert.match(svg, /\.tint\[data-c="white"\]\{fill:none\}/, "a white heart is not a black one");
-  assert.match(svg, /<g color="#2b2722" opacity="0.42">/, "a lost page is faded back");
+  assert.match(svg, /<g color="#2b2722" opacity="0.7">/, "a lost page is faded back");
   assert.doesNotMatch(back([{ n: 1, ok: true, title: "Mine", note: "Speak Now" }]), /sign-/, "no other game carries them");
   const endless = back([{ n: 1, ok: true, title: "Mine", pics, pts: null }]);
   assert.deepEqual(paid(endless), []);

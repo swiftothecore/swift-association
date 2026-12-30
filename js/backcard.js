@@ -1,218 +1,234 @@
-// The bonus shelf's keepsake: the BACK COVER of the zine you just played, taped to a
-// notebook page and rasterised to a PNG. It is the exact object the end card already shows
-// on screen: the cover, the score, the one-line remark, the ten pages with a tick or a
-// cross in the margin, because a bonus run has no bracelet and no records board by design,
-// and that listing IS the run's only souvenir.
-//
-// Pure of app state, like braceletcard.js: the caller hands over the already-rendered cover
-// markup, the log and the live colour tokens. The page it lies on, its foot, its stamp, its tape, and the
-// ways out are js/pictureframe.js, whose head says how a picture is made. The cover needs nothing carried with it: js/zine.js draws it with no <use> and no
-// CSS colour functions precisely so it can be lifted in here whole.
+/* The picture of a finished bonus game: the BACK COVER of the zine it was played from, laid on the notebook's page
+   (js/pictureframe.js, whose head says how a page is made). A bonus run has no bracelet and no records board, so this listing is
+   its only keepsake.
+
+   One upright card, on the page's own two edges, and each thing has its one place on it:
+     the cover     tilted over the card's top edge, under a strip of tape in the game's own color
+     beside it     what this is, the game's name and what it asks, then the number, alone, with one line under it: what the run
+                   has to say for itself, or what the number counts. A stamp stands at the number's right
+     the tallies   on an endless run longer than the list under them, a stroke for every page it got through
+     the list      a row a page, or, when a run was lost on its first, the one song that did it, as large as it will go
+     the dare      a last line for whoever is sent it
+   Pure of app state: buildBackMeta in js/app.js says what goes on it. The cover needs nothing carried with it, since
+   js/zine.js draws it with no <use> and no CSS colors so that it can be lifted in here whole. */
 
 import {
-  esc, measureText, fitText, inkIn, inkPast, inks, wordmark, pageFoot, framePage, washiTape, pressedStamp, stampSize, pictureBlob, downloadPng, copyPng,
+  L, R, TYPE, esc, measureText, handFont, typeFont, fitSize, balance, inkIn, inkPast, inks, hand, type, typeMid, wordmark, pressedStamp, stampSize,
+  washiTape, pageFoot, framePage, pictureBlob, downloadPng, copyPng,
 } from "./pictureframe.js";
 import { TAPE_PRINTS } from "./tapeprints.js";
 import { signSheet } from "./signs.js";
 
-const W = 760, HEAD = 58;                 // HEAD: how far the game's name moves everything down
-const SX = 70, SY = 74, SW = 620;         // the back cover on the page
-const SL = SX + 26, SR = SX + SW - 26;    // its writing column
-const COL_GAP = 24, COL_W = (SR - SL - COL_GAP) / 2;
-const ROW_TOP = 226, ROW_H = 30, ROWS = 5;
-const SB = 422;                           // the card's bottom edge
+/* What stands beside each song in the listing, game by game: over the list on the page and in the picture. A second one is the
+   endless side's, where that is something else. */
+export const BACK_NOTES = {
+  "spot-the-slip": ["the word she sings"],
+  "then-what": ["lines right out of four", "its album"],
+  "only-here": ["its rarest word, and points", "its rarest word"],
+  "aaron-or-jack": ["who produced it"],
+  "who-held-the-pen": ["how many wrote it"],
+  "nashville": ["whose it is"],
+  "sing-it-back": ["the missing word"],
+  "name-that-song": ["its album"],
+  "redacted": ["the points it paid", "the tape peeled off"],
+  "word-cloud": ["its biggest word"],
+  "so-many-signs": ["its pictures, and points", "its pictures"],
+  "running-order": ["its track, and the time"],
+  "the-capitals": ["its album, and what it hid"],
+};
+// What a game asked, for somebody who has never seen it: its line on the shelf (BONUS_GAMES in js/config.js), or these, where
+// that one leans on the page beside it.
+export const BACK_ASKS = {
+  "then-what": "One line, and three that might follow it. Pick the right one.",
+  "only-here": "Six words from one song. Which turns up in the fewest songs?",
+  "aaron-or-jack": "Who produced it: Aaron Dessner, Jack Antonoff, or both?",
+  "who-held-the-pen": "Did she write it alone, with one other person, or with more?",
+  "nashville": "Is it a song she never released, or another singer’s?",
+  "redacted": "A verse under tape. Peel as little as you can, and name the song.",
+  "word-cloud": "A song’s own words, out of order. Name the song.",
+  "the-capitals": "A secret message from a lyric booklet. Name the song.",
+};
 
-const RED = "rgba(160,62,46,0.82)", RED_PEN = "#a8322e";   // the second is solid, for a missed title
-// The inks the card is written in from the night page. Its stock stays printed cream whatever the
-// screen is wearing, and the night page's own inks are near-white.
-const CARD_INK = { ink: "#2b2722", inkSoft: "#6f675a" };
-// And in high contrast, where the card is the same by day and at night: the page's own strong inks (styles.css), solid
-// lines, and an edge that can be seen.
-const CARD_INK_HC = { ink: "#000000", inkSoft: "#3a3a3a", red: "#9a0006", gold: "#7a5600", strong: true };
+const TOP = 148, SL = L + 24, SR = R - 24, COL = SR - SL;      // the card's top edge, and its writing column
+const COVER_H = 240, COVER_W = COVER_H * 0.75, HEAD = 270;     // the cover, and how far down the card the rule under its head is
+const TX = SL + COVER_W + 26, TW = SR - TX;                    // the column beside the cover
+const ROW = 42, TITLE = 30, SMALLER = 27, LINE = 25;           // a row of the list, a title, a size down, and from one line of a long one to the next
+const TITLE_X = SL + 42, MARK_X = SR - 24, SAID_X = MARK_X - 13; // where titles start, where a tick does, and where the word beside it ends
+const TRACK = 0.6, PIC = 34, PIC_GAP = 5;                      // the letter-spacing of the small capitals, and So Many Signs' pictures
 
-// Mix a hex tint toward the ink, the way the on-screen kicker does with color-mix(),
-// which is a CSS function an <img>-rasterised SVG will not evaluate, so it is done in
-// arithmetic here instead. Falls back to the tint untouched if it isn't a plain hex.
-function towardInk(hex, amount) {
-  const m = /^#([0-9a-f]{6})$/i.exec(String(hex).trim());
-  if (!m) return hex;
-  const n = parseInt(m[1], 16);
-  const mixed = [16, 8, 0].map((s, i) => {
-    const c = (n >> s) & 255;
-    const ink = [0x2b, 0x27, 0x22][i];
-    return Math.round(c * amount + ink * (1 - amount));
-  });
-  return "#" + mixed.map((c) => c.toString(16).padStart(2, "0")).join("");
+const caps = (s) => String(s || "").toUpperCase();
+const typedW = (s, track = TRACK) => measureText(s, typeFont(TYPE)) + Math.max(0, Array.from(s).length - 1) * track;
+
+/* ---------- Its colors ----------
+   The card on the page has stock of its own, by day and at night (.bg-back in styles.css: keep the two in step), and so has this.
+   `lamp` is what the desk lamp takes off a printed cover at night (--print-lamp). */
+function cardInks(look) {
+  const ink = inks(look), night = look.night, hc = look.highContrast, line = night ? "236,229,214" : "43,39,34";
+  return { ...ink, stock: hc ? (night ? "#1d1a14" : "#fdfbf4") : night ? "#3a3226" : "#fbf7ea", edge: hc ? ink.ink : `rgba(${line},${night ? 0.14 : 0.18})`,
+    line: hc ? ink.soft : `rgba(${line},0.2)`, tick: hc || night ? ink.gold : "#c7951f", cross: hc || night ? ink.red : "#b23a3f", strong: !!hc, lamp: night ? 0.14 : 0 };
 }
-
-// The same tint as a translucent wash, for the strip of tape pinning the card down:
-// the tape is a colour laid OVER the kraft, so it has to keep its alpha.
-function tintWash(hex, alpha) {
-  const m = /^#([0-9a-f]{6})$/i.exec(String(hex).trim());
-  if (!m) return `rgba(201,178,122,${alpha})`;
-  const n = parseInt(m[1], 16);
+// A game's color mixed toward the ink of the card, for small type: the page does it with color-mix(), which a picture cannot.
+function tintedInk(look, tint) {
+  const m = /^#([0-9a-f]{6})$/i.exec(String(tint).trim());
+  if (!m || look.highContrast) return look.vars.inkSoft;
+  const n = parseInt(m[1], 16), [share, to] = look.night ? [0.34, [0xec, 0xe5, 0xd6]] : [0.54, [0x2b, 0x27, 0x22]];
+  return "#" + [16, 8, 0].map((s, i) => Math.round(((n >> s) & 255) * share + to[i] * (1 - share)).toString(16).padStart(2, "0")).join("");
+}
+function tintWash(tint, alpha) {
+  const m = /^#([0-9a-f]{6})$/i.exec(String(tint).trim()), n = m ? parseInt(m[1], 16) : 0xc9b27a;
   return `rgba(${(n >> 16) & 255},${(n >> 8) & 255},${n & 255},${alpha})`;
 }
 
-// The zine's cover, nested and scaled into place. Its viewBox is 120x160, so the width is
-// three quarters of the height; a cover asked for a square box comes out squashed, which
-// is the one thing that would give away that this used to be a record.
-function coverMark(markup, x, y, h) {
-  if (!markup) return "";
-  return markup.replace("<svg ", `<svg x="${x}" y="${y}" width="${(h * 0.75).toFixed(1)}" height="${h}" `);
+/* ---------- Marks ---------- */
+const MARKS = { tick: "M3 8.6 L6.4 12 L13 4.6", cross: "M4 4 L12 12 M12 4 L4 12", dash: "M4 8.2 L12 7.8" };   // the dash is Nashville's passed page (BG_DASH in js/app.js)
+function mark(kind, x, mid, size, c) {
+  return `<svg x="${x.toFixed(1)}" y="${(mid - size / 2).toFixed(1)}" width="${size}" height="${size}" viewBox="0 0 16 16"><path d="${MARKS[kind]}" fill="none" stroke="${kind === "dash" ? c.soft : c[kind]}" stroke-width="${c.strong ? 2.6 : 2}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
+}
+const markOf = (t) => t.ok ? "tick" : t.passed ? "dash" : "cross";
+const pictures = (pics, x, mid, size, gap, c, lost) => `<g color="${c.ink}"${lost ? ' opacity="0.7"' : ""}>` + pics.map((art, i) =>
+  `<svg class="sign-mark" x="${(x + i * (size + gap)).toFixed(1)}" y="${(mid - size / 2).toFixed(1)}" width="${size}" height="${size}" viewBox="0 0 24 24" overflow="visible">${art}</svg>`).join("") + `</g>`;
+
+/* ---------- The head ---------- */
+function coverArt(meta, c) {
+  if (!meta.cover) return "";
+  const y = TOP - 10, box = `x="${SL}" y="${y}" width="${COVER_W}" height="${COVER_H}"`;
+  return `<g transform="rotate(-2.2 ${SL + COVER_W / 2} ${y + COVER_H / 2})">` +
+    `<rect x="${SL}" y="${y + 3}" width="${COVER_W}" height="${COVER_H}" rx="2.5" fill="${meta.night ? "#000" : "#2b2722"}" opacity="${meta.night ? 0.5 : 0.36}" filter="url(#coverShadow)"/>` +
+    `<g clip-path="url(#coverCut)">` + meta.cover.replace("<svg ", `<svg ${box} `) + (c.lamp ? `<rect ${box} fill="#000" opacity="${c.lamp}"/>` : "") + `</g></g>` +
+    // The game's own color, over a print won in Mastery as thin as that print asks.
+    washiTape(meta, SL + COVER_W / 2 - 56, y - 14, 112, 32, -4, { tint: tintWash(meta.tint, TAPE_PRINTS[meta.tape]?.ground ? TAPE_PRINTS[meta.tape].ground.day[0] / 100 : 0.4) });
+}
+const COVER_DEFS = `<filter id="coverShadow" x="-10%" y="-8%" width="120%" height="116%"><feGaussianBlur stdDeviation="3.4"/></filter>` +
+  `<clipPath id="coverCut"><rect x="${SL}" y="${TOP - 10}" width="${COVER_W}" height="${COVER_H}" rx="2.5"/></clipPath>`;
+// The loop on the shelf's own Endless sticker (ENDLESS_LOOP in js/app.js), and the word.
+function endlessMark(x, y, fill) {
+  return `<svg x="${x.toFixed(1)}" y="${y - 12.5}" width="25" height="15" viewBox="0 0 20 12" fill="none" stroke="${fill}" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">` +
+    `<path d="M10.2 6.1 C12.4 2.2 18.6 2.7 18.2 6.2 C17.8 9.8 11.9 9.5 10.0 6.0 C8.0 2.3 2.0 1.9 1.7 5.9 C1.4 9.8 7.7 10.2 10.2 6.1 Z"/></svg>` +
+    type("ENDLESS", x + 32, y, TYPE, { fill, track: 1.4 });
+}
+// What the number counts, where the run has nothing else to say under it.
+const counted = (meta) => /^ /.test(meta.scoreSub) ? "" : +String(meta.scoreSub).slice(1) === 10 ? "pages right" : meta.scoreSub ? "points" : "";
+function backHead(meta, c) {
+  const kicker = "A TAYLOR SWIFT GAME", heading = tintedInk(meta, meta.tint), asks = balance(meta.asks || "", typeFont(TYPE), TW);
+  const low = TOP + (asks.length > 1 ? 0 : 10);   // one line of it, and the three come down to share the room
+  const name = fitSize(meta.name, TW, 58, 40), fact = caps(meta.fact || counted(meta)), baseline = TOP + 219;
+  // The number, and what it is out of beside it. A stamp stands on the same line, and a wide number gives way to it.
+  let size = 116, sub = 44;
+  const stamp = meta.stamp ? stampSize(meta.stamp) : null, words = String(meta.scoreSub || "").trim();
+  // The slash starts further along by what the last figure leans past its own box: all of it for a 2, whose foot is where the
+  // slash's is, and about half for the rest, which lean at the top.
+  const lean = () => Math.max(0, inkPast(meta.score)) * size * (/2$/.test(meta.score) ? 1 : 0.45), gap = () => !words ? 0 : words[0] === "/" ? lean() + 2 : lean() + size * 0.1;
+  const numberW = () => measureText(meta.score, handFont(size)), wide = () => numberW() + gap() + measureText(words, handFont(sub));
+  while (size > 64 && wide() > TW - (stamp ? stamp.w + 14 : 0)) size -= 2, sub = Math.max(28, Math.round(size * 0.38));
+  const left = TX - inkIn(meta.score, size);
+  return coverArt(meta, c) +
+    type(kicker, TX, low + 27, TYPE, { fill: heading, track: 1.4 }) +
+    (meta.endless ? endlessMark(TX + typedW(kicker, 1.4) + 16, low + 27, heading) : "") +
+    hand(meta.name, TX, low + 79, name, { fill: c.ink }) +
+    asks.map((s, i) => type(s, TX, low + 111 + i * 21, TYPE, { fill: c.soft })).join("") +
+    hand(meta.score, TX, baseline, size, { fill: meta.perfect ? c.gold : c.ink }) +
+    (words ? `<text x="${(left + numberW() + gap()).toFixed(1)}" y="${baseline}" font-family="Caveat" font-weight="700" font-size="${sub}" fill="${c.soft}">${esc(words)}</text>` : "") +
+    (stamp ? pressedStamp(meta, meta.stamp, SR - stamp.w / 2 + 3, baseline - 34) : "") +
+    (fact ? type(fact, TX, TOP + 249, TYPE, { fill: c.soft, track: typedW(fact) > TW ? 0 : TRACK }) : "") +
+    // Under a clean sweep it is ruled off twice, in gold, as a finished sum is (pageRule).
+    (meta.perfect ? `<path d="M${SL + 1} ${TOP + HEAD - 3}H${SR - 1}M${SL + 1} ${TOP + HEAD + 3}H${SR - 1}" fill="none" stroke="${c.rule}" stroke-width="2" stroke-linecap="round"/>`
+      : `<path d="M${SL} ${TOP + HEAD}H${SR}" stroke="${c.line}" stroke-width="2"/>`);
 }
 
-const TICK = `<path d="M3 8.6 L6.4 12 L13 4.6" fill="none" stroke="#c7951f" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>`;
-const CROSS = `<path d="M4 4 L12 12 M12 4 L4 12" fill="none" stroke="#b23a3f" stroke-width="2" stroke-linecap="round"/>`;
-// Nashville's passed page: the pencilled dash, never a cross (BG_DASH in app.js), in the ink of the note beside it.
-const DASH = `<path d="M4 8.2 L12 7.8" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>`;
-
-const markIn = (v, mark) => v.strong ? mark.replace("#c7951f", v.gold).replace("#b23a3f", v.red).replace(/stroke-width="2[.\d]*"/, 'stroke-width="2.6"') : mark;
-
-// A Running Order time, the one note not set in capitals: at this size "0.50S" reads as 0.505.
-const PAGE_TIME = /^\d+\.\d\ds$/;
-
-/* How one line of the listing is set. Everything is measured from the row's own left edge: the mark holds the
-   margin, what the page paid has one digit beside it, then the note or the pictures, and the title has the rest.
-   A note is measured with its letter-spacing in, so what the title keeps clear is the width actually drawn.
-   `grow` is how much taller than a plain row it comes out. */
-const NOTE_FONT = '9.5px "Courier Prime", monospace', NOTE_GAP = 0.7, TITLE_X = 24, PIC = 16, PIC_GAP = 2;
-const noteWidth = (s) => measureText(s, NOTE_FONT) + s.length * NOTE_GAP;
-const SAID_LINE = 12.5;   // and from one line of a missed message to the next
-const TITLE_LINE = 16;   // from one line of a wrapped title to the next
-function wrapText(text, font, max, spacing = 0) {
-  return text.split(" ").reduce((lines, word) => {
-    const last = lines.length - 1, tried = lines.length ? `${lines[last]} ${word}` : word;
-    if (lines.length && measureText(tried, font) + tried.length * spacing > max) lines.push(word); else lines[Math.max(0, last)] = tried;
-    return lines;
-  }, []);
-}
-function setTrack(t) {
-  const size = t.pics ? 16 : 17, font = `${size}px Caveat, cursive`, gap = 9;   // Caveat's last letter leans out past its own width
-  const paidX = COL_W - 22, paidW = t.pts == null ? 0 : measureText("0", NOTE_FONT) + (t.pics ? 7 : 10);
-  const end = paidW ? paidX - paidW : COL_W - (t.pics ? 20 : 23);
-  const room = end - (t.pics ? t.pics.length * (PIC + PIC_GAP) - PIC_GAP + 5 : 0) - TITLE_X;
-  const full = PAGE_TIME.test(t.note) ? t.note : String(t.note || "").toUpperCase();
-  // The note is whole, always (62% of the row is past the longest there is): the title makes the room.
-  const note = full && !t.said && fitText(full, NOTE_FONT, room * 0.62, NOTE_GAP);
-  // The Capitals' missed message is a sentence, so it goes whole on lines of its own under the title.
-  const said = t.said ? wrapText(full, NOTE_FONT, COL_W - TITLE_X, NOTE_GAP) : [];
-  const titleMax = Math.max(40, room - (note ? noteWidth(note) + gap : 0)) + 0.02;
-  // A song title is never cut: beside its note at full size, or a size down, or a size down on a second line.
-  // The card on screen goes by the same rule (fitTracks in js/app.js).
-  const whole = measureText(t.title, font) <= titleMax;
-  let lines = whole ? [t.title] : wrapText(t.title, "15px Caveat, cursive", titleMax);
-  // Two lines of much the same length, as the card sets them, rather than one word left over.
-  for (let max = titleMax - 3; lines.length > 1 && max > titleMax / 2; max -= 3) {
-    const even = wrapText(t.title, "15px Caveat, cursive", max);
-    if (even.length > lines.length) break;
-    lines = even;
+/* ---------- The tallies ----------
+   The whole of an endless run past ten pages, kept the way a person at a desk keeps count: a stroke for every page it got
+   through, the fifth laid across the four before it, and the red cross that ended it, unless its player stopped it. No two
+   strokes are alike, and a run always draws the same ones. Gives back its height. */
+const TALLY = { step: 8.5, h: 25, gap: 19, line: 37 };
+function tallies(meta, top, c) {
+  const { n = 0, out } = meta.streak || {};
+  if (n <= 10) return { svg: "", h: 0 };
+  const k = n > 120 ? 0.8 : 1, bundle = (TALLY.step * 3 + TALLY.gap) * k, each = Math.floor((COL - 28) / bundle);
+  const lines = Math.ceil((Math.ceil(n / 5) + (out && n % 5 === 0 ? 0.6 : 0)) / each);
+  const spot = (cell) => [SL + 4 + (cell % each) * bundle, top + Math.floor(cell / each) * TALLY.line * k];
+  const near = (i, salt) => (((Math.sin(i * 12.9898 + salt * 78.233) * 43758.5453) % 1) + 1) % 1 - 0.5;   // from -0.5 to 0.5, and the same every time
+  let d = "", end;
+  for (let i = 0; i < n; i++) {
+    const [x, y] = spot(Math.floor(i / 5)), at = i % 5, s = TALLY.step * k, h = TALLY.h * k, bend = near(i, 5) * 2.2;
+    const [x0, y0, x1, y1] = at < 4
+      ? [x + at * s + 3.4 + near(i, 1) * 1.6, y + near(i, 2) * 2.6, x + at * s + 1.6 + near(i, 3) * 1.8, y + h + near(i, 4) * 3]
+      : [x - 4 + near(i, 1) * 2, y + h * 0.78 + near(i, 2) * 3, x + 3 * s + 9 + near(i, 3) * 2, y + h * 0.2 + near(i, 4) * 3];
+    d += `M${x0.toFixed(1)} ${y0.toFixed(1)}Q${((x0 + x1) / 2 + (at < 4 ? bend : 0)).toFixed(1)} ${((y0 + y1) / 2 + (at < 4 ? 0 : bend)).toFixed(1)} ${x1.toFixed(1)} ${y1.toFixed(1)}`;
+    end = at < 4 ? [x + (at + 1) * s + 1, y] : spot(Math.floor(i / 5) + 1);
   }
-  return { size: whole ? size : 15, end, paidX, note, lines, said, grow: (lines.length - 1) * TITLE_LINE + (said.length ? said.length * SAID_LINE + 2 : 0) };
+  return { h: lines * TALLY.line * k + 8, svg: `<path d="${d}" fill="none" stroke="${c.ink}" stroke-width="${2.5 * k}" stroke-linecap="round"/>` +
+    (out ? mark("cross", end[0] - 1, end[1] + 13 * k, 24 * k, c) : "") };
 }
 
-function track(t, x, baseline, v, rowGrow = 0) {
-  const { size, end, paidX, note, lines, said, grow } = setTrack(t);
-  // Everything in the row shares the title's middle, as on screen (--mid on .bg-track): 0.27 of the
-  // handwriting's size over its baseline, and 0.29 of the typewriter's. Pictures, points, and tick go
-  // down to the middle of a title on two lines. A title a size down is moved to that middle, not the row to it.
-  const mid = baseline - 0.27 * (t.pics ? 16 : 17), typed = (px, down = 0) => (mid + down + 0.29 * px).toFixed(2);
-  const down = t.pics ? grow / 2 : 0;
-  const markX = x + COL_W - 15, titleX = x + TITLE_X, titleY = (mid + 0.27 * size).toFixed(2);
-  return `<text x="${x}" y="${typed(10)}" font-family="Courier Prime" font-size="10" fill="${v.inkSoft}">${esc(t.n)}</text>` +
-    `<text x="${titleX}" y="${titleY}" font-family="Caveat" font-size="${size}" fill="${t.ok || t.passed ? v.ink : t.named ? v.red || RED_PEN : v.inkSoft}">` +
-      lines.map((s, i) => i ? `<tspan x="${titleX}" dy="${TITLE_LINE}">${esc(s)}</tspan>` : esc(s)).join("") + `</text>` +
-    (note
-      ? `<text x="${(x + end).toFixed(1)}" y="${typed(9.5)}" text-anchor="end" font-family="Courier Prime" font-size="9.5"` +
-        ` letter-spacing="${NOTE_GAP}" fill="${t.ok || t.passed || t.plain || t.named ? v.inkSoft : v.red || RED}">${esc(note)}</text>`
-      : "") +
-    said.map((s, i) => `<text x="${titleX}" y="${baseline + (lines.length - 1) * TITLE_LINE + 1 + (i + 1) * SAID_LINE}" font-family="Courier Prime" font-size="9.5"` +
-      ` letter-spacing="${NOTE_GAP}" fill="${t.ok || t.named ? v.inkSoft : v.red || RED}">${esc(s)}</text>`).join("") +
-    (t.pics ? signsRow(t, x + end, mid + down, v) : "") +
-    (t.pts == null || t.pts === "" ? "" : `<text x="${(x + paidX).toFixed(1)}" y="${typed(9.5, down)}" text-anchor="end" font-family="Courier Prime"` +
-      ` font-size="9.5" fill="${v.inkSoft}">${esc(t.pts)}</text>`) +
-    `<svg x="${markX}" y="${(mid + down - 7.5).toFixed(2)}" width="15" height="15" viewBox="0 0 16 16" color="${v.inkSoft}">${markIn(v, t.ok ? TICK : t.passed ? DASH : CROSS)}</svg>` +
-    `<line x1="${x}" y1="${baseline + 6 + rowGrow}" x2="${x + COL_W}" y2="${baseline + 6 + rowGrow}"` +
-      ` stroke="${v.inkSoft}" stroke-width="1" stroke-dasharray="1 3" opacity="${v.strong ? 1 : 0.5}"/>`;
+/* ---------- The list ----------
+   A row a page. The tick holds the right edge, then what the page paid, then the word or the pictures beside the song, and the
+   title has the rest. A TITLE IS NEVER CUT: beside its note at full size, or a size down, or a size down on two lines. The
+   card on the page goes by the same rule (fitTracks in js/app.js). */
+const paid = (t) => t.pts == null || t.pts === "" ? "" : `${t.pts}${t.of ? `/${t.of}` : ""}`;
+// The word that was never sung, with the red pen through it. The stroke leans, and runs a little past both ends of it.
+function slipMark(slip, x, y, c) {
+  const w = typedW(slip);
+  return type(slip, x, y, TYPE, { fill: c.soft, track: TRACK }) +
+    `<path d="M${(x - 3).toFixed(1)} ${(y - 3.8).toFixed(1)} Q${(x + w * 0.45).toFixed(1)} ${(y - 6.2).toFixed(1)} ${(x + w + 4).toFixed(1)} ${(y - 6.6).toFixed(1)}" fill="none" stroke="${c.red}" stroke-width="2" stroke-linecap="round"/>`;
+}
+export function setTrack(t, room = SAID_X - TITLE_X) {
+  const pays = t.pts == null ? 0 : typedW(t.of ? "5/5" : "2") + 16;   // its column is there on every row of a run that has one, empty or not
+  const note = /^\d+\.\d\ds$/.test(t.note) ? t.note : caps(t.note);   // a time keeps its small s: "0.50S" reads as 0.505
+  const slip = caps(t.slip), beside = (note ? typedW(note) : 0) + (slip ? typedW(slip) + 13 : 0) + (t.pics ? t.pics.length * (PIC + PIC_GAP) - PIC_GAP : 0);
+  const free = Math.max(120, room - pays - (beside ? beside + 18 : 0)), wide = (px) => measureText(t.title, handFont(px, 400));
+  const size = wide(TITLE) <= free ? TITLE : SMALLER, lines = wide(size) <= free ? [t.title] : balance(t.title, handFont(size, 400), free);
+  // What the page asked is a sentence on some, and has lines of its own under the title.
+  const asked = t.asked ? balance(caps(t.asked), typeFont(TYPE), (SR - TITLE_X) / (1 + TRACK / 10.2)) : [];
+  return { size, lines, note, slip, pays, asked, grow: (lines.length - 1) * LINE + (asked.length ? asked.length * 21 + 4 : 0) };
+}
+function row(t, top, c) {
+  const { size, lines, note, slip, pays, asked, grow } = setTrack(t), mid = top + ROW / 2, y = mid + typeMid(TYPE), end = SAID_X - pays;
+  const deep = t.pics ? mid + (lines.length - 1) * LINE / 2 : mid;   // pictures stand level with the middle of a title on two lines
+  const missed = !t.ok && !t.passed, soft = { fill: c.soft, track: TRACK, at: "end" };
+  return type(String(t.n), SL, y, TYPE, { fill: c.soft }) +
+    lines.map((s, i) => hand(s, TITLE_X, mid + 0.27 * size + i * LINE, size, { fill: !missed ? c.ink : t.named ? c.red : c.soft, weight: 400 })).join("") +
+    (note ? type(note, end, y, TYPE, { ...soft, fill: missed && !t.named && !t.plain ? c.red : c.soft }) : "") +
+    (slip ? slipMark(slip, end - typedW(note) - 13 - typedW(slip), y, c) : "") +
+    (t.pics ? pictures(t.pics, end - t.pics.length * (PIC + PIC_GAP) + PIC_GAP, deep, PIC, PIC_GAP, c, missed) : "") +
+    (paid(t) ? type(paid(t), SAID_X, deep + typeMid(TYPE), TYPE, { ...soft, track: 0 }) : "") +
+    mark(markOf(t), MARK_X, deep, 26, c) +
+    asked.map((s, i) => type(s, TITLE_X, mid + (lines.length - 1) * LINE + 29 + i * 21, TYPE, { fill: c.soft, track: TRACK })).join("") +
+    `<path d="M${SL} ${top + ROW + grow}H${SR}" stroke="${c.soft}" stroke-width="1.7" stroke-dasharray="1.7 5" opacity="${c.strong ? 1 : 0.5}"/>`;
 }
 
-// So Many Signs: the row the page opened on, set as tight as it is on the card (.bg-track-pics in styles.css),
-// with the titles smaller for the same reason.
-function signsRow(t, right, mid, v) {
-  const left = right - t.pics.length * (PIC + PIC_GAP) + PIC_GAP;
-  return `<g color="${v.ink}"${t.ok ? "" : ' opacity="0.42"'}>` + t.pics.map((mark, i) =>
-    `<svg class="sign-mark" x="${(left + i * (PIC + PIC_GAP)).toFixed(1)}" y="${(mid - PIC / 2).toFixed(2)}" width="${PIC}" height="${PIC}" viewBox="0 0 24 24">${mark}</svg>`).join("") + `</g>`;
+// An endless run lost on its first page has one song to show, so that has the whole width: the joke people post.
+const lostAtOnce = (meta) => meta.streak?.n === 0 && meta.streak.out && (meta.tracks || []).length === 1;
+function beatenBy(meta, top, c) {
+  const t = meta.tracks[0], by = "beaten by", size = fitSize(t.title, COL - 46, 64, 30), y = Math.round(top + 47 + size * 0.78), { note, slip, asked } = setTrack(t);
+  let svg = hand(by, SL, top + 36, 32, { fill: c.soft, weight: 400 }) + hand(t.title, SL, y, size, { fill: c.ink }) + mark("cross", SR - 34, y - size * 0.27, 38, c), at = y + 12;
+  if (t.pics) { svg += pictures(t.pics, SL, at + 38, 56, 14, c); at += 72; }
+  asked.forEach((s) => { at += 23; svg += type(s, SL, at, TYPE, { fill: c.soft, track: TRACK }); });
+  // What the word is, in the words that head the list, since there is no list.
+  if (note) {
+    const says = caps(meta.notes.split(",")[0]) + ": ", x = SL + typedW(says, 0) + 2;
+    at += 24;
+    svg += type(says, SL, at, TYPE, { fill: c.soft }) + (slip ? slipMark(slip, x, at, c) : "") + type(note, x + (slip ? typedW(slip) + 13 : 0), at, TYPE, { fill: t.named || t.plain ? c.soft : c.red, bold: true, track: TRACK });
+  }
+  return { svg, bottom: at + 14 };
 }
-
-// How many rows the two columns come to: half the pages each, as the card on screen parts them. An endless
-// run can be over in one, and the card and the page under it come up by the rows it does not need.
-function listRows(meta) { return Math.max(1, Math.ceil(Math.min(ROWS * 2, (meta.tracks || []).length) / 2)); }
-// How much taller than a plain row each of them comes out. The two pages on a row share its height, as they do
-// on the card, so the columns stay in step.
-function rowGrows(meta) {
-  const rows = listRows(meta), list = (meta.tracks || []).slice(0, ROWS * 2);
-  return Array.from({ length: rows }, (_, r) => Math.max(0, ...[list[r], list[r + rows]].filter(Boolean).map((t) => setTrack(t).grow)));
-}
-const added = (list) => list.reduce((a, b) => a + b, 0);
-function spareHeight(meta) { return (ROWS - listRows(meta)) * ROW_H - added(rowGrows(meta)); }
 
 export function buildBackSVG(meta, fontCss) {
-  const rows = listRows(meta), cardB = SB - spareHeight(meta);
-  const v = meta.vars;                                       // the page behind the card
-  const c = meta.highContrast ? { ...v, ...CARD_INK_HC } : meta.night ? { ...v, ...CARD_INK } : v;          // the card itself
-  const tint = meta.tint || "#4a8c87";
-
-  // ---- the head: the cover, the titles, and the run's number
-  const headTop = SY + 26;
-  const titleX = SL + 63 + 18;
-  const SCORE = 72, SUB = 26;   // the number, and what it is out of beside it
-  const scoreW = measureText(meta.score, `700 ${SCORE}px Caveat, cursive`) + (meta.scoreSub ? measureText(meta.scoreSub, `700 ${SUB}px Caveat, cursive`) : 0);
-  const titleMax = Math.max(120, SR - scoreW - 22 - titleX);
-
-  const head =
-    coverMark(meta.cover, SL, headTop, 84) +
-    `<text x="${(titleX - inkIn(String(meta.kicker).toUpperCase(), 10.5, "Courier Prime")).toFixed(2)}" y="${headTop + 12}" font-family="Courier Prime" font-weight="700" font-size="10.5"` +
-      ` letter-spacing="2" fill="${towardInk(tint, 0.78)}"><tspan${c.strong ? ` fill="${c.inkSoft}"` : ""}>${esc(String(meta.kicker).toUpperCase())}</tspan></text>` +
-    `<text x="${(titleX - inkIn(meta.name, 32)).toFixed(2)}" y="${headTop + 44}" font-family="Caveat" font-weight="700" font-size="32" fill="${c.ink}">` +
-      `${esc(fitText(meta.name, '700 32px Caveat, cursive', titleMax))}</text>` +
-    `<text x="${(titleX - inkIn(meta.remark, 12, "Courier Prime", 400)).toFixed(2)}" y="${headTop + 62}" font-family="Courier Prime" font-size="12" fill="${c.inkSoft}">` +
-      `${esc(fitText(meta.remark, '12px "Courier Prime", monospace', titleMax))}</text>` +
-    (meta.aside
-      ? `<text x="${(titleX - inkIn(String(meta.aside).toUpperCase(), 10.5, "Courier Prime", 400)).toFixed(2)}" y="${headTop + 78}" font-family="Courier Prime" font-size="10.5" letter-spacing="1.4"` +
-        ` fill="${c.inkSoft}">${esc(String(meta.aside).toUpperCase())}</text>` : "") +
-    `<text x="${(SR - inkPast(meta.scoreSub || meta.score) * (meta.scoreSub ? SUB : SCORE)).toFixed(2)}" y="${headTop + (meta.stamp ? 85 : 63)}" text-anchor="end" font-family="Caveat" font-weight="700" font-size="${SCORE}" fill="${c.ink}">` +
-      `${meta.stamp === "clean sweep" ? `<tspan fill="${c.gold || "#a97a14"}">${esc(meta.score)}</tspan>` : esc(meta.score)}${meta.scoreSub ? `<tspan font-size="${SUB}"${/^ /.test(meta.scoreSub) ? ' dx="2"' : ""} fill="${c.inkSoft}">${esc(meta.scoreSub)}</tspan>` : ""}</text>` +
-    `<line x1="${SL}" y1="${SY + 120}" x2="${SR}" y2="${SY + 120}" stroke="${c.strong ? c.inkSoft : "rgba(43,39,34,0.16)"}" stroke-width="1.5"/>`;
-
-  // ---- the listing: two columns, read down then across, as on screen
-  const grows = rowGrows(meta), rowTop = (r) => ROW_TOP + ROW_H * r + added(grows.slice(0, r));
-  const tracks = (meta.tracks || []).slice(0, ROWS * 2).map((t, i) => {
-    const col = i < rows ? 0 : 1;
-    const x = SL + col * (COL_W + COL_GAP);
-    return track(t, x, rowTop(i % rows) + 19, c, grows[i % rows]);
-  }).join("");
-  const lastRow = rowTop(rows) - ROW_H + 19;
-
-  const foot = pageFoot(meta, HEAD + cardB + 22, { over: meta.footer });
-  const card =
-    // the back cover itself, taped to the page in the game's own colour
-    `<rect x="${SX}" y="${SY}" width="${SW}" height="${cardB - SY}" rx="3" fill="${c.strong ? "#fdfbf4" : "rgba(251,247,234,0.94)"}"` +
-      ` stroke="${c.strong ? "#000000" : "rgba(43,39,34,0.18)"}" stroke-width="${c.strong ? 2 : 1}"/>` +
-    head +
-    `<text x="${SL}" y="${ROW_TOP - 12}" font-family="Courier Prime" font-size="9.5" letter-spacing="1.8"` +
-      // The listing's own heading. Written by the caller because an endless run's listing is a
-      // SLICE of the run rather than the whole of it, and a card that says "the run, page by
-      // page" over the last ten of forty is telling the reader something untrue about itself.
-      ` fill="${c.inkSoft}">${esc(String(meta.label || "the run, page by page").toUpperCase())}</text>` +
-    tracks +
-    `<text x="${(SL + SR) / 2}" y="${lastRow + 30}" text-anchor="middle" font-family="Courier Prime" font-size="10"` +
-      ` letter-spacing="0.9" fill="${c.inkSoft}">${esc(meta.foot)}</text>` +
-    // The stamp is pressed INSIDE the card's top-right corner, clear of its edge, as on screen, and the
-    // score steps down out from under it the way .bg-back-score does when the head carries a stamp.
-    (meta.stamp ? pressedStamp(meta, meta.stamp, SX + SW - 8 - stampSize(meta.stamp).w / 2, headTop + 7, { fill: c.red || inks({ ...meta, night: false }).stamp }) : "") +
-    washiTape(meta, W / 2 - 44, SY - 13, 88, 26, -2.4, { tint: tintWash(tint, TAPE_PRINTS[meta.tape]?.ground ? TAPE_PRINTS[meta.tape].ground.day[0] / 100 : 0.4) });
-  return framePage(meta, { h: foot.bottom, body: wordmark(meta) + `<g transform="translate(0 ${HEAD})">${card}</g>` + foot.svg, typed: foot.typed, fontCss,
-    defs: (meta.tracks || []).some((t) => t.pics) ? signSheet(c.strong ? "#fdfbf4" : "#fbf7ea") : "" });
+  const c = cardInks(meta), under = TOP + HEAD, count = tallies(meta, under + 20, c), alone = lostAtOnce(meta);
+  let y = under + (count.h ? count.h + 18 : 0), list = "";
+  if (alone) ({ svg: list, bottom: y } = beatenBy(meta, y, c));
+  else {
+    const head = caps(meta.label);
+    list = type(head, SL, y + 28, TYPE, { fill: c.soft, track: typedW(head) > COL ? 0 : TRACK });
+    y += 36;
+    for (const t of meta.tracks || []) { list += row(t, y, c); y += ROW + setTrack(t).grow; }
+  }
+  const bottom = y + 64, foot = pageFoot(meta, bottom + (meta.signature ? 6 : 14), { over: meta.footer, address: meta.address, lead: "play it at" });
+  const card = `<rect x="${L}" y="${TOP}" width="${R - L}" height="${(bottom - TOP).toFixed(1)}" rx="3" fill="${c.stock}" stroke="${c.edge}" stroke-width="${c.strong ? 2 : 1}"/>`;
+  return framePage(meta, { h: foot.bottom, typed: foot.typed, tape: meta.perfect ? "gold" : "plain", fontCss,
+    body: wordmark(meta) + card + backHead(meta, c) + count.svg + list + hand(meta.dare, (SL + SR) / 2, y + 43, 32, { fill: c.ink, at: "middle" }) + foot.svg,
+    defs: COVER_DEFS + ((meta.tracks || []).some((t) => t.pics) ? signSheet(c.stock) +
+      // On dark stock a white thing has to be filled, and the pen inside it turns dark (.bg-track-pics in styles.css).
+      (meta.night ? `<style>.sign-mark .tint[data-c="white"]{fill:${c.ink}}.sign-mark .on-white{color:${meta.vars.paper}}</style>` : "") : "") });
 }
 
 export const renderBackPng = (meta) => pictureBlob(meta, (fontCss) => buildBackSVG(meta, fontCss));

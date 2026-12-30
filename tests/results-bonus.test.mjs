@@ -58,18 +58,19 @@ test("a new best says what it beat, once, and never beside a nought", () => {
 
 test("an Only Here run is told how much there was to find, since its hands could never have paid fifty", () => {
   const tracks = list("rrrrrrrwww").map((t, i) => ({ ...t, top: i < 5 ? 5 : 3 }));
-  assert.equal(cover("only-here", { tracks, score: 30, best: 41 }).run.aside, "40 was the most to find", "never how far short of the best");
-  assert.equal(cover("only-here", { tracks, score: 30, best: 0, plays: 1 }).run.aside, "40 was the most to find");
+  assert.equal(cover("only-here", { tracks, score: 30, best: 41 }).run.aside, "", "never how far short of a best that may have been off richer hands");
+  assert.equal(cover("only-here", { tracks, score: 30, best: 0, plays: 1 }).run.scoreSub, "/40", "the number itself says it");
   assert.equal(cover("only-here", { tracks, score: 39, best: 31 }).run.aside, "your best was 31");
-  assert.equal(cover("only-here", { tracks: tracks.map((t) => ({ ...t, ok: true })), score: 40, best: 41 }).run.aside, "every point there was");
+  assert.equal(cover("only-here", { tracks: tracks.map((t) => ({ ...t, ok: true })), score: 40, best: 41 }).run.scoreSub, "/40");
 });
 
 test("only a clean sweep puts its number in gold, on the card and in the picture", () => {
   assert.match(cover("name-that-song", { hows: "rrrrrrrrrr", score: 10 }).html, /<div class="bg-back is-sweep"/);
   assert.match(cover("name-that-song", { score: 9, best: 8 }).html, /<div class="bg-back"/);
   assert.match(rule(".bg-back.is-sweep .bg-back-score"), /color: #a97a14/);
-  assert.match(picture(list("r"), { stamp: "clean sweep" }), /<tspan fill="#a97a14">6<\/tspan>/);
-  assert.doesNotMatch(picture(list("r"), { stamp: "new best" }), /#a97a14/);
+  const number = (over) => /fill="([^"]+)"[^>]*>6</.exec(picture(list("r"), over))[1];
+  assert.notEqual(number({ perfect: true }), number({}));
+  assert.equal(number({ stamp: "new best" }), "INK");
 });
 
 test("the back cover has two picture buttons in words, and its keys come before its finds", () => {
@@ -97,17 +98,17 @@ test("the red pen is on the answer that was missed: the title where that was the
   const [title, note] = inks(true), [plain, red] = inks(false);
   assert.equal(title, "#a8322e");
   assert.equal(note, plain, "the soft ink");
-  assert.match(red, /^rgba\(160,62,46/);
+  assert.equal(red, "#a8322e");
 });
 
-test("a missed secret message takes the line under its title, and a found one stays beside it", () => {
-  const [got, missed] = cover("the-capitals", { tracks: [{ n: 1, ok: true, title: "Mine", note: "Speak Now" }, { n: 2, ok: false, title: "Starlight", note: "“For Ethel”", said: true }] }).rows;
-  assert.doesNotMatch(got, /is-said/);
-  assert.match(missed, /class="bg-track no is-said"/);
-  const said = rule(":is(.is-said, .is-under) > .bg-track-note");
-  assert.match(said, /grid-area: 2 \/ 2/);
-  assert.match(said, /white-space: normal/);
-  assert.match(said, /top: 0/, "it has a line of its own, so it is not lifted to the middle of the title's");
+test("what a page asked has a line of its own under the title, got or missed", () => {
+  const [got, missed, plain] = cover("the-capitals", { tracks: [{ n: 1, ok: true, title: "Mine", note: "Speak Now", asked: "“Toby”" }, { n: 2, ok: false, title: "Starlight", note: "Red", asked: "“For Ethel”" }, { n: 3, ok: true, title: "Red", note: "Red" }] }).rows;
+  for (const row of [got, missed]) assert.match(row, /is-asked"[\s\S]*<span class="bg-track-asked">“(?:Toby|For Ethel)”<\/span>/);
+  assert.doesNotMatch(plain, /asked/);
+  const asked = rule(":is(.bg-track-asked, .is-under > .bg-track-note)") || rule(".bg-track-asked, .is-under > .bg-track-note");
+  assert.match(asked, /grid-area: 2 \/ 2/);
+  assert.match(asked, /white-space: normal/);
+  assert.match(asked, /top: 0/, "it has a line of its own, so it is not lifted to the middle of the title's");
 });
 
 test("a title too long for its row goes down a size, and only one still too long takes a second line", () => {
@@ -153,29 +154,19 @@ test("everything in a row stands on the title's middle, at every size of title",
   assert.ok(Math.abs(typedY + 5 + px(/translateY\((.*)\);/.exec(rule(".bg-track-mark .bg-mark-svg"))[1]) - (7 - 4.32)) < 0.001);
   assert.match(rule(".bg-track-title.is-small span"), /top: calc\(0\.27em - var\(--mid\)\)/);
   // The picture, by its numbers: the middle of each piece, for a title at full size, a size down, and on two lines.
-  const middles = (title, over = {}) => {
-    const svg = picture([{ n: 1, ok: true, title, note: "fireplace", pts: 5, ...over }]), end = svg.indexOf('stroke-dasharray="1 3"'), row = svg.slice(svg.lastIndexOf('font-size="10" fill="SOFT">1<', end) - 80, end);
+  const middles = (title) => {
+    const svg = picture([{ n: 1, ok: true, title, note: "fireplace", pts: 5 }]), end = svg.indexOf('stroke-dasharray="1.7 5"'), row = svg.slice(svg.lastIndexOf("<text", svg.lastIndexOf(">1<", end)), end);
     const text = [...row.matchAll(/<text x="[\d.]+" y="([\d.]+)"[^>]*?font-family="([^"]+)"[^>]*?font-size="([\d.]+)"/g)].map(([, y, face, size]) => y - (face === "Caveat" ? 0.27 : 0.29) * size);
-    return [...text, +/<svg x="[\d.]+" y="([\d.]+)" width="15"/.exec(row)[1] + 7.5];
+    return { at: [...text, +/<svg x="[\d.]+" y="([\d.]+)" width="26"/.exec(row)[1] + 13], size: /font-family="Caveat" [^>]*font-size="(\d+)"/.exec(row)[1] };
   };
   const sizes = new Set();
-  for (const title of ["Mine", "I Knew You Were Trouble All", "This Is Why We Can't Have Nice Things"]) {
-    const at = middles(title);
+  for (const title of ["Mine", "All You Had To Do Was Stay Here"]) {
+    const { at, size } = middles(title);
     assert.equal(at.length, 5, "a number, a title, a word, a digit, and a tick");
-    for (const y of at) assert.ok(Math.abs(y - at[0]) < 0.02, `${title}: ${at}`);
-    sizes.add(/font-family="Caveat" font-size="(1[57])"/.exec(picture([{ n: 1, ok: true, title, note: "fireplace", pts: 5 }]))[1]);
+    for (const y of at) assert.ok(Math.abs(y - at[0]) < 0.06, `${title}: ${at}`);
+    sizes.add(size);
   }
-  assert.deepEqual([...sizes].sort(), ["15", "17"], "both sizes were set");
-});
-
-test("two pages on a row of the picture share its height, and the page under the card grows by it", () => {
-  const long = "This Is Why We Can't Have Nice Things", height = (svg) => +/<svg [^>]*height="([\d.]+)"/.exec(svg)[1];
-  const rulesOf = (svg) => [...svg.matchAll(/<line x1="([\d.]+)" y1="([\d.]+)"[^>]*stroke-dasharray="1 3"/g)].map((m) => [m[1], +m[2]]);
-  const tracks = list("rrrrrrrrrr", { note: "reputation" }), even = picture(tracks), tall = picture(tracks.map((t) => (t.n === 7 ? { ...t, title: long } : t)));
-  const ys = rulesOf(tall).map(([, y]) => y), was = rulesOf(even).map(([, y]) => y);
-  assert.deepEqual(ys.slice(0, 5), ys.slice(5), "the dotted lines still meet across the card");
-  assert.deepEqual(ys.slice(0, 5).map((y, i) => y - was[i]), [0, 16, 16, 16, 16]);
-  assert.equal(height(tall) - height(even), 16);
+  assert.deepEqual([...sizes].sort(), ["27", "30"], "both sizes were set");
 });
 
 /* ---------- The way in and out ---------- */

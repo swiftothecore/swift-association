@@ -223,9 +223,9 @@ test("a Then What pick is read out by its place and no price, since every one pa
 test("the one-page slice of a long endless run is called one page", () => {
   const src = liftSource(APP, "endBonusRun");
   const at = src.indexOf("const sliceLabel = "), code = src.slice(at, src.indexOf("let shown = ", at));
-  const label = new Function("slices", "bonusLog", "list", `${code}; return sliceLabel(list);`);
+  const label = new Function("slices", "bonusLog", "list", "notes", `${code}; return sliceLabel(list);`);
   const log = Array.from({ length: 21 }, (_, i) => ({ n: i + 1 }));
-  assert.equal(label(3, log, log.slice(0, 1)), "page 1 of 21");
-  assert.equal(label(3, log, log.slice(11)), "pages 12–21 of 21");
-  assert.equal(label(1, log.slice(0, 10), log.slice(0, 10)), "the run, page by page");
+  assert.equal(label(3, log, log.slice(0, 1), "its album"), "page 1 of 21 · its album");
+  assert.equal(label(3, log, log.slice(11), "its album"), "pages 12–21 of 21 · its album");
+  assert.equal(label(1, log.slice(0, 10), log.slice(0, 10), "its album"), "the song, and its album");
 });

@@ -297,12 +297,11 @@ test("the listing keeps a cloud's biggest word, out of the red pen on the card a
   const meta = lift(APP, "buildBackMeta", { bonusBackRun: { game: game("word-cloud"), score: "0", scoreSub: "/10", tracks: [{ n: 1, ok: false, title: "Run", note: "darling", plain: true }] },
     window: { __devDate: "2026-12-26" }, censor: String, settings: {}, document: { documentElement: { dataset: {} } } }).buildBackMeta();
   assert.equal(meta.tracks[0].plain, true, "the picture is told too");
-  const RED = read("js/backcard.js").match(/^const RED = "([^"]+)"/m)[1];
-  const inkOf = (t) => lift("../../js/backcard.js", ["track", "setTrack"], { RED, COL_W: 300, esc: String, fitText: (s) => s, measureText: () => 40, noteWidth: () => 40,
-    TITLE_X: 24, NOTE_GAP: 0.7, PAGE_TIME: /^$/, TICK: "", CROSS: "", DASH: "" })
-    .track({ n: 1, title: "Run", note: "darling", ...t }, 0, 20, { ink: "ink", inkSoft: "soft" }).match(/letter-spacing="0.7" fill="([^"]+)"/)[1];
+  const { buildBackSVG } = await import("../js/backcard.js");
+  const inkOf = (t) => /fill="([^"]+)"[^>]*>DARLING</.exec(buildBackSVG({ vars: { ink: "ink", inkSoft: "soft" }, name: "Word Cloud", score: "0", scoreSub: "/10",
+    tracks: [{ n: 1, ok: false, title: "Run", note: "darling", pts: null, ...t }] }, ""))[1];
   assert.equal(inkOf({ plain: true }), "soft");
-  assert.equal(inkOf({}), RED);
+  assert.equal(inkOf({}), "#a8322e");
 });
 
 /* ---------- Name That Song: the miss ---------- */

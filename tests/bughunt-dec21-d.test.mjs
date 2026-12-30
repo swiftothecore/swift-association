@@ -58,12 +58,12 @@ const back = (over = {}) => buildBackSVG({
   tracks: [{ n: 1, ok: true, title: 'Babylon' }, { n: 2, ok: false, title: 'Opalite' }], ...over,
 }, '');
 
-test('a back cover saved at night is still written in ink on its cream card', () => {
-  const night = back({ night: true, vars: NIGHT });
+test('a back cover saved at night is in the night page\'s ink, on the stock the card has at night', () => {
+  const night = back({ night: true, vars: NIGHT, dare: 'Can you beat 7?' });
   const inkOf = (text) => new RegExp(`fill="([^"]+)"[^>]*>${text}`).exec(night)[1];
-  for (const text of ['Name That Song', 'a clean copy', '7<', 'Babylon', 'Opalite', 'best 7'])
-    assert.ok(['#2b2722', '#6f675a'].includes(inkOf(text)), `${text} was written in ${inkOf(text)} on cream`);
-  assert.equal(inkOf('December 19'), NIGHT.inkSoft, 'the page behind the card is the night page');
+  for (const text of ['Name That Song', '7<', 'Babylon', 'Opalite', 'Can you beat'])
+    assert.ok([NIGHT.ink, NIGHT.inkSoft].includes(inkOf(text)), `${text} was written in ${inkOf(text)}`);
+  assert.equal(inkOf('December 19'), NIGHT.inkSoft);
   const look = (theme) => lift(APP, 'pictureLook', { document: { documentElement: { dataset: { theme } }, body: { dataset: {} }, querySelector: () => null }, getComputedStyle: () => ({}), settings: {} }).pictureLook();
   assert.deepEqual([look('dark').night, look('light').night], [true, false]);
 });

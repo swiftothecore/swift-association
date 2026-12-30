@@ -216,7 +216,7 @@ test("the note that the scraps can be tapped is on page one alone", () => {
 test("the back cover prints the rarest word on every page missed, and Then What's count out of four", () => {
   const row = (env, ok, isTimeout = false) => {
     const bonusLog = [];
-    lift(APP, "settleBonusRound", { bonusLog, bonusRound: 1, BONUS_ROUNDS: 10, bonusScore: 0, ruthlessShown: 0, bonusEndless: false,
+    lift(APP, ["settleBonusRound", "pageKept"], { bonusLog, bonusRound: 1, BONUS_ROUNDS: 10, bonusScore: 0, ruthlessShown: 0, bonusEndless: false,
       nashvillePassed: false, isRuthlessRun: () => false, shortAlbum: (a) => a, SONG_ERA_AT_REVEAL: new Set(),
       settings: { autoAdvance: false }, $: () => ({ querySelectorAll: () => [], remove() {}, addEventListener() {}, innerHTML: "", value: "" }), CHAIN_PAGE: 4, ...env }).settleBonusRound(ok, "", isTimeout);
     return bonusLog[0];
@@ -231,6 +231,7 @@ test("the back cover prints the rarest word on every page missed, and Then What'
   assert.equal(note(only(1, { bonusEndless: true }), false), "outskirts");
   // What it paid stands beside the word in a column of its own, on a miss too, since every card pays something.
   assert.deepEqual([[0, true], [1, false], [null, false]].map(([i, ok]) => row(only(i), ok).pts), [hand[0].points, hand[1].points, 0]);
+  assert.equal(row(only(1), false).of, hand[0].points, "after what the word on the row would have paid");
   assert.equal("pts" in row(only(0, { bonusEndless: true }), true), false, "an endless page is worth one page");
   const chain = { bonusGame: { id: "then-what" }, bonusPuzzle: { song: { title: "x", album: "y" } }, bonusPageScore: () => 3 };
   assert.equal(note(chain, false), "3 of 4");

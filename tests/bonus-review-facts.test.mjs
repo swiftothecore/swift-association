@@ -100,15 +100,15 @@ test('the back cover prints a score that can fall on its own, and says how it wa
       bonusRecord: () => ({}), endlessRecord: () => ({}), recordBonusRun: () => ({ best, plays: 2 }), $: (id) => (id === 'bonusPlayBody' ? body : el()) };
     lift(APP, ['endBonusRun', 'dotted', 'netPages', 'netTally', 'netRemark', 'bonusRemark'], env).endBonusRun();
     body.innerHTML = body.innerHTML.replaceAll('<i class="bg-dot"> </i>', ' · ');
-    const at = (c) => plain((body.innerHTML.match(new RegExp(`class="${c}"[^>]*>([\\s\\S]*?)</div>`)) || [])[1]);
+    const at = (c) => plain((body.innerHTML.match(new RegExp(`class="${c}(?: [^"]*)?"[^>]*>([\\s\\S]*?)</div>`)) || [])[1]);
     return { score: at('bg-back-score'), aside: at('bg-back-chain'), remark: at('bg-back-remark'), foot: plain(body.innerHTML.match(/bg-back-foot"><span>(.*?)<\/span>/)[1]),
       copy: env.bonusBackRun };
   };
   const low = cover('wrrwpwwrwp', -3);
-  assert.deepEqual([low.score, low.aside, low.foot], ['-7', '3 right · 5 wrong · 2 passed', 'best -3 · played 2']);
+  assert.deepEqual([low.score, low.aside, low.foot], ['-7 points', '3 right +3 · 5 wrong -10 · 2 passed 0', 'best -3 · played 2']);
   // The copied picture is drawn from the same words.
-  assert.deepEqual([low.copy.score, low.copy.scoreSub, plain(low.copy.aside)], ['-7', '', low.aside]);
-  assert.equal(cover('rrrrrrrrpp', 8).aside, '8 right · 2 passed', 'a kind of page there was none of is left out');
+  assert.deepEqual([low.copy.score, low.copy.scoreSub, plain(low.copy.aside)], ['-7', ' points', low.aside]);
+  assert.equal(cover('rrrrrrrrpp', 8).aside, '8 right +8 · 2 passed 0', 'a kind of page there was none of is left out');
   const said = (hows) => cover(hows, 0).remark;
   assert.equal(said('pppppppppp'), 'left them all alone');
   assert.equal(said('rrwppppppp'), 'even money');
@@ -261,36 +261,12 @@ test('the message is in capitals wherever it is printed, and the title over it n
   assert.match(app, /slot\.classList\.remove\("bg-caps-note", "is-long"\);/);
 });
 
-/* ---------- The back cover: a miss says what was asked ---------- */
+/* ---------- The back cover: a row says what was asked ---------- */
 
-test('a missed row prints the question, and a row that was got prints what it always has', () => {
-  const f = lift(APP, ['trackNote', 'capsNote', 'bookletLine'], { STATS_ALBUM_SHORT: { 'The Tortured Poets Department': 'TTPD' } });
-  assert.equal(f.trackNote({ track: 5, album: 'Red' }, false, 10), '5 · Red');
-  assert.equal(f.trackNote({ track: 28, album: 'The Tortured Poets Department' }, false, 4), '28 · TTPD');
-  assert.equal(f.trackNote({ track: 5, album: 'Red' }, true, 0.5), '0.50s');
-  const page = { song: byTitle('Hey Stephen'), message: 'Love and theft.' };
-  assert.equal(f.capsNote(page, false), '“Love and theft”');
-  assert.equal(f.capsNote(page, true), 'Fearless');
-});
-
-test('the copied picture keeps the small s, and prints a missed message whole on lines of its own', () => {
-  const v = { ink: 'INK', inkSoft: 'SOFT' }, src = read('js/backcard.js'), at = src.indexOf('const NOTE_FONT = ');
-  const measureText = (s) => String(s).length * 6, names = ['NOTE_FONT', 'NOTE_GAP', 'TITLE_X', 'PIC', 'PIC_GAP', 'noteWidth', 'SAID_LINE', 'TITLE_LINE'];
-  const set = new Function('measureText', `${src.slice(at, src.indexOf('function wrapText'))} return { ${names} };`)(measureText);
-  const { track } = lift('../../js/backcard.js', ['track', 'setTrack', 'wrapText'], { PAGE_TIME: new RegExp(src.match(/const PAGE_TIME = \/(.*?)\/;/)[1]),
-    fitText: (s) => s, measureText, esc: String, COL_W: 272, RED: 'RED', TICK: '', CROSS: '', DASH: '', ...set });
-  const row = (over) => track({ n: 1, title: 'Style', ok: false, passed: false, ...over }, 0, 20, v);
-  assert.match(row({ ok: true, note: '0.50s' }), />0\.50s</);
-  assert.match(row({ ok: true, note: '1989' }), />1989</);
-  assert.match(row({ note: '“For you”' }), />“FOR YOU”</);
-  const said = '“She said it was a sad and tragic love affair for her”';
-  const texts = [...row({ title: 'We Are Never Ever', note: said, said: true }).matchAll(/<text x="([\d.]+)" y="([\d.]+)"[^>]*>([^<]*)</g)].map(([, x, y, t]) => ({ x: +x, y: +y, t }));
-  const [title, ...lines] = texts.slice(1);
-  assert.equal(title.t, 'We Are Never Ever');
-  assert.equal(lines.map((l) => l.t).join(' '), said.toUpperCase());
-  assert.ok(lines.length > 1 && lines.every((l) => l.x === title.x && l.t.length * 6.7 <= 272 - title.x), 'under the title, in line with it, and inside the row');
-  assert.ok(lines.every((l, i) => l.y > (i ? lines[i - 1].y : title.y) + 9), 'each clear of the one over it');
-  // The card's own column does the same.
+test('every row prints what its page asked, got or missed', () => {
+  const f = lift(APP, ['pageKept', 'bookletLine'], { bonusGame: { id: 'the-capitals' } });
+  assert.equal(f.pageKept({ message: 'Love and theft.' }, 1).asked, '“Love and theft”');
+  // A time is typed with a small s, on the card as in its picture.
   assert.match(css, /\.bg-track-note\.is-time \{[^}]*text-transform: none/);
 });
 

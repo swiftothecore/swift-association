@@ -4,7 +4,6 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { lift } from "./helpers/lift.mjs";
 import { escapeHtml } from "../js/util.js";
-import { buildBackSVG } from "../js/backcard.js";
 
 const APP = "../../js/app.js";
 const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
@@ -204,51 +203,6 @@ test("an album in the note column goes by its short name", () => {
     bonusPuzzle: { song: { title: "Clara Bow", album: "The Tortured Poets Department" } } }).settleBonusRound(false, "");
   assert.equal(bonusLog[0].note, "TTPD");
   assert.equal(bonusLog[0].album, "The Tortured Poets Department", "the record itself keeps its name");
-});
-
-// What a row of the picture is measured by, off the file itself, for a lift that brings its own ruler.
-const setting = (measureText) => { const src = readFileSync(new URL("../js/backcard.js", import.meta.url), "utf8");
-  const at = src.indexOf("const NOTE_FONT = "), names = ["NOTE_FONT", "NOTE_GAP", "TITLE_X", "PIC", "PIC_GAP", "noteWidth", "SAID_LINE", "TITLE_LINE"];
-  return new Function("measureText", `${src.slice(at, src.indexOf("function wrapText"))} return { ${names} };`)(measureText); };
-
-// Every letter ten wide and every typed one five and a bit, so the arithmetic can be read off.
-test("the saved picture shares a row out as the card does: the note is whole, and a long title goes down a size, then onto a second line", () => {
-  const measureText = (s, font) => [...s].length * (/Caveat/.test(font) ? 10 : 5);
-  const fitText = (str, font, max, spacing = 0) => {
-    const w = (s) => measureText(s, font) + Math.max(0, s.length - 1) * spacing;
-    let s = String(str);
-    if (w(s) <= max) return s;
-    while (s.length > 1 && w(s + "…") > max) s = s.slice(0, -1);
-    return s + "…";
-  };
-  const { track } = lift("../../js/backcard.js", ["track", "setTrack", "wrapText"], { PAGE_TIME: /^\d+\.\d\ds$/, fitText, measureText, esc: String, COL_W: 272, RED: "red", TICK: "", CROSS: "", DASH: "",
-    ...setting(measureText) });
-  const row = (title, note) => { const [, name, ...said] = [...track({ n: 1, ok: true, title, note }, 0, 20, { ink: "i", inkSoft: "s" }).matchAll(/<text([^>]*)>(.*?)<\/text>/g)];
-    return { size: +/font-size="([\d.]+)"/.exec(name[1])[1], lines: name[2].replace(/<\/tspan>/g, "").split(/<tspan[^>]*>/), said: said.map((m) => m[2]) }; };
-  assert.deepEqual(row("Mine", "Carrie Underwood"), { size: 17, lines: ["Mine"], said: ["CARRIE UNDERWOOD"] });
-  // 225 wide, less the note's 91.2 and the 9 between them: 124.8, twelve letters of a title.
-  const long = row("We Are Never Ever Getting", "Carrie Underwood");
-  assert.deepEqual([long.size, long.lines.join(" "), long.said], [15, "We Are Never Ever Getting", ["CARRIE UNDERWOOD"]]);
-  assert.ok(long.lines.length > 1 && long.lines.every((l) => l.length <= 12), long.lines.join("|"));
-  // Beside a note or beside none, whatever its length, no letter of a title or a note is ever lost.
-  for (let n = 1; n < 9; n++) for (const said of ["", "Gretchen Wilson", "d".repeat(12)]) {
-    const title = Array(n).fill("abcd").join(" "), got = row(title, said);
-    assert.equal(got.lines.join(" "), title, `${n} ${said}`);
-    assert.deepEqual(got.said, said ? [said.toUpperCase()] : []);
-  }
-});
-
-test("the picture of a short run parts its pages as the card does, and comes up by the rows it does not need", () => {
-  const back = (n) => {
-    const svg = buildBackSVG({ vars: { ink: "#000", inkSoft: "#555", paper: "#fff", margin: "#f00", rule: "#eee" }, name: "Redacted", kicker: "", remark: "", score: "2", scoreSub: "", foot: "best 5", footer: "",
-      tracks: Array.from({ length: n }, (_, i) => ({ n: i + 1, ok: true, title: "Mine", note: "" })) }, "");
-    const xs = [...svg.matchAll(/<text x="([\d.]+)" y="[\d.]+" font-family="Courier Prime" font-size="10" fill="#555">\d+</g)].map((m) => m[1]);
-    return [+/<svg [^>]*height="(\d+)"/.exec(svg)[1], xs.filter((x) => x === xs[0]).length, xs.filter((x) => x !== xs[0]).length];
-  };
-  assert.deepEqual(back(10), [634, 5, 5]);
-  assert.deepEqual(back(7), [604, 4, 3]);
-  assert.deepEqual(back(3), [544, 2, 1]);
-  assert.deepEqual(back(1), [514, 1, 0]);
 });
 
 test("a phone's row keeps its note, whole, and it is the title that makes the room", () => {

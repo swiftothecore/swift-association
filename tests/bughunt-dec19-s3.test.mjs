@@ -97,13 +97,10 @@ test("a passed Nashville page is not inked as a miss on the back cover", async (
   assert.equal(classes[2], 'no');
   assert.ok(!classes[1].split(' ').includes('no'), classes[1]);
 
-  const { track } = lift('../../js/backcard.js', ['track', 'setTrack'], {
-    fitText: (s) => s, measureText: () => 40, esc: String, COL_W: 250, RED: 'RED',
-    TICK: '', CROSS: '', DASH: '', PAGE_TIME: /^$/, NOTE_GAP: 0.7, TITLE_X: 24, noteWidth: () => 40,
-  });
-  const v = { ink: 'INK', inkSoft: 'SOFT' };
-  assert.ok(!track(page(2, { passed: true }), 0, 20, v).includes('RED'));
-  assert.ok(track(page(3), 0, 20, v).includes('RED'));
+  const { buildBackSVG } = await import('../js/backcard.js');
+  const inkOf = (t) => /fill="([^"]+)"[^>]*>HERS</.exec(buildBackSVG({ vars: { ink: 'INK', inkSoft: 'SOFT' }, name: 'Nashville', score: '1', scoreSub: ' point', tracks: [t] }, ''))[1];
+  assert.equal(inkOf(page(2, { passed: true })), 'SOFT');
+  assert.notEqual(inkOf(page(3)), 'SOFT');
 });
 
 /* The window, a page turn that pins it (beginPageTurn) and the landing that focuses the new

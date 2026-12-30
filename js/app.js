@@ -107,7 +107,8 @@ import {
 } from "./braceletcard.js";
 import { fontFaceCss, measureText, inkPast, inkIn, pressedStamp, copyPng, downloadPng } from "./pictureframe.js";
 import { songSwipe } from "./songswipe.js";
-import { exportBackCard, copyBackCard, renderBackPng, buildBackSVG } from "./backcard.js";
+import { exportBackCard, copyBackCard, renderBackPng, buildBackSVG, BACK_NOTES, BACK_ASKS } from "./backcard.js";
+import { renderCluePng } from "./cluecard.js";
 import { sfx } from "./sound.js";
 import { faviconBlobUrl, faviconSVG } from "./favicon.js";
 import { settleInkEdges, watchInkEdges, inkStart } from "./inkedge.js";
@@ -11828,7 +11829,10 @@ function bonusBest(g) {
 // Nashville's score is the right calls less what the wrong ones cost. It can fall and it can end below
 // zero, so it is not a mark out of ten, and every surface that would print "/ 10" prints it on its own.
 function bonusNet(g) { return !!(g && g.id === "nashville"); }
-function bestOfText(g, best) { return bonusNet(g) ? `${best}` : `${best} / ${bonusMaxScore(g)}`; }
+// Nor is Only Here's: its hands are not worth the same, so no two runs could have come to the same number. A run's own card is
+// marked out of what that run held (endBonusRun), and its best, still the points it was kept at, stands alone.
+function bonusOpenEnded(g) { return bonusNet(g) || !!(g && g.id === "only-here"); }
+function bestOfText(g, best) { return bonusOpenEnded(g) ? `${best}` : `${best} / ${bonusMaxScore(g)}`; }
 /* The page's count, and on an endless run the best it is chasing, in Infinite's own mark (renderBestMark):
    typed until the run goes past it, then ruled through. Past it nothing new is typed beside it, because the
    count it follows already is the new best. A first run has none to show, and the back cover says its own. */
@@ -12816,14 +12820,23 @@ function bookletLine(message) {
 }
 const CAPS_LONG = 22;   // letters, past which a message is set a size down
 
-/* The listing's note on the two games whose question is not in the title. A page that was got notes its
-   time or its record, and a missed one what it asked, which is the half of the pair the player did not
-   have. The number comes before the record, so a long name can be cut and leave the note readable. */
-function trackNote(p, ok, secs) {
-  return ok ? `${secs.toFixed(2)}s` : `${p.track} · ${STATS_ALBUM_SHORT[p.album] || p.album}`;
-}
-function capsNote(p, ok) {
-  return ok ? p.song.album : `“${bookletLine(p.message)}”`;
+/* What a page leaves on its row of the back cover, over and above the note every game has. The dev panel's made-up runs go through
+   here too, so a row there is a row a player could have.
+     slip     Spot the Slip's impostor, which stands struck out before the word she sings
+     asked    the two games whose question is not in the title: it goes under every title, got or missed, or a clean sweep of
+              either would never say what was asked
+     pts, of  what the page paid, and on Only Here what its rarest word would have
+     pics     So Many Signs' pictures (signsKept) */
+function pageKept(p, paid) {
+  switch (bonusGame.id) {
+    case "spot-the-slip": return { slip: p.fakeWord };
+    case "running-order": return { asked: `track ${p.track} on ${albumInWords(shortAlbum(p.album))}` };
+    case "the-capitals": return { asked: `“${bookletLine(p.message)}”` };
+    case "so-many-signs": return signsKept(p, paid);
+    // An endless page pays one, whatever was picked.
+    case "only-here": return bonusEndless ? {} : { pts: paid, of: p.hand[p.optimal[0]].points };
+  }
+  return {};
 }
 
 /* A song heading written across the top of the page, the way a lyric sheet in this notebook
@@ -15210,12 +15223,9 @@ function settleBonusRound(correct, detail, isTimeout = false) {
     top: bonusGame.id === "only-here" ? bonusPuzzle.hand[bonusPuzzle.optimal[0]].points : 0,   // the most the hand could pay
     peels: redactPeeled,   // Redacted's back cover brags about a run with none
     words: ruthlessShown,
-    ...(bonusGame.id === "so-many-signs" ? signsKept(bonusPuzzle, gained) : {}),
-    // Only Here pays for every card, the rarest or not, so every row says what it paid. An endless page pays one.
-    ...(bonusGame.id === "only-here" && !bonusEndless ? { pts: gained } : {}),
+    ...pageKept(bonusPuzzle, gained),
     handout,
     plain: bonusGame.id === "word-cloud",   // its note is not the answer, so a miss does not put it in red pen
-    said: bonusGame.id === "the-capitals" && !correct,   // a missed secret message is a sentence, so it takes the line under the title
     // The word she sings, never the impostor: red beside a cross is the answer that was missed.
     note: bonusGame.id === "spot-the-slip" ? bonusPuzzle.realWord
         : bonusGame.id === "sing-it-back" ? bonusPuzzle.answer
@@ -15232,7 +15242,7 @@ function settleBonusRound(correct, detail, isTimeout = false) {
         : bonusGame.id === "nashville"
           ? (bonusPuzzle.hers ? "hers" : bonusPuzzle.artist)
         : bonusGame.id === "redacted"
-          ? (bonusEndless ? (redactPeeled ? `${redactPeeled} peeled` : "untouched") : `${gained} pt${gained === 1 ? "" : "s"}`)
+          ? (bonusEndless ? `${redactPeeled} peeled` : `${gained} pt${gained === 1 ? "" : "s"}`)
         // Every other game notes the answer it was hiding; this one never hid an answer, so
         // the useful keepsake is how the page went.
         // On an endless run a page is worth one page, so "1 pts" would be the truth about
@@ -15267,9 +15277,8 @@ function settleBonusRound(correct, detail, isTimeout = false) {
         /* HOW LONG A PAGE TOOK, on the ones that were got, which is the one thing about a Running
            Order run that a tick cannot say. Read off the clock the player was watching rather than
            a second stopwatch, so the two can never disagree. A page the clock took would always
-           read 10.00s, which the cross has said, so a miss has what it asked instead. */
-        : bonusGame.id === "running-order" ? trackNote(bonusPuzzle, correct, trackSecs)
-        : bonusGame.id === "the-capitals" ? capsNote(bonusPuzzle, correct)
+           read 10.00s, which the cross has said, so a miss has none. */
+        : bonusGame.id === "running-order" ? (correct ? `${trackSecs.toFixed(2)}s` : "")
         : bonusGame.id === "so-many-signs" ? ""   // its pictures and its points take the column (signsKept)
         // The word that filled the page, which is what a cloud is remembered by. The album said
         // nothing about how it went.
@@ -15607,14 +15616,16 @@ function endlessRemark(pages) {
 }
 
 /* A score that can fall (bonusNet) is worth less than the pages behind it, so its card says how the
-   number was made ("5 right · 2 wrong · 3 passed"), and has words of its own where the shared remarks
+   number was made ("6 right +6 · 4 wrong -8"), and has words of its own where the shared remarks
    would read the number as a mark: five right and five wrong is not "a blank page". */
 function netPages() {
   const right = bonusLog.filter((t) => t.ok).length, passed = bonusLog.filter((t) => t.passed).length;
   return { right, wrong: bonusLog.length - right - passed, passed };
 }
 function netTally() {
-  return Object.entries(netPages()).filter(([, n]) => n).map(([word, n]) => `${n}\u00a0${word}`).join(" · ");
+  const paid = { right: 1, wrong: NASHVILLE_WRONG, passed: 0 };
+  return Object.entries(netPages()).filter(([, n]) => n)
+    .map(([word, n]) => `${n}\u00a0${word}\u00a0${n * paid[word] > 0 ? "+" : ""}${n * paid[word]}`).join(" · ");
 }
 function netRemark(score) {
   const { right, wrong, passed } = netPages();
@@ -15967,6 +15978,37 @@ function fitTracks() {
     .forEach((t) => t.parentNode.classList.add("is-under"));
 }
 
+/* One of a So Many Signs run's clues, to send to a friend without its answer: the pictures large, and the question
+   (js/cluecard.js). Dealt from the pages that were got, so nobody is asked what they could not answer themselves, and only
+   from rows of two pictures and more. */
+let clueAt = 0;
+const cluePages = () => bonusGame?.id === "so-many-signs" ? bonusLog.filter((t) => t.ok && t.pics && t.pics.length > 1) : [];
+function clueRow() {
+  const pages = cluePages();
+  return !pages.length ? "" : `<div class="bg-clue"><span class="bg-clue-ask">ask a friend</span><span class="bg-clue-pics" id="clueShown" role="img"></span>` +
+    (pages.length > 1 ? `<button type="button" class="bg-clue-next" id="clueNext">another</button>` : "") +
+    pictureButtons("clueCopyBtn", "clueSaveBtn", "clue", { word: "clue", small: true }) + `</div>`;
+}
+function wireClueRow() {
+  const pages = cluePages(), at = $("clueShown");
+  if (!pages.length || !at) return;
+  clueAt = 0;
+  const show = () => { at.innerHTML = signsMarks(pages[clueAt].pics); at.setAttribute("aria-label", signsSaid({ ids: pages[clueAt].pics })); };
+  show();
+  $("clueNext")?.addEventListener("click", () => {
+    clueAt = (clueAt + 1) % pages.length;
+    show();
+    sayAfresh($("bonusSr"), signsSaid({ ids: pages[clueAt].pics }));
+  });
+  // Neither the title nor its album goes into what the picture is drawn from, the name of the file, or the words sent with it.
+  offerPicture("clueCopyBtn", "clueSaveBtn", () => {
+    const { n, pics, story } = pages[clueAt], link = `${SITE_URL}/play/so-many-signs`, look = pictureLook();
+    return { noun: "clue", filename: pictureFile("so many signs", `clue ${n}`, pictureDate(bonusBackRun?.at)),
+      words: `Which Taylor Swift song is this? Play So Many Signs: ${link}`,
+      draw: () => renderCluePng({ ...look, pics: pics.map((i) => signsData.marks[i] || ""), story, address: link.replace(/^https?:\/\//, "") }) };
+  });
+}
+
 function endBonusRun() {
   bonusEnded = true;
   bonusLocked = true;   // an endless run can be stopped with its page still live
@@ -16027,7 +16069,9 @@ function endBonusRun() {
   $("bonusFeedback").innerHTML = "";
   $("bonusFeedback").className = "bg-feedback";
 
-  const max = bonusMaxScore(bonusGame);
+  // Only Here's hands are not worth the same: the rarest word on a page pays anything from two to five, so its card is marked out
+  // of what this run's ten held. Out of fifty, ten rarest words in ten pages was a clean sweep stamped on 44/50.
+  const max = !endless && bonusGame.id === "only-here" && bonusLog.reduce((sum, t) => sum + (t.top || 0), 0) || bonusMaxScore(bonusGame);
   // The run written up on the back of its own zine: the cover, the score in pen, and the
   // ten tracks listed out with what each one turned on. A bonus run has no bracelet and no
   // stats to show for itself by design, so the track listing is the keepsake, and it doubles
@@ -16052,12 +16096,15 @@ function endBonusRun() {
      run's only fact is the number already printed beside it in pen. What it is worth saying is
      how that number stands against the board: past it, level with it, or how far short. The stamp
      on a new best says that it is one, so the line says what it beat. A first run has nothing to
-     stand against and says so. */
+     stand against, and gives the rule the number was made under. */
   const against = (best) => bonusScore > best ? (best ? `your best was ${best}` : "")
     : bonusScore === best ? "level with your best" : `${best - bonusScore} short of your best`;
-  const endlessAside = !bonusScore && !prevEndless.best ? ""   // a nought is no number to beat, or to be level with
-    : !prevEndless.plays ? "a number to beat" : against(prevEndless.best);
-  const aside = endless ? endlessAside
+  const RULE = "one missed page ends the run";
+  const endlessAside = !prevEndless.plays || !bonusScore && !prevEndless.best ? RULE   // a nought is nothing to be level with
+    : against(prevEndless.best);
+  // What the run has to say for itself. The picture has room for this and no other: how it stands against the player's own
+  // best is news to the player, and there the stamp and the last line (`dare`) say it.
+  const fact = endless ? RULE
     // The kicker asks how little you need, and this is the best answer there is. Said only when it
     // is a brag: at least half the songs named with it.
     : bonusGame.id === "redacted" && bonusLog.every((t) => !t.peels) && bonusLog.filter((t) => t.ok).length * 2 >= bonusLog.length
@@ -16066,17 +16113,13 @@ function endBonusRun() {
     ? `longest chain · ${chainRun} line${chainRun === 1 ? "" : "s"}`
     : sweepSecs != null
     ? `in ${fmtTimeFine(sweepSecs)}` + (rec.isSweepBest && hadSweep ? " · fastest yet" : "")
-    // Only Here's hands are not worth the same: the rarest word on a page pays anything from two to five, so
-    // most runs could never have come to fifty. The line says what was there, and never "short of your best".
-    : bonusGame.id === "only-here"
-    ? (perfect ? "every point there was"
-      : prevTen && bonusScore > prevTen ? against(prevTen)
-      : `${bonusLog.reduce((sum, t) => sum + (t.top || 0), 0)} was the most to find`)
     : bonusNet(bonusGame) ? netTally()
     : bonusGame.id === "running-order"
-    ? `${BONUS_ROUNDS} pages in ${fmtTimeFine(runSecs)}`
-    // Every other ten-page run gets the endless card's chase, and is silent on a first run and under CLEAN SWEEP.
-    : timed || !prevTen || perfect ? "" : against(prevTen);
+    ? `${BONUS_ROUNDS} pages in ${fmtTimeFine(runSecs)}` : "";
+  const aside = endless ? endlessAside : fact
+    // Every other ten-page run gets the endless card's chase, and is silent on a first run and under CLEAN SWEEP. Only Here is
+    // never told how far short it fell, since its best may have been more than these ten pages held.
+    || (timed || !prevTen || perfect || bonusGame.id === "only-here" && bonusScore <= prevTen ? "" : against(prevTen));
   const stampText = perfect ? "clean sweep" : (rec.isBest && rec.plays > 1 ? "new best" : "");
   // The fastest sweep joins the small print only once there IS one. An empty slot on a game
   // you have never swept advertises a ceiling you haven't reached, which is the opposite of
@@ -16089,11 +16132,10 @@ function endBonusRun() {
   const foot = oldBest ? `old best ${prevTen} · played ${rec.plays}`
              : endless ? `best ${rec.best} · played ${rec.plays}`
              : timed ? `best ${fmtTimeFine(rec.best)} · played ${rec.plays}`
-             : `${sweepFoot || `best ${bestOfText(bonusGame, Math.min(rec.best, max))}`} · played ${rec.plays}`;
+             : `${sweepFoot || `best ${bestOfText(bonusGame, Math.min(rec.best, bonusMaxScore(bonusGame)))}`} · played ${rec.plays}`;
   /* An endless run can be forty pages long and the keepsake is one card, so the listing is
      dealt in SLICES of ten and the card opens on the last of them, ending on the page that
-     ended the run. Ten because ten is what the PNG draws (two columns of five, see
-     backcard.js), and the card and its copy must never disagree about what is on it.
+     ended the run. Ten because ten is what the PNG draws (see backcard.js), and the card and its copy must never disagree about what is on it.
      The slices are measured FROM THE END rather than from page one, so the last one is always
      full: a forty-seven page run reads 38-47, 28-37, and so on down to a short first slice.
      A run's last ten pages are the ones it was about, and a keepsake whose most important view
@@ -16104,21 +16146,31 @@ function endBonusRun() {
   let slice = 0;
   const sliceOf = (i) => bonusLog.slice(Math.max(0, bonusLog.length - (i + 1) * BONUS_ROUNDS),
                                         bonusLog.length - i * BONUS_ROUNDS);
-  const sliceLabel = (list) => slices === 1 ? "the run, page by page"
+  // The heading says what stands beside each song. A run in slices says first which ten of its pages these are.
+  const notes = BACK_NOTES[bonusGame.id]?.[+endless] || BACK_NOTES[bonusGame.id]?.[0] || "its album";
+  const sliceLabel = (list) => slices === 1 ? `the song, ${notes.includes(",") ? "" : "and "}${notes}`
     // The first slice of an eleven or a twenty-one page run is one page, not "pages 1–1".
-    : list.length === 1 ? `page ${list[0].n} of ${bonusLog.length}`
-    : `pages ${list[0].n}–${list[list.length - 1].n} of ${bonusLog.length}`;
+    : (list.length === 1 ? `page ${list[0].n} of ${bonusLog.length}`
+    : `pages ${list[0].n}–${list[list.length - 1].n} of ${bonusLog.length}`) + ` · ${notes}`;
   let shown = sliceOf(slice);
   const listLabel = sliceLabel(shown);
+  // The last line of the picture, for whoever is sent it. The best and the count of plays are the player's own business.
+  const had = endless ? prevEndless.best : prevTen, row = endless ? " in a row" : "";
+  const dare = perfect ? "Can you match it?"
+    : bonusScore <= 0 ? "Can you do better?"
+    : had > bonusScore ? `My best is ${had}${row}. Can you beat it?`
+    : had && had < bonusScore ? `Up from ${had}. Can you beat ${bonusScore}${row}?`
+    : `Can you beat ${bonusScore}${row}?`;
   bonusBackRun = {
     game: bonusGame, at: new Date(),
-    endless,
+    // `out`: the page that ended it was missed, where a run stopped by its player has none.
+    endless, out: endless && !bonusLog[bonusLog.length - 1]?.ok, perfect, fact, dare,
     remark: endless ? endlessRemark(bonusScore) : bonusRemark(bonusScore, max, perfect, bonusLog.filter((t) => !t.ok && !t.passed).length),
     aside, stamp: stampText, foot, label: listLabel,
-    // A time stands alone, since it is not out of anything. A depth is not either, but a lone 8 beside
-    // a game usually marked out of ten could be anything, so it says what it counts.
+    // A time stands alone, since it is not out of anything. A depth is not either, nor is Nashville's score, but a lone 8 or
+    // -2 beside a game usually marked out of ten could be anything, so each says what it counts.
     score: timed ? fmtTimeFine(bonusScore) : String(bonusScore),
-    scoreSub: (timed || bonusNet(bonusGame) && !endless) ? "" : endless ? " in a row" : "/" + max,
+    scoreSub: timed ? "" : endless ? " in a row" : bonusNet(bonusGame) ? (Math.abs(bonusScore) === 1 ? " point" : " points") : "/" + max,
     tracks: shown,
     named: TITLE_IS_ANSWER.has(bonusGame.id),
   };
@@ -16128,17 +16180,20 @@ function endBonusRun() {
   const listGame = bonusGame;
   const trackRow = (t) =>
     // A passed page is neither: "no" inks its note in the red pen, which calls it a miss.
-    `<li class="bg-track ${t.ok ? "ok" : t.passed ? "pass" : "no"}${t.said ? " is-said" : ""}">` +
+    `<li class="bg-track ${t.ok ? "ok" : t.passed ? "pass" : "no"}${t.asked ? " is-asked" : ""}">` +
       `<span class="bg-track-n">${t.n}</span>` +
       `<span class="bg-track-title"><span>${escapeHtml(censor(t.title))}</span></span>` +
       (t.pics ? signsTrackHTML(t) : "") +
       // A time or a count, "3 of 4" or "2 peeled", is a number, and has to be read whole: the title gives way
       // to it, never the other way about.
       (t.note ? `<span class="bg-track-note${listGame.id === "running-order" && t.ok ? " is-time" : /^\d+ (?:of \d+|[a-z]+)$/.test(t.note) ? " is-count" : ""}">` +
+                  (t.slip ? `<s class="bg-slip"><span class="sr-only">not </span>${escapeHtml(censor(t.slip))}</s> ` : "") +
                   `${escapeHtml(censor(t.note))}</span>` : "") +
       // What the page paid, one bare digit in a column of its own, so the digits add up to the score straight
-      // down the card. Empty where a page has nothing to say (""), and not there at all on a run that pays by the page.
-      (t.pts == null ? "" : `<span class="bg-track-pts">${t.pts}${t.pts === "" ? "" : `<span class="sr-only"> point${t.pts === 1 ? "" : "s"}</span>`}</span>`) +
+      // down the card. Only Here's has what it could have paid after it, since the word on the row is the one that would
+      // have, and "waitress 1" read as the price of waitress. Empty where a page has nothing to say (""), and not there at all on a run that pays by the page.
+      (t.pts == null ? "" : `<span class="bg-track-pts">${t.pts}${t.of ? `/${t.of}` : ""}${t.pts === "" ? "" : `<span class="sr-only"> point${(t.of || t.pts) === 1 ? "" : "s"}</span>`}</span>`) +
+      (t.asked ? `<span class="bg-track-asked">${escapeHtml(censor(t.asked))}</span>` : "") +
       `<span class="bg-track-mark" aria-hidden="true">` +
         `${t.ok ? BG_TICK : t.passed ? BG_DASH : BG_CROSS}</span>` +
       `<span class="sr-only">${t.ok ? "correct" : t.passed ? "passed" : "missed"}</span>` +
@@ -16153,7 +16208,7 @@ function endBonusRun() {
         `<div class="bg-back-head">` +
           `<div class="bg-back-cover">${bonusCover(bonusGame)}</div>` +
           `<div class="bg-back-titles">` +
-            `<div class="bg-back-kicker">${escapeHtml(bonusGame.kicker)}</div>` +
+            `<div class="bg-back-kicker">${escapeHtml(bonusGame.kicker)}${endless ? ` <span class="bg-back-endless">${ENDLESS_LOOP}endless</span>` : ""}</div>` +
             `<h2 class="bg-back-name">${escapeHtml(bonusGame.name)}</h2>` +
             `<div class="bg-back-remark">${escapeHtml(bonusBackRun.remark)}</div>` +
             // Then What's other number. It costs nothing and is scored by nothing, but it is
@@ -16162,7 +16217,7 @@ function endBonusRun() {
           `</div>` +
           // A time stands alone: there is no total for a run of seconds to be out of, and the
           // number is the whole of what the run was.
-          `<div class="bg-back-score${endless ? " is-row" : ""}" style="--past:${inkPast(bonusBackRun.scoreSub || bonusBackRun.score)}">${escapeHtml(bonusBackRun.score)}` +
+          `<div class="bg-back-score${/^ /.test(bonusBackRun.scoreSub) ? " is-row" : ""}" style="--past:${inkPast(bonusBackRun.scoreSub || bonusBackRun.score)};--lean:${Math.max(0, inkPast(bonusBackRun.score)) * (/2$/.test(bonusBackRun.score) ? 1 : 0.4)}">${escapeHtml(bonusBackRun.score)}` +
             (bonusBackRun.scoreSub ? `<span>${escapeHtml(bonusBackRun.scoreSub)}</span>` : "") + `</div>` +
           (stampText ? `<i class="bg-stamp">${escapeHtml(stampText)}</i>` : "") +
         `</div>` +
@@ -16171,7 +16226,7 @@ function endBonusRun() {
            which ten belong with the words that say which ten. On a run short enough to print
            whole there are no arrows at all and the heading is the sentence it always was. */
         `<div class="bg-back-label">` +
-          `<span id="bgTracksLabel">${escapeHtml(listLabel)}</span>` +
+          `<span id="bgTracksLabel">${dotted(listLabel)}</span>` +
           (slices > 1
             ? `<span class="bg-tracks-nav">` +
                 `<button type="button" id="bgTracksPrev" class="bg-tracks-arrow"` +
@@ -16186,7 +16241,7 @@ function endBonusRun() {
         // because what they copy is the card they sit in.
         `<div class="bg-back-foot"><span>${dotted(foot)}</span>` +
           pictureButtons("saveBackBtn", "downloadBackBtn", "back cover", { small: true, more: shareGameButton() }) +
-        `</div>` +
+        `</div>` + clueRow() +
       `</div>` +
       /* THREE ACTIONS: back, the same again, and the OTHER SIDE of the same game. The third is
          the one worth explaining. A run ends at the moment the player knows exactly how that
@@ -16230,6 +16285,7 @@ function endBonusRun() {
   trackWatch.disconnect();
   trackWatch.observe($("bgTracks"));
   offerPicture("saveBackBtn", "downloadBackBtn", backPicture);
+  wireClueRow();
   /* Flicking through the run. What is on screen is what the keepsake copies, so the snapshot
      moves with the listing: the alternative is a card that saves a different ten pages to the
      ten you were looking at when you pressed the button, which is the one thing the snapshot
@@ -16240,7 +16296,7 @@ function endBonusRun() {
       $("bgTracks").innerHTML = shown.map(trackRow).join("");
       fitTracks();
       const label = sliceLabel(shown);
-      $("bgTracksLabel").textContent = label;
+      $("bgTracksLabel").innerHTML = dotted(label);
       bonusBackRun.tracks = shown;
       bonusBackRun.label = label;
       $("bgTracksPrev").disabled = slice >= slices - 1;   // the highest slice is page one
@@ -21832,28 +21888,22 @@ function buildCardMeta() {
 
 /* The bonus back cover's keepsake. Almost all of it was written down when the run ended
    (see bonusBackRun); what's added here belongs to the moment the button is pressed: the
-   zine's cover, the clock, the era's colours, and the player's signature. */
+   zine's cover, the look of the notebook, and the player's signature. It is for somebody who has never
+   seen the game, so what the game asks stands where the page has a remark about the run. */
 function buildBackMeta() {
   const r = bonusBackRun;
   const dateKey = pictureDate(r.at);
   const cover = bonusCover(r.game);
   return {
     ...pictureLook(),
-    shelf: "Bonus games",
-    name: r.game.name,
-    kicker: r.game.kicker,
-    tint: r.game.tint,
-    remark: r.remark,
-    aside: r.aside,
-    score: r.score,
-    scoreSub: r.scoreSub,
-    stamp: r.stamp,
-    foot: r.foot,
-    label: r.label,
-    tracks: r.tracks.map((t) => ({ n: t.n, ok: t.ok, passed: !!t.passed, said: !!t.said, plain: !!t.plain, named: r.named, title: censor(t.title), note: censor(t.note || ""),
-      pts: t.pts ?? null, ...(t.pics ? { pics: t.pics.map((i) => signsData.marks[i] || "") } : {}) })),
-    cover,
-    footer: pictureDay(dateKey),
+    name: r.game.name, tint: r.game.tint, cover, asks: BACK_ASKS[r.game.id] || r.game.line,
+    endless: !!r.endless, perfect: !!r.perfect, fact: r.fact, dare: r.dare,
+    score: r.score, scoreSub: r.scoreSub, stamp: r.stamp, label: r.label, notes: (BACK_NOTES[r.game.id] || [])[0] || "",
+    streak: r.endless ? { n: +r.score, out: !!r.out } : null,   // the whole run, for the tallies: the listing is ten pages of it
+    tracks: r.tracks.map((t) => ({ n: t.n, ok: t.ok, passed: !!t.passed, plain: !!t.plain, named: r.named, title: censor(t.title), note: censor(t.note || ""),
+      slip: censor(t.slip || ""), asked: censor(t.asked || ""), pts: t.pts ?? null, of: t.of || 0,
+      ...(t.pics ? { pics: t.pics.map((i) => signsData.marks[i] || "") } : {}) })),
+    footer: pictureDay(dateKey), address: `${SITE_URL.replace(/^https?:\/\//, "")}/play/${r.game.id}`,
     filename: pictureFile(r.game.id, r.endless && "endless", timeInFile(r.score).replace("-", "minus ") + (r.endless ? "" : r.scoreSub.replace("/", " of ")), dateKey),
   };
 }
@@ -22003,7 +22053,7 @@ function runPicture() {
 function backPicture() {
   if (!bonusBackRun) return null;
   const meta = buildBackMeta(), { game, score, scoreSub, endless } = bonusBackRun, of = /^\/(\d+)$/.exec(scoreSub);
-  const how = endless ? `I got ${score} in a row in` : of ? `I got ${outOf(+score, +of[1])} in` : score.includes(":") ? `It took me ${score} to finish` : `I scored ${score} in`;
+  const how = endless ? `I got ${score} in a row in` : of ? `I got ${outOf(+score, +of[1])} in` : score.includes(":") ? `It took me ${score} to finish` : `I scored ${score}${scoreSub} in`;
   return { noun: "back cover", filename: meta.filename, draw: () => renderBackPng(meta), kept: () => unlock("keep-bonus-back-cover"),
     words: yourTurn(`${how} ${game.name}, a bonus game in Swift to the Song Association.`, `${SITE_URL}/play/${game.id}`) };
 }
@@ -22537,7 +22587,7 @@ function signsRowHTML(row, id) {
 // What the back cover keeps of a page: the row it opened on, and what it paid. A miss paid nothing and
 // says nothing. An endless page is worth one page either way, so there the pictures stand alone (null).
 function signsKept(page, paid) {
-  return { pics: page.first.ids, pts: bonusEndless ? null : paid || "" };
+  return { pics: page.first.ids, story: page.first.kind === "S", pts: bonusEndless ? null : paid || "" };
 }
 function signsTrackHTML(t) {
   return `<span class="bg-track-pics" role="img" aria-label="${escapeHtml(signsSaid({ ids: t.pics }))}">${signsMarks(t.pics)}</span>`;
@@ -26655,7 +26705,7 @@ function dealFacts(entry) {
         return { terms, blurb: g.blurb, goal: dealGoal({ best: time?.plays ? fmtTimeFine(time.best) : null, unit: " so far", first: entry.album ? "No time on this one yet." : "Twelve to choose from." }) };
       }
       const best = rec.plays ? bonusBest(g) : null;
-      if (bonusNet(g)) return { terms, blurb: g.blurb, goal: dealGoal({ best, unit: Math.abs(best) === 1 ? " point" : " points", first: "Score all you can." }) };
+      if (bonusOpenEnded(g)) return { terms, blurb: g.blurb, goal: dealGoal({ best, unit: Math.abs(best) === 1 ? " point" : " points", first: "Score all you can." }) };
       return { terms, blurb: g.blurb, goal: dealGoal({ best, unit: ` of ${bonusMaxScore(g)}`, first: `Score out of ${bonusMaxScore(g)}` }) };
     }
     case "ruthless": {
@@ -49941,8 +49991,7 @@ function buildDevApi() {
             top: bonusGame.id === "only-here" ? p.hand[p.optimal[0]].points : 0,
             peels: bonusGame.id === "redacted" && ok ? bonusPagePoints(bonusGame) - pts : 0,
             plain: bonusGame.id === "word-cloud",
-            said: bonusGame.id === "the-capitals" && !ok,
-            ...(bonusGame.id === "so-many-signs" ? signsKept(p, pts) : bonusGame.id === "only-here" ? { pts } : {}),
+            ...pageKept(p, pts),
             note: bonusGame.id === "spot-the-slip" ? p.realWord
                 : bonusGame.id === "sing-it-back" ? p.answer
                 : bonusGame.id === "redacted" ? `${pts} pt${pts === 1 ? "" : "s"}`
@@ -49954,8 +50003,7 @@ function buildDevApi() {
                     ? (p.by === "solo" ? "alone" : p.by === "one" ? "2 names" : "3+ names")
                 : bonusGame.id === "word-cloud" ? cloudLead(p.words)
                 : bonusGame.id === "nashville" ? (p.hers ? "hers" : p.artist)
-                : bonusGame.id === "running-order" ? trackNote(p, ok, 2.1 + (n % 6) + (n % 9) / 10)
-                : bonusGame.id === "the-capitals" ? capsNote(p, ok)
+                : bonusGame.id === "running-order" ? (ok ? `${(2.1 + (n % 6) + (n % 9) / 10).toFixed(2)}s` : "")
                 : shortAlbum(p.song.album),
           });
           if (bonusGame.points) bonusScore += pts;
@@ -49997,11 +50045,10 @@ function buildDevApi() {
           const ok = n <= want;
           // Each game's real note column, so the fabricated listing is the one a played run
           // would leave behind rather than a column of albums under every game.
-          const note = bonusGame.id === "running-order" ? trackNote(puz, ok, 2.1 + (n % 6) + (n % 9) / 10)
-            : bonusGame.id === "the-capitals" ? capsNote(puz, ok)
+          const note = bonusGame.id === "running-order" ? (ok ? `${(2.1 + (n % 6) + (n % 9) / 10).toFixed(2)}s` : "")
             : bonusGame.id === "nashville" ? (puz.hers ? "hers" : puz.artist)
             : bonusGame.id === "only-here" ? puz.hand[puz.optimal[0]].word.toLowerCase()
-            : bonusGame.id === "redacted" ? (n % 4 ? `${n % 4} peeled` : "untouched")
+            : bonusGame.id === "redacted" ? `${n % 4} peeled`
             : bonusGame.id === "spot-the-slip" ? puz.realWord
             : bonusGame.id === "sing-it-back" ? puz.answer
             : bonusGame.id === "aaron-or-jack" ? puz.by
@@ -50011,7 +50058,7 @@ function buildDevApi() {
             : bonusGame.id === "so-many-signs" ? ""
             : shortAlbum(puz.song.album);
           bonusLog.push({ n, ok, title: puz.song.title, album: puz.song.album, note, plain: bonusGame.id === "word-cloud",
-            ...(bonusGame.id === "so-many-signs" ? signsKept(puz, 1) : {}) });
+            ...pageKept(puz, 1) });
           if (ok) bonusScore++;
         }
         bonusRound = bonusLog.length;

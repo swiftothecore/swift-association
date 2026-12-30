@@ -40,6 +40,7 @@ function fakeEl() {
   };
 }
 const censorOn = (t) => censorText(t, true);
+const BACK = { BACK_NOTES: {}, BACK_ASKS: {}, SITE_URL: 'https://swiftassociation.com', pageKept: () => ({}), bonusOpenEnded: () => false };
 
 // settleBonusRound with the furniture around it stubbed, for one game's page.
 function settle(over) {
@@ -62,7 +63,7 @@ function settle(over) {
     holdRows() {}, fitRows() {}, strikeSlip() {},
     ...over,
   };
-  const { settleBonusRound } = load(['settleBonusRound'], stubs);
+  const { settleBonusRound } = load(['settleBonusRound', 'pageKept'], stubs);
   return { settleBonusRound, stubs, els, sounds };
 }
 
@@ -79,7 +80,7 @@ test('Sing It Back and Spot the Slip mask the word they write in when explicit w
 });
 
 test('the back cover keepsake masks a censored word in its listing notes', () => {
-  const stubs = {
+  const stubs = { ...BACK,
     bonusBackRun: { game: { id: 'sing-it-back', name: 'Sing It Back', kicker: '', tint: '#000000' },
       endless: false, remark: '', aside: '', score: '0', scoreSub: '/10', stamp: '', foot: '', label: '',
       tracks: [{ n: 1, ok: false, title: 'champagne problems', note: 'fucked' }] },
@@ -92,7 +93,7 @@ test('the back cover keepsake masks a censored word in its listing notes', () =>
 
 test('the back cover listing masks a censored word on the page', () => {
   const els = {};
-  const stubs = {
+  const stubs = { ...BACK, clueRow: () => '', wireClueRow() {},
     $: (id) => (els[id] ??= fakeEl()), escapeHtml, censor: censorOn, settings: {},
     bonusGame: { id: 'sing-it-back', name: 'Sing It Back', kicker: '', tint: '#000000' },
     bonusEndless: false, bonusScore: 0, bonusRunStart: 0, bonusLog: [{ n: 1, ok: false, title: 'champagne problems', note: 'fucked' }],
