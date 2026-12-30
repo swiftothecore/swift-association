@@ -25849,7 +25849,8 @@ function friendTagWords(friend, { done = false, sheet = false } = {}) {
 function renderFriendTag(done) {
   $("friendTag")?.remove();
   $("dailyBtn").removeAttribute("aria-describedby");
-  if (!keptFriends().length) { try { localStorage.removeItem(DAILY_FRIEND_KEY); } catch (e) {} }   // their day is over
+  // Their day is over, unless its Daily is still being played: the ticket is drawn again at midnight, under whatever is open.
+  if (!keptFriends(dailyRunDate || todayKey()).length) { try { localStorage.removeItem(DAILY_FRIEND_KEY); } catch (e) {} }
   const friend = friendToName();
   if (!friend) return;
   const { type, hand, said, opens } = friendTagWords(friend, { done });

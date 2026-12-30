@@ -347,6 +347,7 @@ test("a Daily finished after midnight still has the friends it was begun beside"
   n.fileFriends("2026-12-28");
   assert.deepEqual(n.days["2026-12-28"].friends, [A]);
   assert.deepEqual(n.keptFriends(), [], "and the front page has moved on");
+  assert.match(app, /if \(!keptFriends\(dailyRunDate \|\| todayKey\(\)\)\.length\) \{ try \{ localStorage\.removeItem/, "the ticket is drawn again at midnight, and does not forget them");
 });
 
 test("the tag says one thing for each friend, late, early, many, or cut", () => {
