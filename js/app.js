@@ -47460,8 +47460,8 @@ function dismissCoachmark({ noRoom = false } = {}) {
 }
 // Show one coachmark once. `opts`: { anchor, kicker, body (trusted HTML), got (button label or
 // null to omit), autoMs (auto-dismiss delay or 0), place (ordered placement list), avoid
-// (selectors the note must not cover) }. Marks the id seen immediately so a mid-game refresh
-// never re-fires it. Skips silently, unmarked, if the anchor is missing or a touch keyboard has
+// (selectors the note must not cover), goUp (the page may be scrolled to give it room) }. Marks the
+// id seen immediately so a mid-game refresh never re-fires it. Skips silently, unmarked, if the anchor is missing or a touch keyboard has
 // left no room for it; returns whether the note went up.
 function showCoachmark(id, opts) {
   const el = $("coachmark");
