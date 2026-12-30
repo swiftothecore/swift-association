@@ -131,8 +131,9 @@ test("Only Here's best is the same number on the shelf, on the card, and in the 
 /* ---------- A clue on its own ---------- */
 
 test("a clue asks and does not tell", () => {
-  const { buildClueSVG: draw } = { buildClueSVG }, meta = { vars: DAY, pics: ['<path class="tint"/>', "<path/>", "<path/>"], address: "swiftassociation.com/play/so-many-signs", signature: "Betty" };
+  const { buildClueSVG: draw } = { buildClueSVG }, meta = { vars: DAY, pics: ['<path class="tint"/>', "<path/>", "<path/>"], address: "swiftassociation.com/play/so-many-signs", signature: "Betty", footer: "November 17, 2026" };
   const svg = draw(meta, "");
+  for (const signature of ["Betty", ""]) assert.ok(texts(draw({ ...meta, signature }, "")).some((m) => m.t === "play it at"), "the way to play is said as the bonus card says it");
   assert.equal((svg.match(/class="sign-mark"/g) || []).length, 3);
   assert.ok(texts(svg).some((m) => m.t === "Which Taylor Swift song is this?"));
   assert.ok(texts(svg).filter((m) => m.t.trim()).every((m) => m.size >= 17));

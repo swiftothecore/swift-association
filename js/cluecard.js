@@ -2,7 +2,7 @@
    the question over it, and a line to write the song on. It asks and does not tell, so nothing it is handed says what the song is
    (wireClueRow in js/app.js). The page is every picture's (js/pictureframe.js).
 
-     meta   a look, and { pics: [mark], story, address }: `story` for a row that pictures a whole song and not one line of it */
+     meta   a look, and { pics: [mark], story, footer, address }: `story` for a row that pictures a whole song and not one line of it */
 
 import { L, R, COL, MID, TYPE, measureText, handFont, fitSize, inks, hand, type, wordmark, washiTape, pageFoot, framePage, pictureBlob } from "./pictureframe.js";
 import { signSheet } from "./signs.js";
@@ -18,7 +18,7 @@ export function buildClueSVG(meta, fontCss) {
     meta.pics.map((art, i) => `<svg class="sign-mark" x="${(left + i * (size + gap)).toFixed(1)}" y="${top + 42}" width="${size}" height="${size}" viewBox="0 0 24 24" overflow="visible">${art}</svg>`).join("") + `</g>` +
     type(meta.story ? "a song’s story, in pictures" : "one line of the song, in pictures", MID, top + h - 34, 19, { fill: CARD.soft, at: "middle" }) +
     (meta.night ? `<rect ${box} fill="#000" opacity="0.14"/>` : "") + `</g>`;
-  const foot = pageFoot(meta, line + 34, { address: meta.address, ...(meta.signature ? { over: "Play So Many Signs at" } : { lead: "play it at" }) });
+  const foot = pageFoot(meta, line + 34, { over: meta.footer, address: meta.address, lead: "play it at" });
   return framePage(meta, { h: foot.bottom, typed: foot.typed, fontCss, defs: signSheet(stock) + `<filter id="clueShadow" x="-4%" y="-8%" width="108%" height="118%"><feGaussianBlur stdDeviation="3.4"/></filter>`,
     body: wordmark(meta) + hand(ASKS, L, titleY, fitSize(ASKS, COL, 72, 40), { fill: ink.ink }) + card +
       washiTape(meta, MID - 56, top - 18, 112, 32, -2.2, { tint: "rgba(226,178,28,0.36)" }) + hand(its, L, line, 46, { fill: ink.ink }) +

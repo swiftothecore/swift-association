@@ -14,7 +14,7 @@
 
 import {
   L, R, TYPE, esc, measureText, handFont, typeFont, fitSize, balance, inkIn, inkPast, inks, hand, type, typeMid, wordmark, pressedStamp, stampSize,
-  washiTape, pageFoot, framePage, pictureBlob, downloadPng, copyPng,
+  washiTape, pageFoot, framePage, pictureBlob,
 } from "./pictureframe.js";
 import { TAPE_PRINTS } from "./tapeprints.js";
 import { signSheet } from "./signs.js";
@@ -232,6 +232,3 @@ export function buildBackSVG(meta, fontCss) {
 }
 
 export const renderBackPng = (meta) => pictureBlob(meta, (fontCss) => buildBackSVG(meta, fontCss));
-
-export function exportBackCard(meta) { return downloadPng(() => renderBackPng(meta), meta.filename || "back-cover.png"); }
-export function copyBackCard(meta)   { return copyPng(() => renderBackPng(meta)); }

@@ -22,7 +22,7 @@ function shelf(board = {}, tracks = {}) {
     bonusMaxScore: (g) => C.BONUS_ROUNDS * (g.points || 1), endlessRecord: (g) => env.bonusRecord(`${g.id}#endless`),
   };
   return lift(APP, ['zinePlayed', 'bonusRunLength', 'bonusRecordRows', 'bonusBestText', 'zineTileLines', 'bonusRecordSpoken',
-    'bonusShelfLabel', 'trackRecordRows', 'bonusSeconds', 'bonusBest', 'fmtTimeFine'], env);
+    'bonusShelfLabel', 'trackRecordRows', 'trackTimed', 'trackFastest', 'bonusSeconds', 'bonusBest', 'fmtTimeFine'], env);
 }
 
 test('an unplayed zine says what a run is, off the clock that run really has', () => {
@@ -33,6 +33,12 @@ test('an unplayed zine says what a run is, off the clock that run really has', (
   assert.deepEqual(s.bonusRecordRows(game('track-by-track')), [['one album', 'one clock']]);
   for (const g of C.BONUS_GAMES) assert.deepEqual(s.zineTileLines(g), ['unplayed'], g.id);
   assert.equal(s.bonusRecordSpoken(game('redacted')), 'Unplayed.');
+});
+
+test('an album written out in an old save with no time kept is never the best one', () => {
+  const rows = (tracks) => shelf({}, tracks).bonusRecordRows(game('track-by-track'));
+  assert.deepEqual(rows({ Fearless: { plays: 1 }, Red: { plays: 2, best: 61.2 }, Lover: { plays: 1, best: 80 } }), [['best 1:01.20', 'Red'], ['played 4']]);
+  assert.deepEqual(rows({ Fearless: { plays: 1 } }), [['played 1']]);
 });
 
 test('a record is two rows on the open leaf and never more than two lines on the shelf', () => {

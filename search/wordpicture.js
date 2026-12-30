@@ -1,6 +1,6 @@
 // The searcher's picture: the word that was looked up, how many songs and lines it is in, and where. js/pictureframe.js is
 // the page it is drawn on and the way it leaves. It never shows a lyric: a word, the counts, and song and album titles only.
-// Pure of the page: search.js hands over what was found (`wordFacts`) and the look of the notebook.
+// Pure of the page: search.js hands over what was found (`wordPicture`) and the look of the notebook.
 import {
   L, R, COL, TYPE, LABEL, measureText, handFont, typeFont, fitSize, balance, inkIn, inkPast, hand, type, inks, pageFoot, framePage, pictureBlob,
 } from "../js/pictureframe.js";

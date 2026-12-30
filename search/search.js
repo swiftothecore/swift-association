@@ -984,6 +984,7 @@ function shareBlurb() {
    order. search/wordpicture.js draws it. */
 let wordFound = null;      // the search on the page, where it has a picture to give
 let pictureAtWork = null;  // the last press still drawing
+let lastCopied = null;     // the last picture the clipboard was asked to take
 let allLines = null, allTitles = null;
 function printable(terms) {
   allTitles ||= new Set(SONGS.map((s) => plainWords(s.title).toLowerCase()));
@@ -995,10 +996,12 @@ const PICTURE_MARKS = {   // the game's own (COPY_MARK and the rest in js/app.js
   save: `<path d="M12 3.2v12M7.6 11l4.4 4.4 4.4-4.4"/><path d="M4.2 14.8v4.6a1.4 1.4 0 0 0 1.4 1.4h12.8a1.4 1.4 0 0 0 1.4-1.4v-4.6"/>`,
 };
 // Out of the counter's live region: a button changing its word three times would be read out three times. #pictureSr says it once.
+// Each label is one run of words, or the dashes under it start over in the middle. The last has room for only its first word
+// on a narrow page, so it is written both ways and named whole.
 function pictureKeys() {
-  const key = (how) => `<button type="button" class="sx-copy" data-picture="${how}">` +
+  const key = (how) => `<button type="button" class="sx-copy" data-picture="${how}" aria-label="${how} picture">` +
     `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${PICTURE_MARKS[how]}</svg>` +
-    `<span class="sx-copy-label">${how}<span${how === "save" ? ' class="sx-said-only"' : ""}> picture</span></span></button>`;   // a phone's row has room for the one word of the last
+    `<span class="sx-copy-label">${how === "save" ? `<span class="sx-whole">save picture</span><span class="sx-short">save</span>` : how + " picture"}</span></button>`;
   return `<span class="sx-picture-keys" role="group" aria-label="Save or share a picture of this count" aria-live="off">${key(canSharePictures() ? "share" : "copy")}${key("save")}</span>`;
 }
 // What the picture is drawn with (pictureLook in js/app.js), read off this page's own colors.
@@ -1022,21 +1025,37 @@ function sayPicture(words) {
   sr.textContent = "";
   setTimeout(() => { sr.textContent = words; }, 60);   // written afresh, or the same words twice are only read once
 }
+// A button says how that went in its own words' place, and keeps its width while it does, or everything after it on the line
+// would slide along and back. The one short enough to need more (a narrow page's "save") takes it from the air after it.
+function sayIn(label, words) {
+  const wide = () => label.getBoundingClientRect().width, held = parseFloat(label.style.minWidth) || wide();
+  label.style.minWidth = held + "px";
+  label.textContent = words;
+  label.style.marginRight = Math.min(0, held - wide()) + "px";
+}
+function unsay(label, rest) {
+  label.innerHTML = rest;
+  label.style.minWidth = label.style.marginRight = "";
+}
 async function takePicture(btn, how) {
   // Never `disabled`, which drops a keyboard's focus to the page.
   if (!wordFound || btn.getAttribute("aria-disabled") === "true") return;
   const label = btn.querySelector(".sx-copy-label"), rest = label.innerHTML, before = pictureAtWork;
-  const free = () => { btn.setAttribute("aria-disabled", "false"); label.innerHTML = rest; };
+  const free = () => { btn.setAttribute("aria-disabled", "false"); unsay(label, rest); };
   let done, png = null, went = "", picture;
-  const drawn = () => (png ||= picture.draw());
+  const drawn = () => (png ||= Promise.resolve(before).then(() => picture.draw()));
   btn.setAttribute("aria-disabled", "true");
-  label.textContent = how === "copy" ? "copying…" : how === "save" ? "saving…" : "drawing…";
+  sayIn(label, how === "copy" ? "copying…" : how !== "save" ? "drawing…" : label.innerText === "save" ? "…" : "saving…");   // the short one has no room to say more
   pictureAtWork = new Promise((resolve) => { done = resolve; });
   try {
     picture = wordPicture(wordFound);   // the search there was at the press, whatever is typed while it waits
-    if (before) await before;
-    // NOT drawn before the clipboard is asked: the write has to start inside the press.
-    if (how === "copy") went = await copyPng(drawn).then(() => "copied", (e) => { console.warn("picture would not copy:", e); return ""; });
+    // NOTHING is waited for before the clipboard is asked, not even the picture before this one: the write has to start inside the press.
+    if (how === "copy") {
+      lastCopied = picture;
+      went = await copyPng(drawn).then(() => "copied", (e) => { console.warn("picture would not copy:", e); return ""; });
+      // Safari gives up a copy it is still waiting on when another is asked for. The later one is the one that was wanted.
+      if (!went && lastCopied !== picture) { free(); done(); return; }
+    }
     if (how === "share") {
       const file = await drawn();
       free();   // itself again as the sheet comes up: a phone may never say how the sheet was left
@@ -1051,9 +1070,9 @@ async function takePicture(btn, how) {
   setTimeout(free, went === "instead" || !went ? 4000 : 1800);
   // A phone asks its owner about a download after this, and never says what they answered, so nothing is claimed there.
   const quiet = onTouch() && (went === "saved" || went === "instead");
-  const says = { copied: "picture copied!", shared: "picture shared!", saved: quiet ? "" : "picture saved!", instead: quiet ? "saving it instead" : "saved it instead" }[went] ?? "couldn’t save it";
-  if (says) label.textContent = says;
-  else label.innerHTML = rest;
+  const says = { copied: "copied", shared: "shared", saved: quiet ? "" : "saved", instead: quiet ? "saving it" : "saved a file" }[went] ?? "failed";   // none longer than the button's own words
+  if (says) sayIn(label, says);
+  else unsay(label, rest);
   sayPicture({ copied: "Picture copied.", shared: "Picture shared.", saved: quiet ? "Your phone is saving the picture." : "Picture saved.",
     instead: how === "share" ? "The share sheet wouldn’t open. Saving the picture instead. Look in your downloads." : "This browser wouldn’t copy the picture, so it was saved instead. Look in your downloads." }[went]
     || "The picture wouldn’t save. Press it once more, or take a screenshot.");
@@ -1251,9 +1270,8 @@ function init() {
       copyText: url,
     });
     if (outcome === "cancelled") return;   // sheet dismissed. Leave the label alone
-    label.textContent = outcome === "shared" ? "link shared!"
-      : outcome === "copied" ? "link copied!" : "copy failed";
-    setTimeout(() => { label.textContent = SHARE_LABEL; }, 1600);
+    sayIn(label, outcome === "shared" ? "shared" : outcome === "copied" ? "copied" : "failed");
+    setTimeout(() => unsay(label, SHARE_LABEL), 1600);
   });
 
   // A phone opens its sheet only for a moment after the press, and the letters are the slow part of a picture, so they are

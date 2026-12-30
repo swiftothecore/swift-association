@@ -11,7 +11,7 @@
    At night the page dims each part of the cover with a filter. Here the colors themselves are dimmed (`lamp`), which comes to
    the same and keeps see-through things out of filters (js/pictureframe.js says why). */
 
-import { TYPE, LABEL, ADDRESS, TAPE_DEFS, fitSize, handFont, measureText, pictureBlob, type, typeFont, typeMid, washiTape } from "./pictureframe.js";
+import { TYPE, LABEL, ADDRESS, TAPE_DEFS, fitSize, handFont, measureText, pictureBlob, plainHex, type, typeFont, typeMid, washiTape } from "./pictureframe.js";
 import { holoBand, holoPrism } from "./stickercover.js";
 import { TAPE_PRINTS } from "./tapeprints.js";
 
@@ -22,16 +22,13 @@ const n = (v) => +v.toFixed(2);
 export function readCover(cover) {
   const at = (sel) => { const e = cover.querySelector(sel); return { x: e.offsetLeft, y: e.offsetTop, w: e.offsetWidth, h: e.offsetHeight }; };   // never a rect: the label is turned
   const css = (sel) => getComputedStyle(cover.querySelector(sel)), px = (v) => parseFloat(v) || 0, root = document.documentElement;
-  // Any CSS color as a plain hex, since some are mixes only the page can work out.
-  const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
-  const hex = (color) => { ctx.fillStyle = color; ctx.fillRect(0, 0, 1, 1); return "#" + [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => v.toString(16).padStart(2, "0")).join(""); };
   const plate = css(".nb-cover-plate"), title = css(".nb-cover-title");
   return {
     w: cover.offsetWidth, h: cover.offsetHeight, plate: at(".nb-cover-plate"), ribbonX: at(".nb-cover-ribbon").x, elasticX: at(".nb-cover-elastic").x,
-    silk: hex(getComputedStyle(root).getPropertyValue("--cover-ribbon").trim() || "#b23a3a"),
-    kicker: { ...at(".nb-cover-kicker"), text: cover.querySelector(".nb-cover-kicker").textContent, size: px(css(".nb-cover-kicker").fontSize), track: px(css(".nb-cover-kicker").letterSpacing), ink: hex(css(".nb-cover-kicker").color) },
-    title: { ...at(".nb-cover-title"), size: px(title.fontSize), ink: hex(title.color), gold: hex(css(".nb-cover-gold").color), room: px(plate.width) - px(plate.paddingLeft) - px(plate.paddingRight) },
-    sub: { ...at(".nb-cover-sub"), size: px(css(".nb-cover-sub").fontSize) }, star: { d: cover.querySelector(".nb-cover-star path").getAttribute("d"), ink: hex(css(".nb-cover-star").fill) },
+    silk: plainHex(getComputedStyle(root).getPropertyValue("--cover-ribbon").trim(), "#b23a3a"),
+    kicker: { ...at(".nb-cover-kicker"), text: cover.querySelector(".nb-cover-kicker").textContent, size: px(css(".nb-cover-kicker").fontSize), track: px(css(".nb-cover-kicker").letterSpacing), ink: plainHex(css(".nb-cover-kicker").color, "#544b3f") },
+    title: { ...at(".nb-cover-title"), size: px(title.fontSize), ink: plainHex(title.color, "#43301a"), gold: plainHex(css(".nb-cover-gold").color, "#875e0c"), room: px(plate.width) - px(plate.paddingLeft) - px(plate.paddingRight) },
+    sub: { ...at(".nb-cover-sub"), size: px(css(".nb-cover-sub").fontSize) }, star: { d: cover.querySelector(".nb-cover-star path").getAttribute("d"), ink: plainHex(css(".nb-cover-star").fill, "#875e0c") },
     holo: root.hasAttribute("data-sticker-holo"),
     stickers: [...cover.querySelectorAll(".cover-sticker")].map((s) => ({ x: px(s.style.left), y: px(s.style.top), size: px(s.style.width), rot: px(s.style.getPropertyValue("--rot")), art: s.querySelector("svg").outerHTML })),
   };

@@ -56,7 +56,7 @@ function table({ seats = 4, touch = false } = {}) {
     document: { get hidden() { return env.hidden; } }, toastSeats: () => env.seats, touchFirst: () => touch, noHover: () => touch, motionReduced: () => false, animInstant: () => false,
     restToast: (rest) => { rest.forEach((t) => t.remove()); return slip("+" + rest.length, "toast-rest"); } };
   Object.defineProperty(env, "roundLocked", { get: () => env.locked });
-  lift(APP, ["layToast", "toastBeat", "sweepEnding", "dropToasts", "sendToasts", "toastEnding", "layEnding", "bestFirst", "toastHold", "toastPage", "toastNeed"], env);
+  lift(APP, ["layToast", "toastBeat", "toastFits", "sweepEnding", "dropToasts", "sendToasts", "toastEnding", "layEnding", "bestFirst", "toastHold", "toastPage", "toastNeed"], env);
   const spans = new Map();   // name -> [[from, to], ...] of being seen
   const look = () => { for (const t of new Set([...spans.keys(), ...layer.children])) { const up = t.isConnected && t.getClientRects().length > 0, s = spans.get(t) || [], open = s.length && s.at(-1)[1] === null;
     if (up && !open) { s.push([now, null]); spans.set(t, s); } if (!up && open) s.at(-1)[1] = now; } };
@@ -228,4 +228,24 @@ test("a skill that went up on a sealed Daily waits with the seal, and is told wh
   f.announceSkillProgress({ levelUps: [{ id: "tempo", to: 4 }] }); assert.deepEqual([held, told], [["skill:tempo:4"], []]);
   f.emitHeldSkill(held[0]); assert.deepEqual(told, [["tempo", 4]]);
   env.xp = 7; f.emitHeldSkill(held[0]); assert.equal(told.length, 1, "it has gone past that level since, and said so");
+});
+
+test("a picture is cut to the room under the corner buttons, and waits where that is too little to see it by", () => {
+  const { PICTURE_LEAST, TOAST_CLEAR } = { PICTURE_LEAST: 110, TOAST_CLEAR: 18 };
+  assert.match(app, /^const PICTURE_LEAST = 110, TOAST_CLEAR = 18;/m);
+  // A stack `others` px tall in a window `high` px tall, with the buttons ending at 58.
+  const set = (high, others, natural = 300) => {
+    const on = new Set(["toast", "toast-picture"]), img = { style: { maxHeight: "" }, get offsetHeight() { return Math.min(natural, parseFloat(this.style.maxHeight) || 1e9); } };
+    const print = { matches: (q) => fits({ classes: on, dataset: {} }, q), querySelector: () => img, classList: { add: (c) => on.add(c), remove: (c) => on.delete(c) } };
+    const card = { up: false, matches: (q) => fits({ classes: new Set(["toast", ...(card.up ? ["is-up"] : [])]), dataset: {} }, q), querySelector: () => null, classList: { add: () => { card.up = true; }, remove: () => { card.up = false; } } };
+    const layer = { querySelector: () => (on.has("is-up") ? print : null), get offsetTop() { return high - 16 - others - (on.has("is-up") ? img.offsetHeight + 17 : 0) - (card.up ? 100 : 0); } };
+    const { toastFits } = lift(APP, "toastFits", { PICTURE_LEAST, TOAST_CLEAR, $: () => ({ getBoundingClientRect: () => ({ bottom: 58 }) }) });
+    return { print, card, img, layer, on, ask: (t) => toastFits(layer, t) };
+  };
+  const tall = set(1000, 300); assert.ok(tall.ask(tall.print)); assert.equal(tall.img.style.maxHeight, "", "there is room for all of it");
+  const short = set(625, 300); assert.ok(short.ask(short.print)); assert.equal(short.img.style.maxHeight, "216px");
+  assert.ok(!short.on.has("is-up"), "asking seats nobody");
+  short.on.add("is-up"); assert.ok(short.layer.offsetTop >= 58 + TOAST_CLEAR); assert.ok(!short.ask(short.card), "no card lands on top of it over the buttons");
+  const full = set(560, 300 + 100); assert.ok(!full.ask(full.print));
+  const plain = set(560, 480); assert.ok(plain.ask(plain.card), "with no picture up it is the seats that count");
 });

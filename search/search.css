@@ -434,16 +434,17 @@ body::before {
 .sx-result-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 16px; margin-top: 2px; }
 .sx-copy svg { width: 13px; height: 13px; flex: none; }
 .sx-copy:hover { color: var(--ink); text-decoration-color: rgba(111, 103, 90, .9); }
-/* the picture's two sit in the row as the link does, and break with it. On a phone the last says only "save", or the row takes a third line */
-.sx-picture-keys { display: contents; }
+/* the picture's two go to the next line together or not at all, and on a narrow page the last
+   says only "save", which leaves them room on the line */
+.sx-picture-keys { display: inline-flex; gap: inherit; }
 .sx-copy-label { white-space: nowrap; }
 .sx-copy[aria-disabled="true"] { cursor: default; }
-@media (max-width: 480px) {
-  .sx-result-actions { column-gap: 14px; }
-  .sx-said-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+.sx-short { display: none; }
+@media (max-width: 720px) {
+  .sx-whole { display: none; }
+  .sx-short { display: inline; }
 }
-/* too narrow for all three on a line, so the picture's two take one between them */
-@media (max-width: 360px) { .sx-picture-keys { display: flex; flex-wrap: wrap; column-gap: 14px; } }
+@media (max-width: 480px) { .sx-result-actions { column-gap: 14px; } }
 .sx-said { position: absolute; width: 1px; height: 1px; margin: -1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
 
 .sx-hint { font-family: var(--hand); font-size: calc(21px + var(--text-size-adjust)); color: var(--ink-faint); margin-top: 22px; }

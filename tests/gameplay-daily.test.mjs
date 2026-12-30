@@ -245,6 +245,7 @@ test("a copied result comes back as the strand it was", () => {
   assert.equal(link, "https://x/daily?16abcdxfghijkls97");
   const got = friend().readFriend(new URL(link).search.slice(1));
   assert.deepEqual([got.day, got.score, got.time, got.results, got.albums.slice(0, 4), got.albums[12]], ["2026-12-28", 12, 97, roundResults, STUDIO_ALBUMS.slice(0, 4), null]);
+  assert.equal(friend({ roundResults, roundAlbums, dailyShareTime: 96.6 }).friendLink("2026-12-01"), "https://x", "a day from before the first has no number to be found by");
   assert.equal(STUDIO_ALBUMS.length, 12, "a thirteenth album wants a letter in FRIEND_SHAPE");
 });
 

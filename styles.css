@@ -8352,8 +8352,14 @@
   }
   .bg-clue-next:focus-visible { outline: 1.5px dashed currentColor; outline-offset: 3px; }
   .bg-clue .picture-keys { margin-left: auto; }
-  @media (max-width: 560px) { .bg-clue { gap: 8px 10px; } .bg-clue-next { margin-left: auto; padding: 12px 0; margin-block: -8px; } }
-  @media (max-width: 360px) { .bg-clue { column-gap: 7px; } :is(.bg-clue-ask, .bg-clue-next) { letter-spacing: 0; } .bg-clue-pics { gap: 2px; min-width: 0; } .bg-clue-pics .sign-mark { width: 20px; height: 20px; } }
+  @media (max-width: 560px) { .bg-clue { gap: 10px; } .bg-clue-next { margin-left: auto; padding: 12px 0; margin-block: -8px; } }
+  /* A finger's reach for "another" goes up and to the sides, and the pair under it reaches down instead of up. */
+  @media (pointer: coarse) {
+    .bg-clue-next { position: relative; }
+    .bg-clue-next::after { content: ""; position: absolute; inset: -8px -4px -3px; }
+    .bg-clue .bracelet-action::after { inset: -3px -2px -13px; }
+  }
+  @media (max-width: 360px) { .bg-clue { gap: 14px 7px; padding-top: 14px; } :is(.bg-clue-ask, .bg-clue-next) { letter-spacing: 0; } .bg-clue-pics { gap: 2px; min-width: 0; } .bg-clue-pics .sign-mark { width: 20px; height: 20px; } }
 
   /* ---- The run's charms, lying on the desk under the back cover ----
      Outside the card and under the keys (see bonusCharmRow in app.js), 20px below them: the row of
@@ -9134,9 +9140,17 @@
     letter-spacing: .02em; color: var(--ink-soft); margin: 0; padding-top: clamp(6px, 1.4vh, 12px); line-height: 1.5;
     display: flex; align-items: center; gap: 7px;
   }
-  /* The sheet as a picture, once a section has a time. A phone has no room for the tip as well, and by then the times say it. */
+  /* The sheet as a picture, once a section has a time. The pair is taller than the tip it stands beside, and what it is taller by
+     comes out of the blank paper under it, so the six sections keep the height they had. The tip is held to a size that stays on
+     one line beside it, and where Large text still needs two they are even ones. */
   .rl-foot .picture-keys { margin: 0 6px 0 auto; }   /* its right edge is the metronomes' */
-  @media (max-width: 560px) { .rl-foot:has(.picture-keys) > :not(.picture-keys) { display: none; } }
+  .rl-foot:has(.picture-keys) { margin-bottom: -12px; font-size: calc(clamp(.64rem, 1.3vh, .72rem) + var(--text-size-adjust)); text-wrap: balance; }
+  .rl-foot:has(.picture-keys) > :not(.picture-keys) { position: relative; top: 1px; }   /* on the line the pair's words are on */
+  /* A phone has no room for the tip as well, and by then the times say it. */
+  @media (max-width: 560px) {
+    .rl-foot:has(.picture-keys) > :not(.picture-keys) { display: none; }
+    .rl-foot:has(.picture-keys) { padding-top: 15px; }
+  }
   /* The tip's bulb is the hints rule mark's own drawing, borrowed rather than redrawn, so the
      notebook keeps one lightbulb. It sits in the footnote's ink, never at rule-row weight.
      Centred by its box, the screw base hangs well under the baseline while the rays barely clear
@@ -9151,13 +9165,20 @@
   /* On a window too short for the whole sheet, the footnote goes before the document does: it is
      a reminder, and the six sections are the screen. */
   @media (max-height: 640px) { .rl-foot:not(:has(.picture-keys)) { display: none; } }
+  /* With the pair in it the footnote stays, and its height comes out of the paper round the title and under the pair. */
+  @media (min-width: 561px) and (max-height: 640px) {
+    .rl-foot:has(.picture-keys) { padding-top: 8px; margin-bottom: -18px; }
+    body[data-text-size="large"] .rl-foot:has(.picture-keys) > :not(.picture-keys) { display: none; }   /* two lines of it would be taller than the pair */
+    :is(#screen-ruthless, [data-flip-id="screen-ruthless"]).card:has(.rl-foot .picture-keys):not(.is-booting) { padding-top: 20px; }
+    :is(#screen-ruthless, [data-flip-id="screen-ruthless"]):has(.rl-foot .picture-keys) .stats-nav { margin-bottom: 8px; }
+  }
   /* On a short phone the picture keys stop short of the Settings button on this corner, so the desk kept clear for it goes to them. */
   @media (max-width: 560px) and (max-height: 640px) {
     .rl-foot .picture-keys { margin-right: 18px; }
-    .rl-foot:has(.picture-keys) { padding-top: 4px; }
+    .rl-foot:has(.picture-keys) { padding-top: 9px; margin-bottom: 0; }
     body[data-screen="ruthless"][data-rl-timed] { padding-bottom: max(8px, env(safe-area-inset-bottom, 0px)); }
   }
-  @media (max-height: 680px) { body[data-text-size="large"] .rl-foot { display: none; } }
+  @media (max-height: 680px) { body[data-text-size="large"] .rl-foot:not(:has(.picture-keys)) { display: none; } }
   @media (max-width: 560px), (pointer: coarse) {
     .rl-sec { min-height: 44px; }
   }
@@ -9180,7 +9201,7 @@
      clear of the last section. */
   @media (max-width: 560px) and (max-height: 600px) {
     :is(#screen-ruthless, [data-flip-id="screen-ruthless"]).card:not(.is-booting) { padding-top: 7px; padding-bottom: 16px; }
-    #screen-ruthless.card:has(.picture-keys):not(.is-booting) { padding-bottom: 8px; }
+    :is(#screen-ruthless, [data-flip-id="screen-ruthless"]).card:has(.picture-keys):not(.is-booting) { padding-top: 5px; padding-bottom: 8px; }
     :is(#screen-ruthless, [data-flip-id="screen-ruthless"]) .stats-nav { margin-bottom: 0; }
   }
   @media (max-width: 340px) {
@@ -11400,7 +11421,7 @@
   .chall-banner.is-hunt .chall-prog-name.is-found {
     --hl: var(--swipe-day); color: var(--ink); padding: 0 6px; margin: 0 -2px; -webkit-box-decoration-break: clone; box-decoration-break: clone;
     background:
-      linear-gradient(104deg, transparent 0 3px, var(--hl) 3px 8px, transparent 11px calc(100% - 11px), var(--hl) calc(100% - 8px) calc(100% - 3px), transparent calc(100% - 3px)) 0 72% / 100% 62% no-repeat,
+      linear-gradient(104deg, transparent 0 3px, var(--swipe-pool) 3px 8px, transparent 11px calc(100% - 11px), var(--swipe-pool) calc(100% - 8px) calc(100% - 3px), transparent calc(100% - 3px)) 0 72% / 100% 62% no-repeat,
       linear-gradient(104deg, transparent 0 3px, var(--hl) 3px calc(100% - 3px), transparent calc(100% - 3px)) 0 72% / 100% 62% no-repeat;
   }
   :root[data-theme="dark"] .chall-banner.is-hunt .chall-prog-name.is-found {
@@ -12801,8 +12822,11 @@
   }
   .picture-keys.is-small { gap: 6px; }
   .is-small .bracelet-action { gap: 5px; min-width: 104px; min-height: 27px; font-size: calc(9px + var(--text-size-adjust)); }
-  @media (pointer: coarse) { .is-small .bracelet-action::after { content: ""; position: absolute; inset: -9px -2px; } }
-  .bg-keep-lab { white-space: nowrap; }
+  /* A finger gets 46px of each, whatever size it is drawn. */
+  @media (pointer: coarse) { .bracelet-action::after { content: ""; position: absolute; inset: min(0px, (100% - 46px) / 2) -2px; } }
+  /* Courier's capitals ride 0.065em above the middle of its box, so the word comes down level with the drawing beside it. A line
+     height of its own would add a part of a pixel on top, which the browser rounds up into a whole one. */
+  .bg-keep-lab { position: relative; top: 0.065em; line-height: normal; white-space: nowrap; }
   .bracelet-action[data-state] :is(.bg-keep-pre, .bg-keep-rest) { display: none; }
   /* The mark on each. Kept, the gold tick takes its place. */
   .keepsake-ic {
@@ -15541,11 +15565,11 @@
   .hunt-song, .hunt-strike { padding: 0 0.2em; -webkit-box-decoration-break: clone; box-decoration-break: clone; background-repeat: no-repeat; }
   /* Found: the chisel highlighter the lyric cards mark a word with, one swipe to a line of the title, in the song's own color (js/songswipe.js). */
   .hunt-song.is-found {
-    --hl: var(--swipe-day);
+    --hl: var(--swipe-day);   /* the pooled ends reach under the first and last letters, so they have a strength of their own: --swipe-pool */
     color: var(--ink);   /* the swipe has the color, and the same one twice cannot be read */
     background-image:
       linear-gradient(transparent 46%, rgba(255,255,255,0.16) 47% 51%, transparent 52%),
-      linear-gradient(104deg, transparent 0 5px, var(--hl) 5px 13px, transparent 18px calc(100% - 18px), var(--hl) calc(100% - 13px) calc(100% - 5px), transparent calc(100% - 5px)),
+      linear-gradient(104deg, transparent 0 5px, var(--swipe-pool) 5px 13px, transparent 18px calc(100% - 18px), var(--swipe-pool) calc(100% - 13px) calc(100% - 5px), transparent calc(100% - 5px)),
       linear-gradient(104deg, transparent 0 5px, var(--hl) 5px calc(100% - 5px), transparent calc(100% - 5px));
     background-size: 100% 56%; background-position: 0 74%;
   }
@@ -16357,7 +16381,8 @@
     .nb-open-tab { bottom: auto; top: 50%; }
     .nb-open-tab-word { letter-spacing: 0.3px; }
   }
-  @media (max-width: 340px) { .nb-open-tab-word { font-size: 8px; letter-spacing: 0; } }
+  /* wide enough for the longest word at a size that can be read, on the narrowest phones there are */
+  @media (max-width: 340px) { .nb-open-tab { --w: calc(var(--strip) - 8px); } .nb-open-tab-word { font-size: 8px; letter-spacing: 0; } }
   /* The whole shut book opens on a click, so the tag stirs for a hand anywhere over it. */
   .loading.is-admiring:hover .nb-open-tab, .nb-open-tab:focus-visible { transform: rotate(-3deg); }
   .loading.is-admiring .nb-open-tab:active { transform: rotate(-3deg) scale(0.97); }
@@ -16365,7 +16390,7 @@
   /* The tag that takes a picture of the cover, tied on above it and swung the other way. It stirs only for itself: the rest of
      the book opens. Its one word changes to say how the copy went, so it is set close enough for the longest of them. */
   .nb-picture-tab { bottom: 152px; transform: rotate(-3deg); }
-  .nb-picture-tab .nb-open-tab-word { letter-spacing: 0.3px; font-size: min(calc(9px + var(--text-size-adjust)), calc((var(--w) - 2px) / 3.6)); }
+  .nb-picture-tab .nb-open-tab-word { letter-spacing: 0.3px; font-size: clamp(8px, (var(--w) - 2px) / 3.6, 9px + var(--text-size-adjust)); }
   .loading.is-admiring:hover .nb-picture-tab { transform: rotate(-3deg); }
   .loading.is-admiring .nb-picture-tab:is(:hover, :focus-visible) { transform: rotate(3deg); }
   .loading.is-admiring .nb-picture-tab:active { transform: rotate(3deg) scale(0.97); }
@@ -17033,15 +17058,15 @@
     line-height: 1.1; text-decoration: none; white-space: nowrap; transform: rotate(-2deg); transform-origin: left;
   }
   .stp-pen-note .cta-arrow { width: 1.6em; height: .8em; }
-  /* The cutting's picture, and the pass's: small and level under each, on a page that is for reading. A column has no room for
-     the second word of the cutting's, which a screen reader still says. */
+  /* The cutting's picture: small and level under it, on a page that is for reading. The column has no room for the second word,
+     which a screen reader still says. */
   .stp-cut > .picture-keys { flex-wrap: wrap; margin-top: 10px; transform: rotate(calc(-1 * var(--r))); }
+  @media (pointer: coarse) { .stp-cut > .picture-keys { row-gap: 15px; } }   /* and then a thumb apart */
   .stp-cut .bracelet-action { flex: 1 1 5.7em; min-width: 0; }   /* one over the other where large text on a small phone would not fit side by side */
   .stp-cut .bracelet-action[data-state="failed"] { padding-inline: 2px; }
   .stp-cut .bracelet-action[data-state="failed"] .keepsake-ic { display: none; }
   .stp-cut .bracelet-action[data-state="failed"] .bg-keep-lab { white-space: normal; }
   .stp-cut .bg-keep-rest { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-  .stp-keep { display: flex; justify-content: flex-end; margin-top: -14px; }
   /* The handwritten doors answer a hover by pushing their drawn arrow on, never with a typed
      underline: a browser rule under Caveat looks like a web link pasted onto the clipping. */
   :is(.stp-pen-note, .stp-door) .cta-arrow { transition: transform .18s ease-out; }
@@ -17173,10 +17198,14 @@
     /* every song found, in Large text, the heading runs on under the note, so it goes back to the foot */
     body[data-text-size="large"] .stp-blot-hd:not(:has([data-sb-hiding])) ~ .stp-aside { position: static; padding: 2px 0 6px; }
   }
-  /* under the blotter: the album, the songs, and the drops as one picture (takeHomeAlbum in app.js) */
-  .stp-keep { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; }
-  .stp-keep > p { margin: 0; text-wrap: balance; font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); line-height: 1.5; color: var(--ink-soft); }
-  @media (max-width: 560px) { .stp-keep { flex-direction: column; align-items: stretch; } }
+  /* What each of the two big pictures takes, and its buttons: the album, the songs, and the drops as one (takeHomeAlbum in
+     app.js), and the month's pass. Nearer to what they are under than to what comes next. */
+  :is(.stp-home-keep, .stp-pass-keep) { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; margin-top: -8px; }
+  :is(.stp-home-keep, .stp-pass-keep) > p { margin: 0; text-wrap: balance; font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); line-height: 1.5; color: var(--ink-soft); }
+  @media (max-width: 640px) {
+    :is(.stp-home-keep, .stp-pass-keep) { flex-direction: column; align-items: stretch; }
+    :is(.stp-home-keep, .stp-pass-keep) .bracelet-action { flex: 1 1 0; }
+  }
   .stp-door { border: 0; background: none; padding: 2px 0; cursor: pointer; color: var(--stp-red); font-family: var(--hand); font-size: calc(18px + var(--text-size-adjust)); }
   .stp-door:hover { outline: none; }
   /* the sealed Daily's door is written on the page itself, so it takes the page's own red at night */

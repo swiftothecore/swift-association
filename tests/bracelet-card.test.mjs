@@ -87,13 +87,26 @@ test("a strand leaves its page's shadow behind, and by day a miss is inked so it
   assert.doesNotMatch(day, /fill="#fff" fill-opacity="0.26"/);
 });
 
-test("a highlighter is the album's color, or the title's own where a title names one, and the writing reads over it", () => {
-  const over = (rgba, paper) => { const [r, g, b, a] = rgba.match(/[\d.]+/g).map(Number); return [r, g, b].map((v, i) => v * a + paper[i] * (1 - a)); };
-  for (const title of ["All Too Well", "Maroon", "Lavender Haze", "Red", "The Black Dog"]) for (const hex of Object.values(ALBUM_COLORS).filter((c) => /^#\w{6}$/.test(c))) {
-    const [day, night] = songSwipe(title, hex);
-    assert.ok(contrast(over(day, [245, 239, 225]), [43, 39, 34]) >= 4.5, `${title} ${hex} by day`);
-    assert.ok(contrast(over(night, [42, 36, 27]), [236, 229, 214]) >= 4.5, `${title} ${hex} at night`);
+test("a won challenge's stamp is the one rubber stamp, and heavier than the one that stands under it", () => {
+  for (const dark of [false, true]) {
+    const svg = card({ verdict: { won: true, dark }, star: "<svg></svg>", story: "CLEAN COPY" }), stamps = [...svg.matchAll(/filter="url\(#stampInk\)">(<rect.*?)<\/g>/g)].map((m) => m[1]);
+    assert.equal(stamps.length, 2);
+    const [big, small] = ["DEFEATED", "CLEAN COPY"].map((words) => +/stroke-width="([\d.]+)"/.exec(stamps.find((s) => s.includes(words)))[1]);
+    assert.ok(big > small, `${big} and ${small}`);
   }
+});
+
+test("a highlighter is the album's color, or the title's own where a title names one, and the writing reads over it", () => {
+  const paper = [245, 239, 225], over = (rgba, paper) => { const [r, g, b, a] = rgba.match(/[\d.]+/g).map(Number); return [r, g, b].map((v, i) => v * a + paper[i] * (1 - a)); };
+  for (const title of ["All Too Well", "Maroon", "Lavender Haze", "Red", "The Black Dog"]) for (const hex of Object.values(ALBUM_COLORS).filter((c) => /^#\w{6}$/.test(c))) {
+    const [day, night, pool] = songSwipe(title, hex);
+    assert.ok(contrast(over(day, paper), [43, 39, 34]) >= 5, `${title} ${hex} by day`);
+    assert.ok(contrast(over(pool, over(day, paper)), [43, 39, 34]) >= 5, `${title} ${hex} at the ends, where it lies twice`);
+    assert.ok(contrast(over(night, [42, 36, 27]), [236, 229, 214]) >= 5, `${title} ${hex} at night`);
+  }
+  const vivid = (rgba) => { const c = over(rgba, [42, 36, 27]); return Math.max(...c) - Math.min(...c); };
+  for (const [title, hex] of [["Opalite", "#e07830"], ["gold rush", "#7a5a38"], ["Christmas Tree Farm", "#bcdcec"]]) assert.ok(vivid(songSwipe(title, hex)[1]) > 45, `${title} keeps its color at night`);
+  assert.equal(card({ headline: [{ v: "Maroon", l: "x", over: "x", song: "found", swipe: "red", pool: "blue" }] }).match(/stop-color="blue"/g).length, 4, "and the picture's ends are pooled in it");
   assert.notDeepEqual(songSwipe("Maroon", "#33447a"), songSwipe("Anti-Hero", "#33447a"));
   assert.deepEqual(songSwipe("Maroon", "#33447a"), songSwipe("Maroon", "#aa0000"), "maroon is maroon wherever it is filed");
   assert.match(app, /--swipe-day:\$\{byDay\}/, "the results page asks the same table");

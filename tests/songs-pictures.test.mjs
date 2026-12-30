@@ -32,7 +32,46 @@ test("a setlist never cuts a name: a long one takes a second line, and a page's 
     const from = said.findIndex((w) => song.startsWith(w) && w.length > 3);
     assert.equal(said.slice(from, said.indexOf("love", from)).join(" "), song);
   }
-  assert.ok(texts(list({ rows: [row(three)] })).some((t) => t.words === "Love Story + 22"));
+  assert.ok(texts(list({ rows: [row(three)] })).some((t) => t.words === "+ Love Story + 22"));
+});
+
+test("a list's titles are all one size, and so are its words, however long one of them is", () => {
+  const sizes = (svg, words) => [...new Set(texts(svg).filter((t) => words.includes(t.words)).map((t) => t.size))];
+  const songs = ["Red", "This Is Why We Can't Have Nice Things", "August"], words = ["love", "rollercoaster", "cobblestones"];
+  const svg = list({ rows: songs.map((song, i) => row(song, { word: words[i], crossed: true })) });
+  assert.equal(sizes(svg, songs).length, 1);
+  assert.deepEqual(sizes(svg, words), [20]);
+  const at = (said) => +new RegExp(` x="([-\\d.]+)"[^>]*>${said}</text>`).exec(svg)[1];
+  assert.ok(at("the song I gave") - at("rollercoaster") >= 13 * 12 + 40, "with the red cross's room kept between them");
+  const three = ["Our Song + Fearless + Mine", "Tim McGraw + Teardrops On My Guitar + Mary's Song (Oh My My My)"].map((song) => row(song)), hands = texts(list({ rows: three })).filter((t) => / \+ /.test(t.words));
+  assert.equal(new Set(hands.map((t) => t.size)).size, 1);
+});
+
+test("a challenge's list says how it came out, and One Of A Kind's names the song it was all for", () => {
+  const said = (over) => texts(list({ address: "swiftassociation.com/dare/one-of-a-kind", lead: "try it at", star: "<svg></svg>", ...over })).map((t) => t.words);
+  assert.ok(!said({}).includes("CHALLENGE"));
+  const lost = said({ verdict: { won: false, say: "not this time", why: "" }, needed: "20 needed" });
+  assert.ok(lost.includes("not this time") && lost.includes("20 needed"));
+  assert.ok(!said({ verdict: { won: false, say: "not this time", why: "a miss on page 4 ended it" }, needed: "9 needed" }).includes("9 needed"), "why it ended, where there is a reason");
+  const long = said({ verdict: { won: false, say: "not this time", why: "“rollercoaster” was real, and flagged on page 13" } });
+  assert.ok(long.includes("“rollercoaster” was real,") && long.includes("and flagged on page 13"), "a long reason takes a second line and stays on the paper");
+  const won = said({ verdict: { won: true, dark: false }, needed: "9 needed" });
+  assert.ok(won.includes("DEFEATED") && !won.includes("9 needed"));
+  const hunted = { v: "Lavender Haze", l: "never found", over: "the one song to find", song: "lost" };
+  for (const words of ["not this time", "the one song to find", "Lavender Haze", "never found"]) assert.ok(said({ verdict: { won: false, say: "not this time", why: "" }, hunted }).includes(words), words);
+});
+
+test("a list is scored, and called won or lost, as the run's own picture is", () => {
+  const el = { textContent: "", children: [] };
+  const meta = (card, results) => lift(APP, "setlistMeta", { gameType: "challenge", finishedStrand: { results }, currentMode: {}, pictureLook: () => ({ vars: {} }), $: (id) => (id === "recapPages" ? { children: [] } : el), multiRuleActive: () => false, impostorRuleActive: () => false,
+    cardSays: () => [], verdictMark: () => "", XMLSerializer: class {}, missesInked: String, buildCardMeta: () => ({ title: "x", stats: [], filename: "swift-x.png", ...card }) }).setlistMeta();
+  const verdict = { won: false, say: "not this time" };
+  const press = meta({ headline: [{ v: "0", l: "beads banked" }], stats: [{ v: "20", l: "needed" }], verdict }, [true, false]);
+  assert.deepEqual([press.count, press.needed, press.verdict], [{ v: "0", of: undefined, label: "beads banked" }, "20 needed", verdict]);
+  assert.deepEqual(meta({ headline: [{ v: "1/2", l: "pages cleared" }], verdict }, [true, false]).count, { v: 1, of: 2, label: "songs named" });
+  assert.equal(meta({ headline: [{ v: "3", l: "answers from", name: "The Tortured Poets Department" }], verdict }, [true, false]).count.label, "answers from one album");
+  const hunt = meta({ headline: [{ v: "Lavender Haze", l: "never found", song: "lost" }], verdict }, [true, true]);
+  assert.deepEqual([hunt.count.v, hunt.hunted.v], [2, "Lavender Haze"]);
 });
 
 test("no line of the page runs through a row, however tall the rows are", () => {
@@ -61,7 +100,7 @@ test("a challenge's list says where to try it, clear of the page's lines", () =>
 });
 
 test("a long title beside a big count takes two lines on the home album's slip, not three", () => {
-  const title = "We Are Never Ever Getting Back Together", svg = buildHomeSVG({ ...LOOK, album: "Red", says: ["x"], count: { v: "4,312", label: "right answers" }, sleeve: '<svg viewBox="0 0 160 104"></svg>', dropDefs: "",
+  const title = "We Are Never Ever Getting Back Together", svg = buildHomeSVG({ ...LOOK, says: ["x"], count: { v: "4,312", label: "right answers" }, sleeve: '<svg viewBox="0 0 160 104"></svg>', dropDefs: "",
     songs: [title, "22", "Red"].map((t) => ({ title: t, count: 60, ink: "#123456" })), drops: [], found: 1, foundSays: "of 289", over: "x" }, "");
   const lines = [...svg.matchAll(/<text [^>]*fill="#123456"[^>]*>(.*?)<\/text>/g)].map((m) => m[1]);
   assert.deepEqual([lines.length, lines.slice(0, 2).join(" ")], [4, title]);
@@ -69,9 +108,12 @@ test("a long title beside a big count takes two lines on the home album's slip, 
 
 test("every one of the three pictures is readable, and a perfect one has the gold", () => {
   const quilt = (over) => buildQuiltSVG({ ...LOOK, title: "My album quilt", says: ["one line", "and another"], quilt: '<svg viewBox="-1 -1 638 624"></svg>', count: { v: 10, of: 12, label: "sewn in, 5 in gold" }, last: "", over: "November 17, 2026", ...over }, "");
-  const home = buildHomeSVG({ ...LOOK, album: "The Tortured Poets Department", says: ["The album I’ve answered with the most so far."], count: { v: "4,312", label: "right answers" }, sleeve: '<svg viewBox="0 0 160 104"></svg>', dropDefs: "",
+  const home = buildHomeSVG({ ...LOOK, says: ["The album I’ve answered with the most."], count: { v: "4,312", label: "right answers" }, sleeve: '<svg viewBox="0 0 160 104"></svg>', dropDefs: "",
     songs: ["We Are Never Ever Getting Back Together", "22", "Red"].map((title) => ({ title, count: 1200, ink: "#333" })), drops: STUDIO_ALBUMS.map((name) => ({ art: '<svg viewBox="0 0 76 66"></svg>', name: "Taylor Swift", got: "5/16" })), found: 125, foundSays: "of 289 Taylor Swift songs named so far", over: "November 17, 2026" }, "");
   [list(), list({ perfect: true }), quilt(), quilt({ last: "The Tortured Poets Department was the last one: 13/13 on Hard." }), home].forEach(readable);
+  // The sleeve says which album it is, so the page's own writing does not.
+  assert.equal(texts(home)[3].words, "My home album");
+  assert.match(app, /says: \["The album I’ve answered with the most\."\]/);
   const gold = F.inks(LOOK).gold;
   assert.ok(list({ perfect: true }).includes(gold) && !list().includes(gold));
   assert.ok(quilt({ perfect: true }).includes(gold) && !quilt().includes(gold));

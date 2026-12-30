@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { lift } from "./helpers/lift.mjs";
 import { sharePicture } from "../js/share.js";
+import { colorOf, plainHex, rasterisePng } from "../js/pictureframe.js";
 
 const APP = "../../js/app.js", src = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
 const settled = () => new Promise(setImmediate);
@@ -15,8 +16,8 @@ const button = (word) => {
 /* A page with a pair of buttons on it. `phone` can share pictures; the rest is how each way out answers. */
 function page({ phone = false, copyPng = async (draw) => { await draw(); }, downloadPng, sharePicture = async () => "shared", draw = async () => "png" } = {}) {
   const got = { said: [], notes: [], laid: [], saved: [], sheet: [], kept: 0, drawn: 0, timers: [], failedNote: false };
-  const nodes = { first: button(phone ? "Share" : "Copy"), save: button("Save"), toastLayer: { querySelectorAll: () => (got.failedNote ? [{ querySelector: () => ({ textContent: "The picture wouldn’t save" }) }] : []) } };
-  const env = { $: (id) => nodes[id], pictureAtWork: null, UNSAVED: "The picture wouldn’t save", console: { warn() {} }, keepsakeLabel: (btn) => btn.label,
+  const nodes = { first: button(phone ? "Share" : "Copy"), save: button("Save"), other: button("Copy"), toastLayer: { querySelectorAll: () => (got.failedNote ? [{ querySelector: () => ({ textContent: "The picture wouldn’t save" }) }] : []) } };
+  const env = { $: (id) => nodes[id], pictureAtWork: null, lastCopied: null, UNSAVED: "The picture wouldn’t save", console: { warn() {} }, keepsakeLabel: (btn) => btn.label,
     PICTURE_SAYS: { copied: ["Copied", "Picture copied."], shared: ["Shared", "Picture shared."], saved: ["Saved", "Picture saved."] },
     canSharePictures: () => phone, touchFirst: () => phone, fontFaceCss: async () => "", copyPng,
     downloadPng: downloadPng || (async (draw, name) => { await draw(); got.saved.push(name); }), sharePicture: (png, name, words) => { got.sheet.push([png, name, words]); return sharePicture(); },
@@ -24,7 +25,9 @@ function page({ phone = false, copyPng = async (draw) => { await draw(); }, down
     sayKept: (w) => got.said.push(w), layPicture: (png, went) => got.laid.push([png, went]), setTimeout: (fn) => got.timers.push(fn) };
   let run = "one";
   const { offerPicture } = lift(APP, ["offerPicture", "takePicture", "setKeepsakeLabel"], env);
-  offerPicture("first", "save", () => { if (!run) return null; const mine = run; return { noun: "bracelet", filename: mine + ".png", words: "a line and a link", draw: () => { got.drawn++; return draw(); }, kept: () => got.kept++ }; });
+  const take = () => { if (!run) return null; const mine = run; return { noun: "bracelet", filename: mine + ".png", words: "a line and a link", draw: () => { got.drawn++; return draw(); }, kept: () => got.kept++ }; };
+  offerPicture("first", "save", take);
+  offerPicture("other", null, take);   // the only button of another picture on the page
   const press = (which, e = {}) => nodes[which].on.click(e), says = (which) => [nodes[which].label.textContent, nodes[which].attrs["data-state"] || ""];
   return { ...nodes, got, press, says, play: (next) => { run = next; } };
 }
@@ -73,6 +76,31 @@ test("a second press on a button is dropped, and one on the other waits its turn
   ready();
   await Promise.all(all);
   assert.deepEqual([got.said, got.saved], [["Picture copied.", "Picture saved."], ["one.png"]]);
+});
+
+test("a copy asks for the clipboard inside the press, whatever is still being drawn", async () => {
+  let ready, asked = 0;
+  const { got, press } = page({ copyPng: async (render) => { asked++; await render(); }, draw: () => (got.drawn > 1 ? "png" : new Promise((yes) => { ready = () => yes("png"); })) });
+  const saving = press("save");
+  await settled();
+  const copying = press("first");
+  assert.equal(asked, 1, "a browser may refuse one asked for any later");
+  await settled();
+  assert.equal(got.drawn, 1, "but two pictures are not drawn at once");
+  ready();
+  await Promise.all([saving, copying]);
+  assert.deepEqual([got.said, got.saved, got.drawn], [["Picture saved.", "Picture copied."], ["one.png"], 2]);
+});
+
+test("a copy that a later one took the place of says nothing and saves nothing", async () => {
+  let refuse;
+  const write = (render) => { refuse?.(new Error("another write")); return new Promise((yes, no) => { refuse = no; render().then(yes); }); };   // as Safari does
+  let ready;
+  const { press, says, got } = page({ copyPng: write, draw: () => (ready ? "png" : new Promise((yes) => { ready = yes; })) });
+  const one = press("first");
+  await settled();
+  await Promise.all([one, press("other")]);
+  assert.deepEqual([got.saved, got.notes, got.said, says("first"), says("other")], [[], [], ["Picture copied."], ["Copy", ""], ["Copied", "kept"]]);
 });
 
 test("a page with nothing to take yet does nothing", async () => {
@@ -134,15 +162,46 @@ test("a saved picture is named for what was played, in small letters, digits, an
 test("the line with a shared run says how it went and links to the same thing", () => {
   const { yourTurn, outOf } = new Function("SITE_URL", src.match(/^const yourTurn = [^]*?^const outOf = .*$/m)[0] + "\nreturn { yourTurn, outOf };")("https://x.y");
   const line = (over) => lift(APP, "runWords", { yourTurn, outOf, SITE_URL: "https://x.y", TOTAL_ROUNDS: 13, roundResults: [true, false, true], todayKey: () => "2026-12-28", dailyRunDate: null, focusAlbum: null,
-    albumInWords: (a) => (a === "Taylor Swift" ? "her debut album" : a), fmtTimeFine: () => "3:13.35", buildShareString: (d) => `the day ${d}`, friendLink: () => "the friend link", challengeCard: null,
+    albumInWords: (a) => (a === "Taylor Swift" ? "her debut album" : a), fmtTimeFine: () => "3:13.35", dailyShareText: (d) => `what the tag copies for ${d}`, guestName: () => "Olivia Rodrigo", challengeCard: null,
     CHALLENGE_BY_ID: { "vanishing-word": { id: "vanishing-word", name: "Vanishing Word" } }, currentChallenge: { id: "vanishing-word" }, infiniteVariant: "3lives", ...over }).runWords();
   const game = "Swift to the Song Association";
   assert.equal(line({ gameType: "classic" }), `I got 2 of 13 in ${game}. Your turn: https://x.y`);
   assert.equal(line({ gameType: "classic", roundResults: Array(13).fill(true) }), `I got all 13 in ${game}. Your turn: https://x.y`);
-  assert.equal(line({ gameType: "album", focusAlbum: "Taylor Swift" }), `I got 2 of 13 on her debut album in ${game}. Your turn: https://x.y`);
-  assert.equal(line({ gameType: "daily" }), "the day 2026-12-28\nthe friend link");
+  assert.equal(line({ gameType: "album", focusAlbum: "Taylor Swift" }), `I got 2 of 13 on her debut album in ${game}. Your turn: https://x.y/album-focus`);
+  assert.equal(line({ gameType: "guest" }), `I got 2 of 13 on Olivia Rodrigo in ${game}. Your turn: https://x.y/guests`);
+  assert.equal(line({ gameType: "daily" }), "what the tag copies for 2026-12-28", "one text for the tag and the picture");
   assert.equal(line({ gameType: "infinite", infiniteVariant: "sudden" }), `I reached page 3 of a Sudden Death run in ${game}. Your turn: https://x.y`);
   assert.equal(line({ gameType: "challenge", challengeCard: { won: false, dark: true } }), `The dark side of Vanishing Word beat me in ${game}. Your turn: https://x.y/dare/vanishing-word`);
+});
+
+test("a color is read off its own words, and a canvas is asked only about the rest", (t) => {
+  assert.deepEqual(["#b23a3a", "#abc", "rgb(1, 2, 3)", "rgba(1, 2, 3, 0.5)", "color(srgb 1 0.5 0 / 0.25)"].map(colorOf), [[178, 58, 58, 1], [170, 187, 204, 1], [1, 2, 3, 1], [1, 2, 3, 0.5], [255, 128, 0, 0.25]]);
+  assert.equal(plainHex("color(srgb 0.2 0.4 0.6)", "#000000"), "#336699");
+  let pixel = [9, 8, 7, 255];
+  globalThis.document = { createElement: () => ({ getContext: () => ({ fillRect() {}, getImageData: () => ({ data: pixel }) }) }) };
+  t.after(() => { delete globalThis.document; });
+  assert.equal(plainHex("oklch(0.5 0.1 20)", "#43301a"), "#090807");
+  pixel = [0, 0, 0, 0];
+  assert.deepEqual([plainHex("oklch(0.5 0.1 20)", "#43301a"), plainHex("", "#43301a")], ["#43301a", "#43301a"], "a canvas that says nothing is not black ink");
+});
+
+test("a picture that comes out empty is drawn once more, and then fails", async (t) => {
+  const file = (w, h) => { const b = new DataView(new ArrayBuffer(33)); b.setUint32(16, w); b.setUint32(20, h); return new Blob([b]); };
+  let files, drawn = 0;
+  globalThis.Image = class { set src(_) { this.naturalWidth = 20; this.naturalHeight = 10; queueMicrotask(() => this.onload()); } };
+  globalThis.document = { createElement: () => ({ getContext: () => ({ drawImage() { drawn++; } }), toBlob(done) { done(files.shift()); } }) };
+  t.after(() => { delete globalThis.Image; delete globalThis.document; });
+  const good = file(20, 10), svg = '<svg width="10" height="5"></svg>';
+  files = [good]; assert.equal(await rasterisePng(svg), good);
+  files = [file(1, 1), good]; assert.equal(await rasterisePng(svg), good);
+  assert.equal(drawn, 3);
+  files = [null, file(1, 1)]; await assert.rejects(rasterisePng(svg), /came out empty/);
+});
+
+test("a page from the version before still finishes what it was doing", () => {
+  const said = [], env = { resultsSayTimer: 0, $: () => null, sayAfresh: (el) => said.push(el) };
+  lift(APP, "sayKept", env).sayKept("Picture copied.");
+  assert.deepEqual(said, []);
 });
 
 test("what is said about a picture has a line of its own on every page, that an open sheet does not shut", () => {

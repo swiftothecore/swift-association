@@ -102,14 +102,12 @@ import {
   centreStrand, trinketPreviewSVG, beadPreviewSVG, randomTrinketForBead, streakStrandSVG, SEALED_STREAK_BEAD,
 } from "./bracelet.js";
 import { wordCube, wordInks, wordStrand, wordTurn, wordWidth } from "./wordbeads.js";
-import {
-  exportBraceletCard, copyBraceletCard, renderCardPng, buildCardSVG, missesInked,
-} from "./braceletcard.js";
-import { ADDRESS, fontFaceCss, measureText, inkPast, inkIn, copyPng, downloadPng } from "./pictureframe.js";
+import { renderCardPng, buildCardSVG, missesInked } from "./braceletcard.js";
+import { ADDRESS, fontFaceCss, measureText, inkPast, inkIn, plainHex, copyPng, downloadPng } from "./pictureframe.js";
 import { coverPng, readCover } from "./coverpicture.js";
 import { HEART_HANDS_SVG } from "./hearthands.js";
 import { songSwipe } from "./songswipe.js";
-import { exportBackCard, copyBackCard, renderBackPng, buildBackSVG, BACK_NOTES, BACK_ASKS } from "./backcard.js";
+import { renderBackPng, buildBackSVG, BACK_NOTES, BACK_ASKS } from "./backcard.js";
 import { renderCluePng } from "./cluecard.js";
 import { renderClipPng } from "./clipcard.js";
 import { renderPassPng } from "./passcard.js";
@@ -3085,10 +3083,13 @@ function endCoverAdmire() {
 const COVER_TAG_SAYS = { "Copying…": "…", "Saving…": "…", "Drawing…": "…", "Couldn’t save": "failed" };
 function dressCoverPicture() {
   const tag = $("coverPictureTab"), cover = document.querySelector("#loading .nb-cover");
-  tag.hidden = !cover.querySelector(".cover-sticker");
+  if (!tag || !cover.querySelector(".cover-sticker")) return;   // a page from the version before this one has no such tag
+  onceCoverIsPainted(() => { tag.hidden = false; });
   if (tag.wordKey) return;   // tied on once already
   if (canSharePictures()) {
     keepsakeLabel(tag).textContent = "share";
+    // the paper plane of every other Share button (SHARE_MARK), at the tag's own size and stroke
+    tag.querySelector(".nb-open-tab-art").innerHTML = `<path class="ink" d="M3.4 8.3 L20.6 0.8 L15.4 17.2 L10.7 11 Z M10.7 11 L20.6 0.8"/>`;
     tag.setAttribute("aria-label", "Share a picture of the cover");
   }
   tag.wordKey = (text, state) => {
@@ -3102,6 +3103,24 @@ function dressCoverPicture() {
     return { noun: "notebook", filename: pictureFile("notebook cover", todayKey()), draw: () => coverPng(look, seen),
       words: yourTurn("This is the cover of my notebook in Swift to the Song Association.") };
   });
+}
+
+/* Stickers are slow to paint the first time in Safari, the full set's foil most of all, and until they are down no picture can
+   be made: the page froze at the press for as long as the paint took, and what came out could be black or empty. No frames
+   are handed out while the paint is going on, so the tag waits for them to come steadily. With the foil it starts late,
+   and the tag is tied on about when the light has crossed the stickers. */
+function onceCoverIsPainted(then) {
+  const enough = document.documentElement.hasAttribute("data-sticker-holo") ? 1200 : 300;
+  let last = 0, steady = 0;
+  const frame = (now) => {
+    if (!admiringCover()) return;   // opened again before that
+    const gap = last ? now - last : 0;
+    last = now;
+    steady = gap > 100 ? 0 : steady + gap;
+    if (steady >= enough) then();
+    else requestAnimationFrame(frame);
+  };
+  requestAnimationFrame(frame);
 }
 
 function closeCoverAdmire() {
@@ -3731,7 +3750,7 @@ function renderStats(lastScore, viewMode = "all") {
       open();
     });
   });
-  if ($("homeSaveBtn")) offerPicture("homeCopyBtn", "homeSaveBtn", takeHomeAlbum);
+  if ($("homeSaveBtn")) offerPicture("homeCopyBtn", "homeSaveBtn", ofNotebook(takeHomeAlbum));
   // The graph counts games, so its door lands on the take sheet, where they are listed.
   el.querySelector("[data-open-records]")?.addEventListener("click", () => {
     openRecords("stats");
@@ -3739,8 +3758,8 @@ function renderStats(lastScore, viewMode = "all") {
   });
   el.querySelectorAll("[data-daily-date]").forEach((b) =>
     b.addEventListener("click", () => openArchivedDaily(b.dataset.dailyDate)));
-  if ($("clipCopyBtn")) offerPicture("clipCopyBtn", "clipSaveBtn", nemesisPicture);
-  if ($("passCopyBtn")) offerPicture("passCopyBtn", "passSaveBtn", passPicture);
+  if ($("clipCopyBtn")) offerPicture("clipCopyBtn", "clipSaveBtn", ofNotebook(nemesisPicture));
+  if ($("passCopyBtn")) offerPicture("passCopyBtn", "passSaveBtn", ofNotebook(passPicture));
   // The month at either end switches its own arrow off, and the other one takes the focus.
   const navs = [".stp-dp-nav-prev", ".stp-dp-nav-next"];
   [-1, 1].forEach((step, i) => el.querySelector(navs[i])?.addEventListener("click", (e) => {
@@ -3765,7 +3784,7 @@ function refreshStatsLayout(force = false) {
   const focused = document.activeElement;
   // Those that carry no view, album or date of their own to be found again by.
   const lone = [".stp-dp-nav-prev", ".stp-dp-nav-next", ".stp-blot-hd .stp-door", ".stp-graph-door", ".stp-pen-note", ".stp-ps-st",
-    ".stp-dp-go", "button.stp-dp-box.is-today", "[data-go-play]", "#clipCopyBtn", "#clipSaveBtn", "#passCopyBtn", "#passSaveBtn"];
+    ".stp-dp-go", "button.stp-dp-box.is-today", "[data-go-play]", "#clipCopyBtn", "#clipSaveBtn", "#homeCopyBtn", "#homeSaveBtn", "#passCopyBtn", "#passSaveBtn"];
   const control = el.contains(focused) ? {
     mode: focused.dataset.statmode, album: focused.dataset.songbookAlbum,
     date: focused.dataset.dailyDate, lone: lone.find((q) => focused.matches?.(q)),
@@ -4536,6 +4555,11 @@ function statsLifetimeHTML(W, sealedDates = [], clip = "") {
         songs.map((x) => `<li style="--era:${albumColor(albumOfTitle(x.key)) || "#6f675a"}"><span>${escapeHtml(censor(x.key))}</span> <i>×${fmtN(x.count)}</i></li>`).join("") + `</ol>` : "") +
       `</div></div></div>`);
   }
+  // The album, the songs, and the drops as one picture. Its buttons stand under the last of the three, and on a phone, where that is
+  // four screens further down with the Daily pass right under it, beneath the album itself.
+  const homeKeep = album && songs.length > 2 ? `<div class="stp-item stp-w6 stp-o${phone ? 2 : 6} stp-home-keep"><p>Your home album, top songs, and songs found, in one picture.</p>` +
+    pictureButtons("homeCopyBtn", "homeSaveBtn", "home album") + `</div>` : "";
+  if (phone) out.push(homeKeep);
   if (m.roundsTotal || Object.keys(t.words).length) out.push(statsStampsHTML(m, t, !!album));
   out.push(clip);
   const { found, total, order } = songsFound(t);
@@ -4547,9 +4571,8 @@ function statsLifetimeHTML(W, sealedDates = [], clip = "") {
       // the songbook's own words for them, and it opens on just those
       `<button type="button" class="stp-door" data-open-songbook="stats"${left ? " data-sb-hiding" : ""}>${left ? `${left} still hiding` : "open the songbook"} ${CTA_ARROW}</button></div>` +
       statsBlotterHTML(order, found, total, W, phone) + `<p class="stp-aside">tap a drop for its songs</p></div></div>`);
-    if (album && songs.length > 2) out.push(`<div class="stp-item stp-w6 stp-o6 stp-keep"><p>Your home album, top songs, and songs found, in one picture.</p>` +
-      pictureButtons("homeCopyBtn", "homeSaveBtn", "home album") + `</div>`);
   }
+  if (!phone) out.push(homeKeep);
   // The daily: its monthly pass, a box a day, punched through for every daily finished.
   out.push(statsDailyPassHTML(d, sealedDates));
   return out.join("");
@@ -4688,7 +4711,7 @@ function statsDailyPassHTML(streak, sealedDates = statsSealedDailyDates()) {
     `<div class="stp-dp-grid stp-dp-dows">${dows}</div><div class="stp-dp-grid stp-dp-boxes">${boxes}</div>` +
     `<p class="stp-dp-terms"><span class="stp-dp-wide">monthly pass · </span>star punch for 13/13${streak.lastPlayed ? " · tap a punch to reopen it" : ""}</p></div>` +
     `<div class="stp-dp-stub">${stub}</div></div></div></div>` +
-    (monthPunched() ? `<div class="stp-item stp-w6 stp-o7 stp-keep">${pictureButtons("passCopyBtn", "passSaveBtn", "monthly pass", { small: true })}</div>` : "");
+    (monthPunched() ? `<div class="stp-item stp-w6 stp-o7 stp-pass-keep"><p>Your ${MONTH_NAMES[mm - 1]} Dailies, in one picture.</p>${pictureButtons("passCopyBtn", "passSaveBtn", "monthly pass")}</div>` : "");
 }
 
 /* ---------- Infinite: race bibs ----------
@@ -5995,6 +6018,8 @@ function toastBeat() {
   // A window made smaller takes seats away, and what has lost its seat goes back to waiting for one.
   toasts.forEach((t) => { if (t.matches(".is-up:not(.leaving)") && !t.getClientRects().length) t.classList.remove("is-up"); });
   toastClock = setTimeout(toastBeat, TOAST_BEAT_MS);
+  const print = toasts.find((t) => t.matches(".toast-picture.is-up:not(.leaving)"));
+  if (print && !toastFits(layer, print)) sendToasts([print]);   // and so may a picture have lost the room it was cut to
   const now = performance.now();
   // A page that was put to sleep wakes to one very long beat, and nobody was reading through it.
   const beat = Math.min(now - toastBeatAt, 4 * TOAST_BEAT_MS);
@@ -6019,12 +6044,29 @@ function toastBeat() {
   if (now < toastLandAt || toastThisVerdict) return;
   // One on its way out keeps its seat until it has gone.
   const seats = toastSeats(layer) - toasts.filter((t) => t.matches(".is-up")).length;
-  const next = toasts.filter((t) => !t.matches(".is-up")).slice(0, seats > 0 ? 1 : 0);   // dealt one at a time
+  const next = toasts.filter((t) => !t.matches(".is-up")).slice(0, seats > 0 ? 1 : 0).filter((t) => toastFits(layer, t));   // dealt one at a time
   next.forEach((t) => { t.classList.add("is-up"); toastAge.set(t, -TOAST_LAND_MS); });
   if (next.length) toastLandAt = now + TOAST_DEAL_MS;
   if (page && next.length) toastThisVerdict = true;
   // The set turning to foil is the one moment the light should catch it unasked, so it waits to be watched.
   if (next.some((t) => t.matches(".toast-last-sticker"))) setTimeout(sweepHolo, TOAST_LAND_MS + 400);
+}
+/* The seats are counted for cards, and a picture can stand as tall as three of them, so with one in the stack the height is
+   what counts: nothing may reach the buttons in the top corner of the desk. The picture is cut to the room there is, down to a
+   size it can still be made out at. Under that it waits for one of the others to go, and so does a card that would land over
+   the buttons on top of it. It is read off the layout and not a rect, which has the glide and the tilt in it. */
+const PICTURE_LEAST = 110, TOAST_CLEAR = 18;   // 18 clears the tape, and the corner a tilt lifts
+function toastFits(layer, t) {
+  const picture = t.matches(".toast-picture"), waiting = !t.matches(".is-up");
+  if (!picture && !layer.querySelector(".toast-picture.is-up:not(.leaving)")) return true;
+  if (waiting) t.classList.add("is-up");
+  const img = picture && t.querySelector("img");
+  if (img && waiting) img.style.maxHeight = "";   // once it is down it is only ever cut further, or it would grow as the others leave
+  const over = $("settingsGear").getBoundingClientRect().bottom + TOAST_CLEAR - layer.offsetTop;
+  const tall = img ? img.offsetHeight - Math.max(0, over) : 0, fits = over <= 0 || tall >= PICTURE_LEAST;
+  if (img && fits && over > 0) img.style.maxHeight = tall + "px";
+  if (waiting) t.classList.remove("is-up");
+  return fits;
 }
 /* An ending prints the names of everything its run won, so when the player leaves it, for a new run or for
    any other page, its toasts go too: the ones that are up slide off, and the ones still waiting are dropped.
@@ -12182,7 +12224,7 @@ function renderBonusPage() {
     `<div class="bonus-shelf">` +
       `<h3 class="bonus-shelf-label">${bonusShelfLabel()}</h3>` +
       `<div class="zine-row">` + shelf + `</div>` +
-      (shelfPlayed() < PICTURE_FROM ? bonusCharmsLink() : `<div class="keep-row">${pictureButtons("shelfCopyBtn", "shelfSaveBtn", "bonus shelf")}${bonusCharmsLink()}</div>`) +
+      (shelfPlayed() < SHELF_FROM ? bonusCharmsLink() : `<div class="keep-row">${pictureButtons("shelfCopyBtn", "shelfSaveBtn", "bonus shelf")}${bonusCharmsLink()}</div>`) +
     `</div>`;
 
   el.querySelectorAll(".zine-tile").forEach((b) =>
@@ -12190,7 +12232,7 @@ function renderBonusPage() {
   // The big cover is the largest thing on the page, so it does what Play does. A pointer's shortcut
   // only: it is a picture to a screen reader, and Play is the button.
   el.querySelector(".zine-leaf-art .zine-cover").addEventListener("click", () => $("bonusPlayBtn")?.click());
-  if ($("shelfCopyBtn")) offerPicture("shelfCopyBtn", "shelfSaveBtn", shelfPicture);
+  if ($("shelfCopyBtn")) offerPicture("shelfCopyBtn", "shelfSaveBtn", ofNotebook(shelfPicture));
   $("bonusCharmsBtn").addEventListener("click", () => openAchievements("bonus", "bonus"));
   if ($("bonusPlayBtn")) $("bonusPlayBtn").addEventListener("click", () => {
     const pick = bonusPicked();
@@ -16061,7 +16103,7 @@ function wireClueRow() {
     const { n, pics, story } = pages[clueAt], link = `${SITE_URL}/play/so-many-signs`, look = pictureLook();
     return { noun: "clue", filename: pictureFile("so many signs", `clue ${n}`, pictureDate(bonusBackRun?.at)),
       words: `Which Taylor Swift song is this? Play So Many Signs: ${link}`,
-      draw: () => renderCluePng({ ...look, pics: pics.map((i) => signsData.marks[i] || ""), story, address: link.replace(/^https?:\/\//, "") }) };
+      draw: () => renderCluePng({ ...look, pics: pics.map((i) => signsData.marks[i] || ""), story, footer: pictureDay(pictureDate(bonusBackRun?.at)), address: link.replace(/^https?:\/\//, "") }) };
   });
 }
 
@@ -17499,7 +17541,7 @@ function renderChallengesPage() {
         `<div class="chall-detail" id="challDetail"></div>` +
       `</div>` +
     `</div>` +
-    (defeated >= PICTURE_FROM ? `<div class="keep-row"><span>${full ? "all" : "your"} ${defeated} seals on one page</span>${pictureButtons("sealsCopyBtn", "sealsSaveBtn", "wax seals")}</div>` : "");
+    (defeated >= SEALS_FROM ? `<div class="keep-row"><span>${full ? "All" : "Your"} ${defeated} seals, in one picture.</span>${pictureButtons("sealsCopyBtn", "sealsSaveBtn", "wax seals")}</div>` : "");
 
   const el = $("challengesBody");
   el.innerHTML = html;
@@ -17563,7 +17605,7 @@ function renderChallengesPage() {
         now.addEventListener("blur", settle, { once: true });
       }
     }));
-  if ($("sealsCopyBtn")) offerPicture("sealsCopyBtn", "sealsSaveBtn", sealsPicture);
+  if ($("sealsCopyBtn")) offerPicture("sealsCopyBtn", "sealsSaveBtn", ofNotebook(sealsPicture));
 
   selectChallenge(challSelectedId);
 }
@@ -18118,10 +18160,12 @@ function trackRecordRows() {
   const board = loadTracks();
   const played = Object.keys(board).filter((a) => board[a] && board[a].plays);
   if (!played.length) return [bonusRunLength({ id: "track-by-track" })];
-  let bestAlbum = played[0];
-  for (const a of played) if (board[a].best < board[bestAlbum].best) bestAlbum = a;
-  const runs = played.reduce((n, a) => n + (board[a].plays || 0), 0);
-  return [[`best ${fmtTimeFine(board[bestAlbum].best)}`, sleeveName(bestAlbum)], [`played ${runs}`]];
+  const runs = played.reduce((n, a) => n + (board[a].plays || 0), 0), fast = trackFastest(board);
+  return [...(fast ? [[`best ${fmtTimeFine(board[fast].best)}`, sleeveName(fast)]] : []), [`played ${runs}`]];
+}
+// The album with the lowest time, or "" while none has one.
+function trackFastest(board) {
+  return Object.keys(board).filter((a) => trackTimed(board[a])).sort((a, b) => board[a].best - board[b].best)[0] || "";
 }
 
 /* ---------- The picker, which is also the board ----------
@@ -18156,7 +18200,7 @@ function trackBoardPicture() {
   const sleeves = albums.map((a) => { const done = trackTimed(board[a]); return { done, svg: albumSleeve(a, albumColor(a) || "#999999", done ? fmtTimeFine(board[a].best) : "", size) }; });
   const meta = { ...pictureLook(), sleeves, footer: pictureDay(dateKey) }, done = sleeves.filter((s) => s.done).length;
   return { noun: "album board", filename: pictureFile("track by track", `${done} of ${albums.length} albums`, dateKey), draw: () => renderTrackBoardPng(meta),
-    words: yourTurn(`I’ve written out ${outOf(done, albums.length)} Taylor Swift albums, track by track, from memory.`, `${SITE_URL}/play/track-by-track`) };
+    words: yourTurn(`I’ve written out ${outOf(done, albums.length)} Taylor Swift albums in Swift to the Song Association, track by track from memory.`, `${SITE_URL}/play/track-by-track`) };
 }
 
 let trackFontsSettled = false;
@@ -18718,7 +18762,7 @@ function wireTrackKeep() {
 function trackPicture() {
   const meta = buildTrackMeta(), { album, secs, total } = trackCard;
   return { noun: "album sheet", filename: meta.filename, draw: () => renderTrackPng(meta),
-    words: yourTurn(`I wrote out all ${total} tracks of ${albumInWords(album)} in ${fmtTimeFine(secs)}, from memory.`, `${SITE_URL}/play/track-by-track`) };
+    words: yourTurn(`I wrote out all ${total} tracks of Taylor Swift’s ${albumInWords(album).replace(/^her /, "")} from memory in ${fmtTimeFine(secs)}, in Swift to the Song Association.`, `${SITE_URL}/play/track-by-track`) };
 }
 function buildTrackMeta() {
   const { album, secs, total, wrong, rec, slow } = trackCard, dateKey = pictureDate(trackCard.at), beat = rec.isBest && rec.plays > 1;
@@ -18729,7 +18773,7 @@ function buildTrackMeta() {
     // The sleeve carries no time here: the one beside it is this run's, and on a slower run the label's would be another.
     sleeve: albumSleeve(album, albumColor(album) || "#999999", "", commonNameSize(trackAlbums(trackIndexNow()).map(sleeveName))),
     // A record with a second edition says which it was: 1989 has thirteen tracks on one and twenty-one on the other.
-    edition: [trackEdition(album), total + " tracks"].filter(Boolean).join(" · ").replace(/^./, (c) => c.toUpperCase()),
+    edition: [trackEdition(album).replace(/'/g, "’"), total + " tracks"].filter(Boolean).join(" · ").replace(/^./, (c) => c.toUpperCase()),
     time: fmtTimeFine(secs), wrong, beat, remark,
     facts: [wrong ? wrong + (wrong === 1 ? " wrong guess" : " wrong guesses") : "no wrong guesses", beat ? `old best ${fmtTimeFine(rec.was)}` : rec.isBest ? "a time to beat" : `best so far ${fmtTimeFine(rec.best)}`],
     pause: slow.title ? `longest pause: ${censor(slow.title)}, ${trackSecsSaid(slow.secs, 1)}` : "",
@@ -19118,7 +19162,7 @@ function renderAlbumFocusPage() {
     });
   });
   $("afInkPot").addEventListener("click", openInkTray);
-  if ($("quiltSaveBtn")) offerPicture("quiltCopyBtn", "quiltSaveBtn", () => takeQuilt());
+  if ($("quiltSaveBtn")) offerPicture("quiltCopyBtn", "quiltSaveBtn", ofNotebook(() => takeQuilt()));
   // The labels are laid out from measured lettering, so one drawn before its faces arrived is drawn again, once.
   if (!quiltFacesAsked && document.fonts && !QUILT_FACES.every((face) => document.fonts.check(face))) {
     quiltFacesAsked = true;
@@ -21248,12 +21292,9 @@ function resultsSaid() {
 }
 
 // ---- Bracelet-as-PNG keepsake ----
-// The finished strand on screen is a bare SVG; on its own it exports as a lonely
-// sliver. buildCardMeta gathers everything the export needs to frame it as a torn
-// notebook page: the run's headline + stat chips, the live colour tokens (so the
-// card matches whatever paper and palette is active), and the exact
-// strand markup already on the results screen, reused verbatim so the keepsake is
-// pixel-identical to what the player just saw.
+// The strand on a taped page of the notebook, with the score under it and the rest of the run in a row. buildCardMeta says
+// what goes on it, and js/braceletcard.js lays it out.
+
 // What the run left you holding, for the corner of its picture, as its results page shows it: the album's patch as it is
 // sewn now, or the guest's pass, cream until they let you in and in their own color after.
 function cardKeep() {
@@ -21296,9 +21337,8 @@ function guestPassPicture(g) {
   const sticker = st && g.stick
     ? stickerArt(st).replace(/<svg[^>]*>([\s\S]*)<\/svg>/, (all_, art) => `<svg x="${(108 - g.stick.right * sw - side).toFixed(2)}" y="${(H - 48 - g.stick.up * sw - side).toFixed(2)}" width="${side.toFixed(2)}" height="${side.toFixed(2)}" viewBox="0 0 100 100" overflow="visible">` +
         `<g filter="url(#${u}cut)"><g transform="rotate(${g.stick.turn} 50 50)">${art}</g></g></svg>`) : "";
-  const [r0, r1] = into ? ["#fbf8f0", "#ece5d6"] : ["#fbf8f0", "#ece5d6"];
   return { kind: "pass", w: 104, h: H, svg: `<svg viewBox="0 0 104 ${H}" overflow="visible"><defs>` +
-    `<linearGradient id="${u}lam" x1=".25" y1="0" x2=".75" y2="1"><stop offset="0" stop-color="${r0}"/><stop offset=".55" stop-color="${r1}"/><stop offset="1" stop-color="#f4eee2"/></linearGradient>` +
+    `<linearGradient id="${u}lam" x1=".25" y1="0" x2=".75" y2="1"><stop offset="0" stop-color="#fbf8f0"/><stop offset=".55" stop-color="#ece5d6"/><stop offset="1" stop-color="#f4eee2"/></linearGradient>` +
     `<linearGradient id="${u}band" x1="0" y1="0" x2="1" y2=".03"><stop offset=".42" stop-color="${shadeHex(g.ink.deep, 0.9)}"/><stop offset=".66" stop-color="${g.ink.accent}"/></linearGradient>` +
     `<clipPath id="${u}clip"><rect x="5" y="5" width="94" height="${H - 10}" rx="2"/></clipPath>` +
     (into ? `<pattern id="${u}tone" width="40" height="40" patternUnits="userSpaceOnUse" patternTransform="translate(2 -16)"><g fill="none" stroke="${tone}" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${put(10, -9)}${put(30, 8)}</g></pattern>` : "") +
@@ -21552,10 +21592,16 @@ function setFinalTally(score, sub, unit) {
   renderRunStamp();
 }
 
-// The hunted song's own two colors: its album's, for its letters, and its highlighter's (js/songswipe.js), by day and at night.
+// The hunted song's own two colors: its album's, for its letters, and its highlighter's (js/songswipe.js), by day, where the ink
+// pools at its ends by day, and at night.
 function huntedInks({ title, album }) {
-  const alb = albumColor(album), [byDay, atNight] = songSwipe(title, alb);
-  return `--alb:${alb || "var(--ink-soft)"};--swipe-day:${byDay};--swipe-night:${atNight}`;
+  const alb = albumColor(album), [byDay, atNight, pool] = songSwipe(title, alb);
+  return `--alb:${alb || "var(--ink-soft)"};--swipe-day:${byDay};--swipe-pool:${pool};--swipe-night:${atNight}`;
+}
+// The same for a picture, which is of one or the other.
+function pictureSwipe(look, title, color) {
+  const [byDay, atNight, pool] = songSwipe(title, color);
+  return look.night ? { swipe: atNight } : { swipe: byDay, pool };
 }
 // One Of A Kind: the headline is the song, not the pages answered on the way to it. Swiped with
 // the highlighter when it was found, struck with one pen stroke when it got away. Written over the
@@ -21683,11 +21729,8 @@ function pictureLook() {
 const pictureDay = (dateKey) => new Date(dateKey + "T00:00:00").toLocaleDateString("en-US", { month: "long", day: "numeric", year: "numeric" });
 // The color something on the page is written in, as a plain hex: a picture is drawn outside the page's CSS.
 function inkOnPage(sel) {
-  const el = document.querySelector(sel), ctx = document.createElement("canvas").getContext("2d");
-  if (!el) return "";
-  ctx.fillStyle = getComputedStyle(el).color;
-  ctx.fillRect(0, 0, 1, 1);
-  return "#" + [...ctx.getImageData(0, 0, 1, 1).data].slice(0, 3).map((v) => v.toString(16).padStart(2, "0")).join("");
+  const el = document.querySelector(sel);
+  return el ? plainHex(getComputedStyle(el).color) : "";
 }
 
 // The rule of the game just played, in one line for a stranger, longest first: the picture prints the first that fits
@@ -21851,7 +21894,7 @@ function buildCardMeta() {
     } else if (ch.hunt) {
       // One Of A Kind is a hunt for one song, so the song is the headline, marked as the results page marks it.
       headline = [{ v: censor(ch.hunt.song), l: ch.hunt.page ? "found on page " + ch.hunt.page : "never found", song: ch.hunt.page ? "found" : "lost", over: "the one song to find",
-        ...(ch.hunt.page ? { swipe: songSwipe(ch.hunt.song, ch.hunt.color)[look.night ? 1 : 0] } : { ink: inkOnPage("#finalScore .hunt-song") }) }];
+        ...(ch.hunt.page ? pictureSwipe(look, ch.hunt.song, ch.hunt.color) : { ink: inkOnPage("#finalScore .hunt-song") }) }];
       if (!ch.hunt.page && ch.hunt.was) headline[0].l = "it was waiting on page " + ch.hunt.was;
       stats.push({ v: ch.hunt.left + "/" + ch.hunt.all, l: ch.hunt.all === 1 ? "guess left" : "guesses left" });
       if (chClock) stats.push(chClock);
@@ -21984,7 +22027,7 @@ function buildBackMeta() {
      noun       what a note on the desk calls it: "bracelet", "back cover"
      kept       optional, once it has been copied, shared, or saved: a charm
    Everything after that is the same everywhere: what the button says, the line read aloud, the print laid on the desk,
-   the note when it will not go, and a press on one button while another is still drawing, which waits its turn. */
+   the note when it will not go, and a press on one button while another is still drawing, whose picture waits its turn. */
 function offerPicture(firstId, saveId, take) {
   const first = $(firstId), save = saveId && $(saveId), shares = canSharePictures();
   // A phone opens its sheet only for a moment after the press, and the letters are the slow part of a picture, so they
@@ -21994,6 +22037,14 @@ function offerPicture(firstId, saveId, take) {
   first.addEventListener("click", (e) => takePicture(first, shares ? "share" : e.shiftKey || e.metaKey || e.ctrlKey ? "save" : "copy", take));
   save?.addEventListener("click", () => takePicture(save, "save", take));   // the tag on the cover is a button on its own
 }
+
+// A page offers a picture of what the notebook keeps only where it keeps something, so a press that finds nothing could not
+// read it: a browser can shut its storage under an open page. That is a picture that failed, and it is said like one.
+const ofNotebook = (take) => () => {
+  const picture = take();
+  if (!picture) throw new Error("the notebook could not be read");
+  return picture;
+};
 
 // The button's own word is where it says how that went.
 function keepsakeLabel(btn) { return btn.querySelector("[data-keepsake-label]"); }
@@ -22008,11 +22059,12 @@ function setKeepsakeLabel(btn, text, state) {
 // that would not save, or was saved in place of a copy, has a note on the desk for that, and those are read out.
 function sayKept(words) {
   if (resultsSayTimer) { sayResults(words); return; }   // the page has not said how the run went yet: that first
-  sayAfresh($("keptSr"), words);
+  if ($("keptSr")) sayAfresh($("keptSr"), words);   // a page from the version before this one has no such line
 }
 const UNSAVED = "The picture wouldn’t save";
 const PICTURE_SAYS = { copied: ["Copied", "Picture copied."], shared: ["Shared", "Picture shared."], saved: ["Saved", "Picture saved."] };
 let pictureAtWork = null;   // the last press still drawing
+let lastCopied = null;      // the last picture the clipboard was asked to take
 async function takePicture(btn, how, take) {
   // Never `disabled`, which drops a keyboard's focus to the page.
   if (btn.getAttribute("aria-disabled") === "true") return;
@@ -22022,14 +22074,18 @@ async function takePicture(btn, how, take) {
   const { filename, words, noun } = picture, rest = keepsakeLabel(btn).textContent, before = pictureAtWork;
   const free = () => { btn.setAttribute("aria-disabled", "false"); setKeepsakeLabel(btn, rest, ""); };
   let done, png = null, went = "";
-  const drawn = () => (png ||= picture.draw());
+  const drawn = () => (png ||= Promise.resolve(before).then(() => picture.draw()));
   btn.setAttribute("aria-disabled", "true");
   setKeepsakeLabel(btn, how === "copy" ? "Copying…" : how === "save" ? "Saving…" : "Drawing…", "busy");
   pictureAtWork = new Promise((resolve) => { done = resolve; });
-  if (before) await before;
   try {
-    // NOT drawn before the clipboard is asked: the write has to start inside the press.
-    if (how === "copy") went = await copyPng(drawn).then(() => "copied", (e) => { console.warn(noun + " would not copy:", e); return ""; });
+    // NOTHING is waited for before the clipboard is asked, not even the picture before this one: the write has to start inside the press.
+    if (how === "copy") {
+      lastCopied = picture;
+      went = await copyPng(drawn).then(() => "copied", (e) => { console.warn(noun + " would not copy:", e); return ""; });
+      // Safari gives up a copy it is still waiting on when another is asked for. The later one is the one that was wanted.
+      if (!went && lastCopied !== picture) { free(); done(); return; }
+    }
     if (how === "share") {
       const file = await drawn();
       // The button is itself again as the sheet comes up: a phone that never says how the sheet was left would keep
@@ -22085,21 +22141,21 @@ function layPicture(png, went) {
   img.src = url;
 }
 
-/* The line that goes with a shared picture: how it went, and where to play the same thing. */
+/* The line that goes with a shared picture: how it went, in which game, and where to play the same thing. */
 const yourTurn = (said, link = SITE_URL) => `${said} Your turn: ${link}`;
 const outOf = (got, of) => got === of ? `all ${of}` : `${got} of ${of}`;
 // A finished run's. The Daily sends what its tag copies, friend link and all.
 function runWords() {
   const got = roundResults.filter(Boolean).length, game = "Swift to the Song Association", day = dailyRunDate || todayKey();
-  if (gameType === "daily") return `${buildShareString(day)}\n${friendLink(day)}`;
+  if (gameType === "daily") return dailyShareText(day);
   if (gameType === "challenge" && challengeCard) {
     // The link opens the challenge itself, since a friend's dark side has to be opened by beating it.
     const { id, name } = CHALLENGE_BY_ID[currentChallenge.id], { dark, won } = challengeCard;
     return yourTurn(won ? `I beat ${dark ? "the dark side of " : ""}${name} in ${game}.` : `${dark ? "The dark side of " : ""}${name} beat me in ${game}.`, `${SITE_URL}/dare/${id}`);
   }
   if (gameType === "infinite") return yourTurn(`I reached page ${roundResults.length} of ${infiniteVariant === "sudden" ? "a Sudden Death" : "an Infinite"} run in ${game}.`);
-  const on = gameType === "album" && focusAlbum ? albumInWords(focusAlbum) : gameType === "guest" ? guestName() : "";
-  return yourTurn(`I got ${outOf(got, gameType === "custom" ? roundResults.length : TOTAL_ROUNDS)}${on && ` on ${on}`} in ${game}.`);
+  const [on, page] = gameType === "album" && focusAlbum ? [albumInWords(focusAlbum), "/album-focus"] : gameType === "guest" ? [guestName(), "/guests"] : ["", ""];
+  return yourTurn(`I got ${outOf(got, gameType === "custom" ? roundResults.length : TOTAL_ROUNDS)}${on && ` on ${on}`} in ${game}.`, SITE_URL + page);
 }
 
 // The strand's picture, from the results page's pair.
@@ -22126,11 +22182,15 @@ function setlistMeta() {
   });
   // Counted in songs where a page takes one, and in pages where it takes two or three, or an impostor to catch.
   const several = multiRuleActive(), each = !several && !impostorRuleActive(), right = results.filter(Boolean).length, sung = !!currentMode?.lyricOnly;
+  // A challenge that is not scored in pages right is counted as its bracelet's picture counts it: beads banked, or lines sung whole.
+  const lead = card.headline[0], [own, ownOf] = String(lead.v).split("/"), judged = gameType === "challenge" && !lead.song && String(lead.v) !== `${right}/${results.length}`;
+  const needed = card.stats.find((s) => s.l === "needed");
   const level = card.stats.find((s) => s.l === "difficulty")?.v || "", played = [card.title, card.dark && "dark side"].filter(Boolean).join(" \u00b7 "), pages = $("recapPagerLabel")?.textContent || "";
   return { ...look, shelf: [[played, level].filter(Boolean).join(" \u00b7 "), played], says: cardSays(false), rows, pages, dark: card.dark, cross: verdictMark("bad"),
     perfect: gameType === "lineup" ? right === results.length : card.perfect,   // a lineup is judged on its hand, and its list on the songs
     gave: sung ? "the song I sang from" : several ? "the songs I gave" : each ? "the song I gave" : "what I answered",
-    count: { v: right, of: results.length, label: !each ? "pages right" : sung ? "lines sung" : "songs named" },
+    verdict: card.verdict, star: card.star, hunted: lead.song ? lead : null, needed: needed ? `${needed.v} needed` : "",
+    count: judged ? { v: own, of: ownOf, label: lead.name ? `${lead.l} one album` : lead.l } : { v: right, of: results.length, label: !each ? "pages cleared" : sung ? "lines sung" : "songs named" },
     over: card.dailyDate || card.footer, address: card.address, lead: card.lead, filename: card.filename.replace(/^swift-/, "swift-setlist-").replace(/\.png$/, `${pages && " " + pages.replace(/ of.*/, "")}.png`.replaceAll(" ", "-")) };
 }
 // A Daily's words are everybody's until the day is out, so its list is a picture only from the next day.
@@ -22188,7 +22248,7 @@ function takeHomeAlbum() {
     g.querySelectorAll("text, [data-tip]").forEach((el) => el.remove());
     return { art: `<svg viewBox="${x} ${y} 76 66">${ser.serializeToString(g)}</svg>`, name: shortAlbum(order[i]), got: `${found[order[i]] || 0}/${total[order[i]]}` };
   });
-  const meta = { ...look, album: album.key, says: ["The album I’ve answered with the most so far."], count: { v: fmtN(album.count), label: album.count === 1 ? "right answer" : "right answers" },
+  const meta = { ...look, says: ["The album I’ve answered with the most."], count: { v: fmtN(album.count), label: album.count === 1 ? "right answer" : "right answers" },
     songs: songs.map((x, i) => ({ title: censor(x.key), count: x.count, ink: inks[i] })), sleeve: albumSleeve(album.key, albumColor(album.key) || "#8a7f6b", null),
     drops, dropDefs: blot.querySelector("defs").innerHTML, found: got, foundSays: got < all ? `of ${all} Taylor Swift songs named so far` : "Taylor Swift songs, every one of them named", over: pictureDay(dateKey) };
   return { noun: "home album", filename: pictureFile("home album", album.key, dateKey), draw: () => renderHomePng(meta),
@@ -22208,7 +22268,7 @@ function buildRuthlessMeta() {
     stand: `${named} of ${list.length} named · ${stand}`.replace(/^(\d+) of \1 /, "all $1 "),
     metronome: metronomeStill({ lod: 0, ang: 17, ground: true }),
     songs: list.map((t, i) => ({ ok: t.ok, title: censor(t.title), words: t.words, secs: t.note.replace(/^0:0?/, ""), bead: beads[i] || "",
-      fast: t === quick, swipe: t === quick ? songSwipe(t.title, albumColor(t.album))[look.night ? 1 : 0] : "" })),
+      fast: t === quick, ...(t === quick ? pictureSwipe(look, t.title, albumColor(t.album)) : {}) })),
     beadDefs: strand.querySelector("defs")?.innerHTML || "",
     footer: pictureDay(dateKey), filename: pictureFile("ruthless", lens, timeInFile(fmtTimeFine(secs)), dateKey),
   };
@@ -22221,7 +22281,7 @@ function ruthlessPicture() {
   if (!ruthlessCard) return null;
   const meta = buildRuthlessMeta(), { named, pages, secs, lens } = ruthlessCard;
   return { noun: "Ruthless run", filename: meta.filename, draw: () => renderRuthlessPng(meta), kept: () => unlock("save-first-bracelet-keepsake"),
-    words: yourTurn(`I named ${outOf(named, pages)} songs in ${fmtTimeFine(secs)} in the Ruthless Game, ${ruthlessFrom(lens)}.`, `${SITE_URL}/ruthless`) };
+    words: yourTurn(`I named ${named} of ${pages} Taylor Swift songs in ${fmtTimeFine(secs)}, ${ruthlessFrom(lens)}, in the Ruthless Game from Swift to the Song Association.`, `${SITE_URL}/ruthless`) };
 }
 // And its page's: the six sections as they are written there, with the best time for each.
 function buildRuthlessSheetMeta() {
@@ -22246,7 +22306,7 @@ function buildRuthlessSheetMeta() {
 function ruthlessSheetPicture() {
   const meta = buildRuthlessSheetMeta(), { label, time } = meta.sections.filter((s) => s.time).sort((a, b) => a.best - b.best)[0];
   return { noun: "Ruthless sheet", filename: meta.filename, draw: () => renderRuthlessSheetPng(meta),
-    words: yourTurn(`My best time for 10 songs in the Ruthless Game is ${time}, ${ruthlessFrom(label)}.`, `${SITE_URL}/ruthless`) };
+    words: yourTurn(`My best time for 10 Taylor Swift songs is ${time}, ${ruthlessFrom(label)}, in the Ruthless Game from Swift to the Song Association.`, `${SITE_URL}/ruthless`) };
 }
 
 // A bonus run's back cover. Its charm is its own and deliberately not the bracelet's: keeping one must never hand out
@@ -22262,7 +22322,9 @@ function backPicture() {
 /* ---------- The pictures of what is kept ----------
    Four that are not of a run: the nemesis and the month's pass on Stats, the wax seals, and the bonus shelf. Each is drawn
    off what the page it is taken from is showing, and offered only once there is something on it. */
-const PICTURE_FROM = 3;   // seals won, or bonus games played, before a sheet of them is worth taking
+// Seals won, and bonus games played, before a sheet of them is worth taking. The shelf has every cover on it from the start, and
+// under six of them most of that page was a game nobody had played.
+const SEALS_FROM = 3, SHELF_FROM = 6;
 const sheetMeta = (more) => ({ ...pictureLook(), footer: pictureDay(pictureDate()), ...more });
 
 function nemesisPicture() {
@@ -22297,10 +22359,11 @@ function passPicture() {
   if (!m) return null;
   const month = MONTH_NAMES[m.mm - 1], every = m.played === m.outOf, weekFrom = settings.weekStart === "sun" ? 0 : 1;
   const meta = sheetMeta({ month, year: String(m.yy), weekFrom, first: (new Date(Date.UTC(m.yy, m.mm - 1, 1)).getUTCDay() - weekFrom + 7) % 7, from: m.from, streak: m.streak, outOf: m.outOf,
-    every: every && m.over, title: !every ? `My ${month} Dailies` : `Every day ${m.over ? "" : "so far "}in ${month}`,
+    every: every && m.over, title: !every ? `My ${month} Dailies` : m.from ? `Every ${month} Daily${m.over ? "" : " so far"}` : `Every day ${m.over ? "" : "so far "}in ${month}`,   // the month the Daily began in has empty days at its head
     stars: m.scores.filter((s) => s === TOTAL_ROUNDS).length, days: m.scores.map((s, i) => s == null ? "" : dailyPunchSVG(s === TOTAL_ROUNDS, "picture-" + i)) });
   return { noun: "monthly pass", filename: pictureFile("dailies", m.key), draw: () => renderPassPng(meta),
-    words: yourTurn(`I played ${outOf(m.played, m.outOf)} ${month} Dailies ${m.over ? "" : "so far "}in Swift to the Song Association.`, `${SITE_URL}/daily`) };
+    // Not /daily: that address promises a friend's bracelet, and a month has none to send.
+    words: yourTurn(`I played ${outOf(m.played, m.outOf)} ${month} Dailies ${m.over ? "" : "so far "}in Swift to the Song Association.`) };
 }
 
 function sealsPicture() {
@@ -22311,9 +22374,12 @@ function sealsPicture() {
   const violet = CHALLENGES.some((c) => rec.get(c.id).darkDefeated && !clean.includes(c));
   const wax = [violet && "Violet wax: its dark side beaten too.", clean.length && `Black wax: ${violet ? "not" : "beaten without"} one miss.`].filter(Boolean).join(" ");
   const meta = sheetMeta({ address: `${ADDRESS}/challenges`, every: won === all, title: won === all ? `All ${all} challenges beaten` : `${won} of ${all} challenges beaten`,
-    says: ["Each challenge bends the rules. Beating it earns its wax seal.", ...(wax ? [wax] : [])],
+    says: ["Each one bends the rules. Beating it earns its wax seal.", ...(wax ? [wax] : [])],
     tiers: [1, 2, 3, 4, 0].map((t) => ({ word: TAPE_WORD[t], seals: byShelf(CHALLENGES).filter((c) => (c.tapes || 0) === t)
-      .map((c) => ({ won: rec.get(c.id).defeated, svg: sealMarkup(recordSeals(c.id, rec.get(c.id))[c.id]) })) })).filter((t) => t.seals.length) });
+      .map((c) => ({ name: c.name, won: rec.get(c.id).defeated, svg: sealMarkup(recordSeals(c.id, rec.get(c.id))[c.id]) })) })).filter((t) => t.seals.length) });
+  // The rest in one line, for the picture of the first few: how many, and how hard they are.
+  const left = meta.tiers.map((t) => [t.seals.filter((s) => !s.won).length, t.word]).filter(([n]) => n).map(([n, word]) => `${n} ${word}`);
+  meta.rest = [`${all - won} still to beat: ${left.length < 3 ? left.join(" and ") : `${left.slice(0, -1).join(", ")}, and ${left.at(-1)}`}.`, `${all - won} still to beat.`];
   return { noun: "wax seals", filename: pictureFile("wax seals", `${won} of ${all}`, pictureDate()), draw: () => renderSealPng(meta),
     words: yourTurn(`I have beaten ${won === all ? `all ${all}` : `${won} of the ${all}`} challenges in Swift to the Song Association.`, `${SITE_URL}/challenges`) };
 }
@@ -22322,9 +22388,12 @@ const shelfPlayed = () => BONUS_GAMES.filter((g) => g.ready && zinePlayed(g)).le
 function shelfPicture() {
   const shelf = BONUS_GAMES.filter((g) => g.ready), played = shelfPlayed();
   if (!played) return null;
-  const best = (g) => g.id === "track-by-track" ? trackRecordRows()[0][0].replace(/^best (?:null)?/, "") : bestOfText(g, bonusBest(g)).replace(" / ", "/");
+  const board = loadTracks(), fast = trackFastest(board);
+  const best = (g) => g.id === "track-by-track" ? (fast ? fmtTimeFine(board[fast].best) : "") : bestOfText(g, bonusBest(g)).replace(" / ", "/");
+  // A best that is out of nothing says what it counts.
+  const unit = (g) => !bonusOpenEnded(g) ? "" : Math.abs(bonusBest(g)) === 1 ? "point" : "points";
   const meta = sheetMeta({ address: `${ADDRESS}/bonus`, every: shelf.every((g) => bonusTimed(g) ? zinePlayed(g) : bonusRecord(g.id).swept),
-    games: shelf.map((g) => ({ cover: bonusCover(g), played: zinePlayed(g), swept: !!bonusRecord(g.id).swept, best: zinePlayed(g) ? best(g) : "" })) });
+    games: shelf.map((g) => ({ cover: bonusCover(g), played: zinePlayed(g), swept: !!bonusRecord(g.id).swept, best: zinePlayed(g) ? best(g) : "", unit: unit(g) })) });
   return { noun: "bonus shelf", filename: pictureFile("bonus shelf", pictureDate()), draw: () => renderShelfPng(meta),
     words: yourTurn(`I have played ${played === shelf.length ? `all ${played}` : `${played} of the ${shelf.length}`} bonus games in Swift to the Song Association.`, `${SITE_URL}/bonus`) };
 }
@@ -25376,8 +25445,9 @@ const strandMarks = (results, albums) => Array.from({ length: TOTAL_ROUNDS }, (_
   return !results[i] ? "x" : at < 0 ? "s" : String.fromCharCode(97 + at);
 }).join("");
 function friendLink(dateStr) {
-  const secs = Math.round(dailyShareTime || 0);
-  return `${SITE_URL}/daily?${+dailySerial(dateStr)}${strandMarks(roundResults, roundAlbums)}` + (secs > 0 && secs < 9999 ? secs : "");
+  const secs = Math.round(dailyShareTime || 0), no = dailySerial(dateStr);
+  if (!no) return SITE_URL;   // from before the game was out, so it has no number to be found by
+  return `${SITE_URL}/daily?${+no}${strandMarks(roundResults, roundAlbums)}` + (secs > 0 && secs < 9999 ? secs : "");
 }
 function readFriend(raw) {
   const short = FRIEND_SHAPE.exec(raw || "");
@@ -48589,8 +48659,8 @@ function buildDevApi() {
     // layout without downloading); copy() writes the PNG to the clipboard, save() downloads.
     card: {
       meta: () => buildCardMeta(),
-      copy: () => copyBraceletCard(buildCardMeta()),
-      save: () => exportBraceletCard(buildCardMeta()),
+      copy: () => { const meta = buildCardMeta(); return copyPng(() => renderCardPng(meta)); },
+      save: () => { const meta = buildCardMeta(); return downloadPng(() => renderCardPng(meta), meta.filename); },
       svg: async () => buildCardSVG(buildCardMeta(), await fontFaceCss()),
       open: async () => {
         const svg = buildCardSVG(buildCardMeta(), await fontFaceCss());
@@ -50215,8 +50285,8 @@ function buildDevApi() {
       // this card breaks) without a download or a clipboard round trip.
       back: {
         meta: () => (bonusBackRun ? buildBackMeta() : "no finished run on screen"),
-        copy: () => copyBackCard(buildBackMeta()),
-        save: () => exportBackCard(buildBackMeta()),
+        copy: () => { const meta = buildBackMeta(); return copyPng(() => renderBackPng(meta)); },
+        save: () => { const meta = buildBackMeta(); return downloadPng(() => renderBackPng(meta), meta.filename); },
         svg: async () => buildBackSVG(buildBackMeta(), await fontFaceCss()),
         open: async () => {
           if (!bonusBackRun) return "no finished run on screen";

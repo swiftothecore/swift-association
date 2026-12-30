@@ -1,5 +1,5 @@
 /* The Album Focus quilt as a picture: the blanket the page hangs (js/quilt.js), the whole width of the writing, on
-   js/pictureframe.js. Everybody's is the wide cut, a phone's too, so two quilts can be held side by side. quiltMeta in
+   js/pictureframe.js. Everybody's is the wide cut, a phone's too, so two quilts can be held side by side. takeQuilt in
    js/app.js lifts it off the page. `last` is the run that finished it, in one line under it. */
 import { L, COL, inks, hand, fitSize, pageHead, pageFoot, inStep, framePage, pictureBlob } from "./pictureframe.js";
 import { countCorner, boxOf, stand } from "./pictureparts.js";

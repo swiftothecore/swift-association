@@ -134,9 +134,10 @@ export function hand(str, x, y, size, { fill, at = "start", weight = 700, family
   const on = at === "start" ? x - inkIn(str, size) : at === "end" ? x - inkPast(str) * size : x + inkCentreShift(str, size);
   return `<text x="${on.toFixed(1)}" y="${(+y).toFixed(1)}"${at === "start" ? "" : ` text-anchor="${at}"`} font-family="${family}" font-weight="${weight}" font-size="${size}" fill="${fill}"${more}>${esc(str)}</text>`;
 }
+// Typed words have the curly apostrophe the game prints everywhere else, whatever the name or the word was saved with.
 export function type(str, x, y, size, { fill, at = "start", bold = false, track = 0, more = "" }) {
   const on = at === "start" ? x - inkIn(str, size, "Courier Prime", bold ? 700 : 400) : at === "end" ? x + track : x + track / 2;
-  return `<text x="${on.toFixed(1)}" y="${(+y).toFixed(1)}"${at === "start" ? "" : ` text-anchor="${at}"`} font-family="Courier Prime"${bold ? ' font-weight="700"' : ""} font-size="${size}"${track ? ` letter-spacing="${track}"` : ""} fill="${fill}"${more}>${esc(str)}</text>`;
+  return `<text x="${on.toFixed(1)}" y="${(+y).toFixed(1)}"${at === "start" ? "" : ` text-anchor="${at}"`} font-family="Courier Prime"${bold ? ' font-weight="700"' : ""} font-size="${size}"${track ? ` letter-spacing="${track}"` : ""} fill="${fill}"${more}>${esc(String(str).replaceAll("'", "’"))}</text>`;
 }
 export const typeMid = (size) => size * 0.29;
 
@@ -206,18 +207,21 @@ export const TAPE_DEFS =
 /* ---------- Stamps ----------
    The one rubber stamp there is, on every picture: the page's own (.bg-stamp and .run-stamp in styles.css), a heavy rule with
    a fine one inside it and ink that did not take everywhere. cx and cy are its middle. `slip` is the paper it is pressed on,
-   where it lies over art. stampSize gives the box it needs, turned. */
+   where it lies over art. stampSize gives the box it needs, turned. rubberStamp is the stamp with nothing said on it yet, for a
+   bigger one that holds more than a line of words (defeatedStamp in js/braceletcard.js): `k` is how heavy its rules are. */
+export function rubberStamp({ w, h, cx, cy, turn, fill, k = 1, under = "" }, inside) {
+  const box = (inset, r, line) => `<rect x="${(-w / 2 + inset * k).toFixed(1)}" y="${(-h / 2 + inset * k).toFixed(1)}" width="${(w - inset * k * 2).toFixed(1)}" height="${(h - inset * k * 2).toFixed(1)}" rx="${r}" fill="none" stroke="${fill}" stroke-width="${+(line * k).toFixed(2)}"/>`;
+  return `<g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${turn})">` + under + `<g opacity=".93"><g filter="url(#stampInk)">` + box(1.2, 3, 2.4) + box(5.2, 1.5, 1.1) + inside + `</g></g></g>`;
+}
 const stampBox = (text, size) => ({ w: Math.round(Array.from(text).length * size * 0.7 + size * 1.8), h: size * 2.2 });
 export function stampSize(text, { size = 20, turn = -5 } = {}) {
   const { w, h } = stampBox(text, size), a = Math.abs(turn) * Math.PI / 180;
   return { w: w * Math.cos(a) + h * Math.sin(a), h: w * Math.sin(a) + h * Math.cos(a) };
 }
 export function pressedStamp(look, text, cx, cy, { size = 20, turn = -5, slip = "", fill = inks(look).stamp } = {}) {
-  const { w, h } = stampBox(text, size), box = (inset, r, line) => `<rect x="${(-w / 2 + inset).toFixed(1)}" y="${(-h / 2 + inset).toFixed(1)}" width="${(w - inset * 2).toFixed(1)}" height="${(h - inset * 2).toFixed(1)}" rx="${r}" fill="none" stroke="${fill}" stroke-width="${line}"/>`;
-  return `<g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(${turn})">` +
-    (slip ? `<rect x="${-w / 2 - 2}" y="${-h / 2 - 1}" width="${w + 9}" height="${h + 8}" rx="3" fill="#1a140e" opacity=".3"/><rect x="${-w / 2 - 5}" y="${-h / 2 - 5}" width="${w + 10}" height="${h + 10}" rx="3" fill="${slip}"/>` : "") +
-    `<g opacity=".93"><g filter="url(#stampInk)">` + box(1.2, 3, 2.4) + box(5.2, 1.5, 1.1) +
-    type(text.toUpperCase(), 0, size * 0.29, size, { fill, bold: true, at: "middle", track: size / 10 }) + `</g></g></g>`;
+  const { w, h } = stampBox(text, size);
+  return rubberStamp({ w, h, cx, cy, turn, fill, under: slip ? `<rect x="${-w / 2 - 2}" y="${-h / 2 - 1}" width="${w + 9}" height="${h + 8}" rx="3" fill="#1a140e" opacity=".3"/><rect x="${-w / 2 - 5}" y="${-h / 2 - 5}" width="${w + 10}" height="${h + 10}" rx="3" fill="${slip}"/>` : "" },
+    type(text.toUpperCase(), 0, size * 0.29, size, { fill, bold: true, at: "middle", track: size / 10 }));
 }
 // A day, in a frame of one plain line: a date and not a best.
 export function dateStamp(look, date, right, cy) {
@@ -275,7 +279,7 @@ export function pageHead(look, { shelf = "", title = "", says = [], lines = [], 
   const print = lines.length ? lines : one ? [one] : [];
   print.forEach((s, i) => { svg += type(s, L, saysY + i * 23, TYPE, { fill: ink.soft }); typed.push(saysY + i * 23); });
   if (corner) svg += corner.draw(R, cornerTop);
-  return { svg, typed, bottom: print.length ? saysY + (print.length - 1) * 23 : titleY };
+  return { svg, typed, cornerTop, bottom: print.length ? saysY + (print.length - 1) * 23 : titleY };
 }
 // How far over its baseline the middle of a title's capitals is, by their ink: a D and a W dip under it.
 function capitalsMid(text, size) {
@@ -371,6 +375,28 @@ function ruling(h, typed, stroke) {
   return `<g stroke="${stroke}" stroke-width="1">${lines}</g>`;
 }
 
+/* A color as the page works it out, [red, green, blue, alpha], for a picture that is drawn outside the page's CSS. Read off the
+   words a browser writes it in, which all of the game's own come down to, mixed ones too. A canvas is asked only about any
+   other: while Safari is busy painting a page, one answers nothing for seconds, and then black. Null where it says nothing. */
+export function colorOf(css) {
+  const said = String(css).trim(), hex = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(said), list = /^(rgba?|color)\((?:srgb )?([-\d., e/]+)\)$/.exec(said);
+  if (hex) return [0, 1, 2].map((i) => parseInt(hex[1].length === 3 ? hex[1][i] + hex[1][i] : hex[1].slice(i * 2, i * 2 + 2), 16)).concat(1);
+  if (list) {
+    const [r, g, b, a = 1] = list[2].split(/[\s,/]+/).filter(Boolean).map(Number), k = list[1] === "color" ? 255 : 1;
+    return [...[r, g, b].map((v) => Math.round(Math.max(0, Math.min(255, v * k)))), a];
+  }
+  const ctx = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  ctx.fillStyle = said;
+  ctx.fillRect(0, 0, 1, 1);
+  const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data;
+  return a ? [r, g, b, a / 255] : null;
+}
+// The same as a plain hex, or `known` where the page would not say.
+export function plainHex(css, known = "") {
+  const color = css ? colorOf(css) : null;
+  return color ? "#" + color.slice(0, 3).map((v) => v.toString(16).padStart(2, "0")).join("") : known;
+}
+
 /* ---------- Out of the game ---------- */
 // How many pixels a picture w by h is made with: two to a unit, or as near that as five million in all allow. A run of 325 pages
 // was twice as many, and a phone's share sheet only waits a few seconds for a picture.
@@ -391,7 +417,8 @@ async function deskUnder(night) {
 }
 // Rasterise an SVG string to a PNG blob (pixelsFor). The SVG is asked for at the size it is drawn, never enlarged on the
 // canvas: WebKit works a filter out at the picture's own size and stretches that, so every bead, seal, and stamp blurred.
-// `under(ctx, w, h)` paints what lies beneath it. Rejects on any failure, so a caller can say so.
+// `under(ctx, w, h)` paints what lies beneath it. Rejects on any failure, so a caller can say so, and an empty picture is one:
+// a busy Safari has handed back a file of one pixel as if all were well, so the file is asked its size, and drawn once more.
 export async function rasterisePng(svg, under = null) {
   const big = svg.replace(/^<svg\b[^>]*>/, (open) => {
     const [w, h] = pixelsFor(+/ width="([\d.]+)"/.exec(open)[1], +/ height="([\d.]+)"/.exec(open)[1]);
@@ -402,15 +429,24 @@ export async function rasterisePng(svg, under = null) {
     const img = new Image();
     img.decoding = "async";
     await new Promise((resolve, reject) => { img.onload = resolve; img.onerror = () => reject(new Error("card SVG failed to render")); img.src = url; });
-    const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
-    canvas.width = img.naturalWidth;
-    canvas.height = img.naturalHeight;
-    under?.(ctx, canvas.width, canvas.height);
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-    return await new Promise((res, rej) => canvas.toBlob((b) => (b ? res(b) : rej(new Error("toBlob failed"))), "image/png"));
+    for (let go = 0; go < 2; go++) {
+      const canvas = document.createElement("canvas"), ctx = canvas.getContext("2d");
+      canvas.width = img.naturalWidth;
+      canvas.height = img.naturalHeight;
+      under?.(ctx, canvas.width, canvas.height);
+      ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+      const png = await new Promise((res) => canvas.toBlob(res, "image/png"));
+      if (png && (await pngSize(png)).join() === [img.naturalWidth, img.naturalHeight].join()) return png;
+    }
+    throw new Error("the picture came out empty");
   } finally {
     URL.revokeObjectURL(url);
   }
+}
+// A PNG says how big it is in its first few bytes.
+async function pngSize(png) {
+  const head = await png.slice(16, 24).arrayBuffer(), view = new DataView(head);
+  return head.byteLength < 8 ? [0, 0] : [view.getUint32(0), view.getUint32(4)];
 }
 // A framed page as its finished PNG. `draw` is handed the fonts and gives back framePage's SVG.
 export async function pictureBlob(look, draw) {

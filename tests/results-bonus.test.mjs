@@ -185,7 +185,7 @@ test("a finished album can be kept as a picture, and one given up cannot", () =>
   const meta = (rec, secs, wrong = 2) => lift(APP, ["buildTrackMeta", "trackRemark", "trackSecsSaid", "fmtTimeFine"], { pictureLook: () => ({}), roundHundredth, trackEdition: () => "Taylor's Version",
     trackCard: { album: "Red", secs, total: 30, wrong, rec, slow: { title: "Mine", secs: 9 } }, albumSleeve: (...a) => a[2], trackAlbums: () => ["Red"], sleeveName: String, censor: String, timeInFile: String, pictureFile: (...a) => a.join(" ") }).buildTrackMeta();
   const beat = meta({ isBest: true, plays: 3, best: 100, was: 112.5 }, 100);
-  assert.deepEqual([beat.time, beat.beat, beat.edition, beat.remark, beat.facts], ["1:40.00", true, "Taylor's Version · 30 tracks", "Beat the old best by 12.50 seconds.", ["2 wrong guesses", "old best 1:52.50"]]);
+  assert.deepEqual([beat.time, beat.beat, beat.edition, beat.remark, beat.facts], ["1:40.00", true, "Taylor’s Version · 30 tracks", "Beat the old best by 12.50 seconds.", ["2 wrong guesses", "old best 1:52.50"]]);
   assert.equal(beat.sleeve, "", "the label's time would be a second one");
   const slower = meta({ isBest: false, plays: 3, best: 90, was: 90 }, 100, 1);
   assert.deepEqual([slower.beat, slower.remark, slower.facts, slower.pause], [false, "10.00 seconds slower than the best.", ["1 wrong guess", "best so far 1:30.00"], "longest pause: Mine, 9.0 seconds"]);

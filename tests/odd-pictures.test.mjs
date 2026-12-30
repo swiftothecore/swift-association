@@ -1,4 +1,5 @@
 // The two pictures that are not of a run: the searcher's count of a word (search/wordpicture.js) and the closed cover (js/coverpicture.js).
+import { lift } from "./helpers/lift.mjs";
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -46,34 +47,56 @@ test("the searcher's picture has the word, the counts, and the way there, and ev
 // The page's half: the buttons under the count, lifted out of search.js.
 function keys({ phone = false, copyPng = async (draw) => { await draw(); }, share = "shared", draw = async () => "png" } = {}) {
   const src = read("search/search.js"), from = src.indexOf("async function takePicture("), got = { said: [], saved: [], sheet: [], drawn: 0, timers: [] };
-  const label = { innerHTML: "copy<span> picture</span>", set textContent(t) { this.innerHTML = t; } }, attrs = {};
+  // Seven pixels to a letter, and never narrower than it is held.
+  const label = { innerHTML: "copy picture", style: {}, get innerText() { return this.innerHTML; }, set textContent(t) { this.innerHTML = t; },
+    getBoundingClientRect() { return { width: Math.max(parseFloat(this.style.minWidth) || 0, this.innerHTML.length * 7) }; } }, attrs = {}, room = [];
   const btn = { querySelector: () => label, getAttribute: (k) => attrs[k], setAttribute: (k, v) => { attrs[k] = v; } };
-  const env = vm.createContext({ wordFound: {}, pictureAtWork: null, console: { warn() {} }, onTouch: () => phone, copyPng, sayPicture: (w) => got.said.push(w), setTimeout: (fn) => got.timers.push(fn), Promise,
+  const env = vm.createContext({ wordFound: {}, pictureAtWork: null, lastCopied: null, console: { warn() {} }, onTouch: () => phone, copyPng, sayPicture: (w) => got.said.push(w), setTimeout: (fn) => got.timers.push(fn), Promise,
     wordPicture: () => ({ filename: "love.png", words: "words", draw: () => { got.drawn++; return draw(); } }), downloadPng: async (d, name) => { await d(); got.saved.push(name); }, sharePicture: async (...a) => { got.sheet.push(a); return share; } });
-  vm.runInContext(src.slice(from, src.indexOf("\n}\n", from) + 2), env);
-  return { got, label, attrs, press: (how) => env.takePicture(btn, how) };
+  vm.runInContext(src.slice(src.indexOf("function sayIn("), src.indexOf("\n}\n", from) + 2), env);
+  const say = env.sayIn;
+  env.sayIn = (l, words) => { say(l, words); room.push(l.getBoundingClientRect().width + parseFloat(l.style.marginRight)); };
+  return { got, label, room, attrs, press: (how) => env.takePicture(btn, how) };
 }
 test("the searcher's buttons copy, share, or save, and say so once", async () => {
   const copy = keys();
   await Promise.all([copy.press("copy"), copy.press("copy")]);
-  assert.deepEqual([copy.got.said, copy.got.drawn, copy.label.innerHTML], [["Picture copied."], 1, "picture copied!"]);
+  assert.deepEqual([copy.got.said, copy.got.drawn, copy.label.innerHTML], [["Picture copied."], 1, "copied"]);
+  assert.deepEqual(copy.room, [84, 84], "nothing after it on the line moves");
   copy.got.timers.at(-1)();
-  assert.deepEqual([copy.label.innerHTML, copy.attrs["aria-disabled"]], ["copy<span> picture</span>", "false"]);
+  assert.deepEqual([copy.label.innerHTML, copy.attrs["aria-disabled"]], ["copy picture", "false"]);
+  assert.deepEqual([copy.label.style.minWidth, copy.label.style.marginRight], ["", ""]);
   const phone = keys({ phone: true });
   await phone.press("share");
   assert.deepEqual([phone.got.sheet, phone.got.said], [[["png", "love.png", "words"]], ["Picture shared."]]);
   const shut = keys({ phone: true, share: "cancelled" });
   await shut.press("share");
-  assert.deepEqual([shut.got.said, shut.got.saved, shut.label.innerHTML], [[], [], "copy<span> picture</span>"]);
+  assert.deepEqual([shut.got.said, shut.got.saved, shut.label.innerHTML], [[], [], "copy picture"]);
+  const short = keys();
+  short.label.innerHTML = "save";
+  await short.press("save");
+  assert.deepEqual([short.label.innerHTML, short.room], ["saved", [28, 28]], "nor for a word longer than its own");
 });
 test("a copy that is refused is saved instead, and a picture that will not draw says so", async () => {
   const refused = keys({ copyPng: async () => { throw new Error("no"); } });
   await refused.press("copy");
-  assert.deepEqual([refused.got.saved, refused.label.innerHTML], [["love.png"], "saved it instead"]);
+  assert.deepEqual([refused.got.saved, refused.label.innerHTML], [["love.png"], "saved a file"]);
   const broken = keys({ draw: async () => { throw new Error("no"); } });
   await broken.press("save");
-  assert.deepEqual([broken.label.innerHTML, broken.got.saved], ["couldn’t save it", []]);
+  assert.deepEqual([broken.label.innerHTML, broken.got.saved], ["failed", []]);
   assert.match(broken.got.said[0], /wouldn’t save/);
+});
+test("the searcher's copy starts inside the press while another picture is still drawing", async () => {
+  let ready, asked = 0;
+  const page = keys({ copyPng: async (render) => { asked++; await render(); }, draw: () => (ready ? "png" : new Promise((yes) => { ready = yes; })) });
+  const saving = page.press("save");
+  await new Promise(setImmediate);
+  page.attrs["aria-disabled"] = "false";   // the other button of the pair
+  const copying = page.press("copy");
+  assert.deepEqual([asked, page.got.drawn], [1, 1]);
+  ready("png");
+  await Promise.all([saving, copying]);
+  assert.deepEqual([page.got.saved, page.got.said, page.got.drawn], [["love.png"], ["Picture saved.", "Picture copied."], 2]);
 });
 
 const cover = { w: 660, h: 722, plate: { x: 120, y: 260, w: 360, h: 176 }, ribbonX: 459, elasticX: 561, silk: "#304e82", kicker: { y: 22, h: 11, text: "betty & co's notebook", size: 10, track: 2.5, ink: "#544b3f" },
@@ -103,20 +126,40 @@ test("the drawing of the cover is in step with the page's", () => {
 
 test("the tag on the shut cover is there only when a sticker is, and goes when the cover does", () => {
   const app = read("js/app.js"), cut = (name) => app.slice(app.indexOf(`function ${name}(`), app.indexOf("\n}\n", app.indexOf(`function ${name}(`)) + 2);
-  const word = { textContent: "copy" }, tag = { hidden: true, attrs: {}, setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; }, addEventListener() {} };
+  const word = { textContent: "copy" }, art = { innerHTML: "two sheets" }, tag = { hidden: true, attrs: {}, querySelector: () => art, setAttribute(k, v) { this.attrs[k] = v; }, removeAttribute(k) { delete this.attrs[k]; }, addEventListener() {} };
   let stuck = null, offered = 0, phone = false;
-  const env = vm.createContext({ $: () => tag, document: { querySelector: () => ({ querySelector: () => stuck }) }, keepsakeLabel: () => word, canSharePictures: () => phone, offerPicture: () => { offered++; } });
+  const env = vm.createContext({ $: () => tag, document: { querySelector: () => ({ querySelector: () => stuck }) }, onceCoverIsPainted: (then) => then(), keepsakeLabel: () => word, canSharePictures: () => phone, offerPicture: () => { offered++; } });
   vm.runInContext(app.match(/const COVER_TAG_SAYS = .*/)[0] + "\n" + cut("dressCoverPicture"), env);
   env.dressCoverPicture();
   assert.equal(tag.hidden, true, "a bare cover is everybody's");
   stuck = {};
   env.dressCoverPicture();
   assert.deepEqual([tag.hidden, offered, word.textContent], [false, 1, "copy"], "tied on once");
+  assert.equal(art.innerHTML, "two sheets");
   for (const [text, says] of [["Copying…", "…"], ["Copied", "copied"], ["Couldn’t save", "failed"]]) { tag.wordKey(text); assert.equal(word.textContent, says); }
   phone = true; tag.wordKey = null;
   env.dressCoverPicture();
   assert.deepEqual([word.textContent, tag.attrs["aria-label"]], ["share", "Share a picture of the cover"]);
+  assert.match(art.innerHTML, /^<path class="ink"[^>]+\/>$/, "and the drawing goes with the word");
   assert.match(cut("endCoverAdmire"), /coverPictureTab"\)\.hidden = true/);
+  env.$ = () => null;
+  env.dressCoverPicture();   // a page from the version before this one has no such tag
+});
+test("the cover's tag waits until its stickers are painted, and longer for the foil", () => {
+  let foil = false, up = true, next = null, now = 0;
+  const env = { document: { documentElement: { hasAttribute: () => foil } }, admiringCover: () => up, requestAnimationFrame: (fn) => { next = fn; } };
+  const { onceCoverIsPainted } = lift("../../js/app.js", "onceCoverIsPainted", env);
+  const frames = (ms, gap = 16) => { for (let t = 0; t < ms && next; t += gap) { const fn = next; next = null; fn(now += gap); } };
+  const wait = () => { let tied = false; next = null; onceCoverIsPainted(() => { tied = true; }); return () => tied; };
+  let tied = wait();
+  frames(200); assert.equal(tied(), false);
+  now += 9000; frames(200); assert.equal(tied(), false, "a page that stood still for the paint starts over");
+  frames(300); assert.equal(tied(), true);
+  foil = true; tied = wait();
+  frames(900); assert.equal(tied(), false);
+  frames(500); assert.equal(tied(), true);
+  tied = wait(); up = false; frames(3000);
+  assert.deepEqual([tied(), next], [false, null], "opened again before that");
 });
 test("both pictures are kept for a page with no signal, and fetch their parts from the site's root", () => {
   const sw = read("sw.js"), frame = read("js/pictureframe.js");

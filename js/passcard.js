@@ -19,7 +19,7 @@ const guilloche = (id, x, y, ink, op) => `<pattern id="${id}" patternUnits="user
 
 export function buildPassSVG(meta, fontCss) {
   const look = meta, c = { ...STOCK[look.night ? "night" : "day"], ...(look.highContrast ? { ...STOCK.strong, ...(look.night ? { hot: "#6b2408" } : {}) } : {}) };
-  const head = pageHead(look, { title: meta.title, says: ["The same 13 words for everyone, and new ones every day."] });
+  const head = pageHead(look, { title: meta.title, says: ["The same 13 words for everyone. A Taylor Swift song for each."] });
   const Y = head.bottom + 42, ruleY = Y + 58, dowY = ruleY + 25, top = dowY + 12, rows = Math.ceil((meta.first + meta.days.length) / 7), gridB = top + rows * ROW, H = gridB + 42 - Y;
   const line = (x1, y1, x2, y2, ink, more = "") => `<line x1="${x1.toFixed(1)}" y1="${y1.toFixed(1)}" x2="${x2.toFixed(1)}" y2="${y2.toFixed(1)}" stroke="${ink}"${more}/>`;
 
@@ -41,7 +41,7 @@ export function buildPassSVG(meta, fontCss) {
   const tall = 128 + rowsOn.length * 40, at = Y + (H - tall) / 2, on = { fill: c.onStub };
   const stub = type(String(played), sl, at + 54, 84, { ...on, bold: true }) + type(`OF ${meta.outOf}`, sl, at + 86, TYPE, { ...on, track: 0.8 }) + type(meta.outOf === 1 ? "DAY" : "DAYS", sl, at + 107, TYPE, { ...on, track: 0.8 }) +
     line(sl, at + 124, sr, at + 124, c.stubRule) + rowsOn.map(([label, n], i) => { const y = at + 156 + i * 40;
-      return type(label, sl, y, TYPE, { ...on, track: 0.8 }) + type(String(n), sr, y, 24, { ...on, bold: true, at: "end" }) + line(sl, y + 11, sr, y + 11, c.stubRule, ' stroke-dasharray="1.5 3"'); }).join("");
+      return type(label, sl, y, TYPE, { ...on, track: 0.8 }) + type(String(n), sr, y, 24, { ...on, bold: true, at: "end" }) + (i ? line(sl, y - 29, sr, y - 29, c.stubRule, ' stroke-dasharray="1.5 3"') : ""); }).join("");
 
   let tear = "";   // the holes it tears along, through to the page
   for (let y = Y + BITE + 6; y < Y + H - BITE - 2; y += 8) tear += `<circle cx="${TEAR}" cy="${y.toFixed(1)}" r="2"/>`;

@@ -15,7 +15,7 @@ import { tagPicture, tagStyles } from "./tradetag.js";
 import { artFor, SUIT_LOOK, MARK, RED as RED_SUIT } from "./lineupcards.js";
 import {
   L, R, COL, MID, TYPE, LABEL, esc, measureText, handFont, typeFont, fitSize, balance, inkIn, inkPast, inks, castOf, hand, type,
-  pressedStamp, dateStamp, pageHead, pageRule, pageFoot, inStep, framePage, pictureBlob, downloadPng, copyPng,
+  rubberStamp, pressedStamp, dateStamp, pageHead, pageRule, pageFoot, inStep, framePage, pictureBlob,
 } from "./pictureframe.js";
 
 const HALF_L = L + COL * 0.25, HALF_R = L + COL * 0.75, HALF_ROOM = COL / 2 - 14;   // the two halves' middles, and what fits in one
@@ -121,20 +121,23 @@ function castNames(artists, markup, y, ink) {
 /* ---------- The score ---------- */
 // The highlighter behind a found song or a beaten score, and the red pen through a song that got away, as the results page has
 // them (.hunt-song and .hunt-strike in styles.css: keep the three in step). `w` is how wide the writing is, and cx its middle.
-export function swipe(cx, y, size, w, fill, night) {
+// `pool` is what lies over `fill` at its two ends by day, where that is not the same again: some of it is under the writing.
+export function swipe(cx, y, size, w, fill, night, pool = fill) {
   const x0 = cx - w / 2 - size * 0.2, x1 = cx + w / 2 + size * 0.2, top = y - size * 0.53, bot = y + size * 0.12, lean = (bot - top) * 0.25;
   const band = (a, b, ink) => `<path d="M${(a + lean).toFixed(1)} ${top.toFixed(1)}H${b.toFixed(1)}L${(b - lean).toFixed(1)} ${bot.toFixed(1)}H${a.toFixed(1)}Z" fill="${ink}"/>`;
   // By day the ink pools where the pen lands and lifts, and thins out of the pool along the pen's own slant.
-  const wide = Math.min(20, size * 0.3), tall = bot - top, k = wide * tall / (tall * tall + lean * lean), pool = (id, x, way) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x.toFixed(1)}" y1="${bot.toFixed(1)}" x2="${(x + way * k * tall).toFixed(1)}" y2="${(bot + way * k * lean).toFixed(1)}">` +
-    `<stop offset=".5" stop-color="${fill}"/><stop offset="1" stop-color="${fill}" stop-opacity="0"/></linearGradient>`;
-  return band(x0, x1, fill) + (night ? "" : pool("penLands", x0, 1) + pool("penLifts", x1 - lean, -1) + band(x0, x0 + wide + lean, "url(#penLands)") + band(x1 - wide - lean, x1, "url(#penLifts)"));
+  const wide = Math.min(20, size * 0.3), tall = bot - top, k = wide * tall / (tall * tall + lean * lean), pooled = (id, x, way) => `<linearGradient id="${id}" gradientUnits="userSpaceOnUse" x1="${x.toFixed(1)}" y1="${bot.toFixed(1)}" x2="${(x + way * k * tall).toFixed(1)}" y2="${(bot + way * k * lean).toFixed(1)}">` +
+    `<stop offset=".5" stop-color="${pool}"/><stop offset="1" stop-color="${pool}" stop-opacity="0"/></linearGradient>`;
+  return band(x0, x1, fill) + (night ? "" : pooled("penLands", x0, 1) + pooled("penLifts", x1 - lean, -1) + band(x0, x0 + wide + lean, "url(#penLands)") + band(x1 - wide - lean, x1, "url(#penLifts)"));
 }
 function strike(cx, y, size, w, fill) {
   const x0 = cx - w / 2 - size * 0.2, long = w + size * 0.4;
   return `<path transform="translate(${x0.toFixed(1)} ${(y - size * 0.38).toFixed(1)}) scale(${(long / 400).toFixed(4)} ${(size * 0.34 / 16).toFixed(4)})" fill="${fill}"` +
     ` d="M3 11.4C1.6 10.6 1.7 8.9 3.4 8.4C52 6.3 104 7.9 158 6.6C221 5.1 289 6.2 344 4.3C364 3.6 381 3.4 397.6 2.6C398.9 2.6 398.8 3.6 397.7 3.8C380 5.4 363 6.1 345 7C288 9.4 222 8.3 159 10C105 11.4 53 10 3 11.4Z"/>`;
 }
-const PEN_STRIKE = ["#b23a3a", "#e58a84"], GOLD_SWIPE = ["rgba(247,201,72,0.6)", "rgba(242,184,56,0.36)"];
+const PEN_STRIKE = ["#b23a3a", "#e58a84"];
+export const songStrike = (look, cx, y, size, w) => strike(cx, y, size, w, PEN_STRIKE[look.night ? 1 : 0]);
+const GOLD_SWIPE = ["rgba(247,201,72,0.6)", "rgba(242,184,56,0.36)"];
 
 // One number in the hand, what it is out of small beside it, and what it counts under it.
 function bigNumber(look, lead, cx, y, room, fill) {
@@ -166,23 +169,23 @@ function namedNumber(look, lead, cx, y, room, fill) {
 // One Of A Kind's: the song, across the page.
 function songLine(look, lead, y) {
   const ink = inks(look), size = fitSize(lead.v, COL - 40, SONG, 34), w = measureText(lead.v, handFont(size)), at = { fill: ink.soft, at: "middle", track: 1 }, lost = lead.song === "lost";
-  return type(lead.over.toUpperCase(), MID, y - 68, LABEL, at) + (lost ? "" : swipe(MID, y, size, w, lead.swipe, look.night)) +
-    hand(lead.v, MID, y, size, { fill: lost ? lead.ink || ink.ink : ink.ink, at: "middle" }) + (lost ? strike(MID, y, size, w, PEN_STRIKE[look.night ? 1 : 0]) : "") +
+  return type(lead.over.toUpperCase(), MID, y - 68, LABEL, at) + (lost ? "" : swipe(MID, y, size, w, lead.swipe, look.night, lead.pool)) +
+    hand(lead.v, MID, y, size, { fill: lost ? lead.ink || ink.ink : ink.ink, at: "middle" }) + (lost ? songStrike(look, MID, y, size, w) : "") +
     type(lead.l.toUpperCase(), MID, y + 46, LABEL, at);
 }
 
 /* ---------- What is said about it ---------- */
-// A challenge's stamp, as its results page presses it on a narrow page (.chall-verdict-stamp in styles.css: keep the two in step).
-// A dark side's is violet, and says only that it was beaten: here the name it stands under already has DARK SIDE beside it.
-const VERDICT_INK = { red: ["#ba4d49", "#e58a84"], dark: ["#8454b5", "#c9a9f7"], redHC: ["#7d1410", "#ff8a80"], darkHC: ["#4a2280", "#d9c2ff"] };
-function defeatedStamp(look, dark, star, cx, cy, size) {
-  const fill = VERDICT_INK[(dark ? "dark" : "red") + (look.highContrast ? "HC" : "")][look.night ? 1 : 0], [a, b] = ["CHALLENGE", "DEFEATED"];
-  const track = size * 0.12, line = size * 1.22, words = 9 * size * 0.6 + 8 * track, starW = size * 1.75, gap = size * 0.6, padX = size * 0.75, padY = size * 0.5, rule = size / 15;
+// A challenge's stamp, in the words and the shape its results page presses on a narrow page (.chall-verdict-stamp in styles.css).
+// It is the picture's own rubber stamp, a size up from the one for how the run went that may stand under it, so its rules are
+// heavier too. A dark side's is violet, and says only that it was beaten: here the name it stands under already has DARK SIDE beside it.
+const DARK_INK = { day: "#6d3fa0", night: "#c9a9f7", dayHC: "#4a2280", nightHC: "#d9c2ff" };
+export function defeatedStamp(look, dark, star, cx, cy, size) {
+  const fill = dark ? DARK_INK[(look.night ? "night" : "day") + (look.highContrast ? "HC" : "")] : inks(look).stamp;
+  const track = size * 0.12, line = size * 1.22, words = 9 * size * 0.6 + 8 * track, starW = size * 1.75, gap = size * 0.6, padX = size * 0.75, padY = size * 0.56;
   const w = words + starW + gap + padX * 2, h = line + size * 0.58 + padY * 2, tx = -w / 2 + padX + starW + gap + words / 2, top = -h / 2 + padY + size * 0.58;
-  const box = (d, r) => `<rect x="${(-w / 2 + d).toFixed(2)}" y="${(-h / 2 + d).toFixed(2)}" width="${(w - 2 * d).toFixed(2)}" height="${(h - 2 * d).toFixed(2)}" rx="${r}" fill="none" stroke="${fill}" stroke-width="${rule.toFixed(2)}" stroke-opacity=".78"/>`;
   const word = (t, y) => type(t, tx, y, size, { fill, bold: true, at: "middle", track });
-  return `<g transform="translate(${cx.toFixed(1)} ${cy.toFixed(1)}) rotate(-2.2)">` + box(rule / 2, 4) + box(rule * 2.5, 2.5) + word(a, top) + word(b, top + line) +
-    star.replace("<svg ", `<svg x="${(-w / 2 + padX).toFixed(2)}" y="${(-starW / 2).toFixed(2)}" width="${starW.toFixed(2)}" height="${starW.toFixed(2)}" `) + `</g>`;
+  return rubberStamp({ w, h, cx, cy, turn: -2.2, fill, k: size / 20 }, word("CHALLENGE", top) + word("DEFEATED", top + line) +
+    star.replace("<svg ", `<svg x="${(-w / 2 + padX).toFixed(2)}" y="${(-starW / 2).toFixed(2)}" width="${starW.toFixed(2)}" height="${starW.toFixed(2)}" `));
 }
 // Words in the hand, and a line or two of type under them: how a lost run ended.
 function saidLoss(look, { say, why = "" }, cx, cy, room) {
@@ -358,5 +361,3 @@ export function buildCardSVG(meta, fontCss) {
 }
 
 export const renderCardPng = (meta) => pictureBlob(meta, (fontCss) => buildCardSVG(meta, fontCss));
-export function exportBraceletCard(meta) { return downloadPng(() => renderCardPng(meta), meta.filename || "bracelet.png"); }
-export function copyBraceletCard(meta)   { return copyPng(() => renderCardPng(meta)); }
