@@ -5,7 +5,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
-import { build, linkPages, pageHTML } from "./links.mjs";
+import { DAY_WORDS, build, dayWord, linkPages, pageHTML } from "./links.mjs";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const read = (file) => readFileSync(join(ROOT, file), "utf8");
@@ -49,11 +49,27 @@ test("a new page with no words, or a new challenge with no picture, stops the pu
   assert.throws(() => linkPages({ ...C, CHALLENGES: [...C.CHALLENGES, { id: "New One", name: "New", desc: "New." }] }, HTML), /isn't an address/);
   const site = mkdtempSync(join(tmpdir(), "links-"));
   try {
-    for (const part of ["js/config.js", "index.html", "icons", "links"]) { mkdirSync(join(site, part, ".."), { recursive: true }); cpSync(join(ROOT, part), join(site, part), { recursive: true }); }
+    for (const part of ["js/config.js", "index.html", "feedback/index.html", "icons", "links"]) { mkdirSync(join(site, part, ".."), { recursive: true }); cpSync(join(ROOT, part), join(site, part), { recursive: true }); }
     rmSync(join(site, "links/dare/the-1.jpg"));
     rmSync(join(site, "links/play/redacted.jpg"));
     writeFileSync(join(site, "glossary.html"), "");
     await assert.rejects(build(site), (e) => ["dare/the-1", "play/redacted", "glossary.html"].every((x) => e.message.includes(x)));
+  } finally { rmSync(site, { recursive: true }); }
+});
+
+test("the front page's picture changes its word every morning, and its pages go with it", async () => {
+  const at = (day) => Date.parse(day), first = dayWord(at("2026-12-31T05:00Z"));
+  assert.equal(dayWord(at("2027-01-01T04:59Z")), first, "a push that evening keeps the morning's word");
+  assert.equal(new Set(DAY_WORDS.map((_, i) => dayWord(at("2026-12-31T05:20Z") + i * 864e5))).size, DAY_WORDS.length, "every word gets a day");
+  const site = mkdtempSync(join(tmpdir(), "links-"));
+  try {
+    for (const part of ["js/config.js", "index.html", "feedback/index.html", "icons", "links"]) { mkdirSync(join(site, part, ".."), { recursive: true }); cpSync(join(ROOT, part), join(site, part), { recursive: true }); }
+    await build(site, at("2026-12-31T05:20Z"));
+    const front = readFileSync(join(site, "index.html"), "utf8"), url = `https://swiftassociation.com/links/word/${first}.jpg`;
+    for (const tag of ['property="og:image"', 'name="twitter:image"']) assert.ok(front.includes(`<meta ${tag} content="${url}" />`), tag);
+    assert.ok(front.includes(`song with ${first},`) && !front.includes("og-image-play"));
+    for (const page of ["records.html", "feedback/index.html"]) assert.ok(readFileSync(join(site, page), "utf8").includes(url), page);
+    await assert.rejects(build(site), /can't go on its card/, "a front page with some other card on it stops the publish");
   } finally { rmSync(site, { recursive: true }); }
 });
 

@@ -18,6 +18,11 @@
 // The lists come out of js/config.js, so a new challenge, bonus game, or page cannot be forgotten: with no words
 // or no picture here, this stops, and the site that is already up stays up. The pictures are files in links/,
 // drawn from the game's own parts and checked in, never drawn on deploy.
+//
+// The front page's own picture shows a page in play, and its word changes every day. An app reads the address off
+// the page and nothing on GitHub Pages can answer two people differently, so the day's word is written in here, on
+// publish, and deploy.yml publishes once a day for it. Each word is its own file, because an app keeps a picture by
+// its address and would show yesterday's under the same one.
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -28,6 +33,24 @@ const NUMBERS = ["none", "one", "two", "three", "four", "five", "six", "seven", 
 
 const esc = (s) => String(s).replace(/&/g, "&amp;").replace(/"/g, "&quot;").replace(/</g, "&lt;");
 const unesc = (s) => s.replace(/&lt;/g, "<").replace(/&quot;/g, '"').replace(/&#39;/g, "'").replace(/&amp;/g, "&");
+
+/* The words that take turns, one a day, in this order. Each is a word the game deals and has a picture in
+   links/word/. A day here starts at 05:00 UTC, midnight in New York in winter, which is when deploy.yml runs: a
+   push at any other hour comes out with the same word as that morning's. */
+export const DAY_WORDS = ["street", "rain", "kiss", "crown", "kitchen", "lipstick", "champagne", "garden", "ghost", "porch", "snow", "dress", "summer"];
+export const dayWord = (now) => DAY_WORDS[Math.floor((now - 5 * 36e5) / 864e5) % DAY_WORDS.length];
+
+// index.html and the feedback page keep the picture they were first given, with "midnight" on it, for anybody running the source.
+export function wearWord(html, word, name = "index.html") {
+  const swap = (from, to, times) => {
+    const parts = html.split(from);
+    if (parts.length !== times + 1) throw new Error(`${name} says "${from}" ${parts.length - 1} times, not ${times}, so the day's word can't go on its card`);
+    html = parts.join(to);
+  };
+  swap("/icons/og-image-play.png", `/links/word/${word}.jpg`, 2);
+  swap("song with midnight,", `song with ${word},`, 1);
+  return html;
+}
 
 // The front page's own card, read off it so the two can't part.
 function homeCard(html) {
@@ -143,9 +166,10 @@ location.replace(${on});
 `;
 }
 
-export async function build(site) {
+export async function build(site, now = Date.now()) {
   const C = await import(pathToFileURL(join(site, "js/config.js")));
-  const pages = linkPages(C, readFileSync(join(site, "index.html"), "utf8"));
+  const worn = ["index.html", "feedback/index.html"].map((name) => [join(site, name), wearWord(readFileSync(join(site, name), "utf8"), dayWord(now), name)]);
+  const pages = linkPages(C, worn[0][1]);
   const wrong = [];
   for (const { path, image } of pages) {
     // GitHub Pages answers /records with records.html, and a folder of the same name would answer first.
@@ -155,6 +179,7 @@ export async function build(site) {
     else if (statSync(file).size > 300 * 1024) wrong.push(`${image.slice(1)} is over 300 KB, and some apps give up on one that big`);
   }
   if (wrong.length) throw new Error(`The link pages can't be written.\n  ${wrong.join("\n  ")}`);
+  for (const [file, html] of worn) writeFileSync(file, html);
   for (const p of pages) {
     const file = join(site, `${p.path}.html`);
     mkdirSync(dirname(file), { recursive: true });
@@ -165,5 +190,5 @@ export async function build(site) {
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const pages = await build(resolve(process.argv[2] || join(ROOT, "_site")));
-  console.log(`${pages.length} link pages.`);
+  console.log(`${pages.length} link pages. The front page's picture says "${dayWord(Date.now())}".`);
 }

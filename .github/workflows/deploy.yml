@@ -1,4 +1,5 @@
-# Publishes the site with its comments stripped. Runs on a push to main and never writes to the
+# Publishes the site with its comments stripped. Runs on a push to main, and once a day so the
+# front page's link picture gets its next word (DAY_WORDS in links.mjs). It never writes to the
 # repo: the stripped copy goes straight to GitHub Pages. If any step fails, the site that is
 # already up stays up.
 name: Deploy
@@ -6,6 +7,8 @@ name: Deploy
 on:
   push:
     branches: [main]
+  schedule:
+    - cron: "7 5 * * *"   # just past the hour the word changes; on the hour itself is GitHub's busiest
   workflow_dispatch:
 
 permissions:

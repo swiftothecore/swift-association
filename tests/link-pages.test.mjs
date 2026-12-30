@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync, readdirSync } from "node:fs";
 import * as C from "../js/config.js";
-import { printed } from "../.github/build/links.mjs";
+import { DAY_WORDS, printed } from "../.github/build/links.mjs";
 
 const file = (path) => readFileSync(new URL(`../${path}`, import.meta.url));
 
@@ -12,8 +12,8 @@ test("each link's picture still says what its challenge or bonus game says", () 
 });
 
 test("the pictures are the size and weight an app will draw, and no player ever downloads one", () => {
-  const pictures = ["links/daily.jpg", ...["dare", "play"].flatMap((dir) => readdirSync(new URL(`../links/${dir}`, import.meta.url)).map((name) => `links/${dir}/${name}`))];
-  assert.deepEqual(pictures.slice(1).map((p) => p.slice(6, -4)).sort(), Object.keys(printed(C)).sort(), "one each, and none left over");
+  const pictures = ["links/daily.jpg", ...["dare", "play", "word"].flatMap((dir) => readdirSync(new URL(`../links/${dir}`, import.meta.url)).map((name) => `links/${dir}/${name}`))];
+  assert.deepEqual(pictures.slice(1).map((p) => p.slice(6, -4)).sort(), [...Object.keys(printed(C)), ...DAY_WORDS.map((w) => `word/${w}`)].sort(), "one each, and none left over");
   for (const path of pictures) {
     const jpg = file(path);
     assert.ok(jpg.length < 150 * 1024, `${path} is ${jpg.length} bytes`);
@@ -23,6 +23,11 @@ test("the pictures are the size and weight an app will draw, and no player ever 
   }
   const worker = file("sw.js").toString(), saved = worker.slice(worker.indexOf("const ASSETS"), worker.indexOf("];", worker.indexOf("const ASSETS")));
   assert.doesNotMatch(saved, /links\/|og-image-play/);
+});
+
+test("the front page's picture only ever asks for a word the game deals", () => {
+  const words = JSON.parse(file("data/words.json"));
+  assert.deepEqual(DAY_WORDS.filter((w) => !words.includes(w)), []);
 });
 
 test("the addresses said out loud carry their own words, and lead where they always did", () => {
