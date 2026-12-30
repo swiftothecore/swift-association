@@ -171,6 +171,7 @@ export const DAY_TYPES_KEY = "swiftSongAssociation.dayTypes";  // { d: "YYYY-MM-
 // Curious charms found off the game's own page, waiting for it to be opened: { lost, neverSang }.
 // Written by 404.html (as a literal, it cannot import) and search/search.js, cleared once earned.
 export const FOUND_KEY = "swiftSongAssociation.found";
+export const OWN_LINKS_KEY = "swiftSongAssociation.ownLinks";   // the last few links made here that are one run's own (noteOwnLink in app.js)
 export const DICE_KEY = "swiftSongAssociation.dicePicks";      // { n }: how many runs the randomiser has dealt you, for the two dice charms
 export const TALLY_KEY = "swiftSongAssociation.songTally";     // lifetime per-song/per-word tally: Favourite Song, Songs Discovered, Nemesis Word, I Hate It Here
 export const WORD_SONGS_KEY = "swiftSongAssociation.wordSongs"; // which songs have answered which word: { [word]: { [title]: count } }

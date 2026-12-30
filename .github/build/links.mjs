@@ -9,7 +9,13 @@
 //   /records ... /credits    to /?/records, the hop 404.html has always made (it still does, for /records/)
 //   /dare/<challenge>        to /?challenge=<challenge>
 //   /play/<bonus game>       to /?bonus=<game>
+//   /word/<word>             to /?sent=<word>, for every word the game deals
+//   /album/<album>           to /?album=<album>
+//   /guest/<guest>           to /?guest=<guest>
+//   /infinite, /same         to /?infinite and /?same
 //   /daily?16...             to /?16..., a friend's strand and all
+//
+// js/sentlinks.js makes these addresses and reads them, and says what each may carry after the ?.
 //
 // The page a person lands on is always the real one. A copy of the game at each address would save the hop, but
 // a browser still on the last version's worker would run its old modules under the new page (see sw.js).
@@ -26,6 +32,7 @@
 import { existsSync, mkdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
+import { nameSlug, wordSlug } from "../../js/sentlinks.js";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const HOME = "https://swiftassociation.com", NAME = "Swift to the Song Association";
@@ -84,28 +91,59 @@ function panelWords(C) {
 }
 const readyGames = (C) => C.BONUS_GAMES.filter((g) => g.ready);
 
-/* The words printed on each challenge's and bonus game's picture, out of the game. drawn.json beside this file
+// A guest's card never calls their songs hers: the game's own name is the only place she is in it.
+const aSongBy = (name) => `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name} song`;
+const firstAlbum = (album) => album === "Taylor Swift";
+
+/* The words printed on each challenge's, bonus game's, album's, and guest's picture, out of the game. drawn.json beside this file
    keeps what was on them when they were last drawn, so a rename shows up as a picture to draw again. */
 export const printed = (C) => ({
-  ...Object.fromEntries(C.CHALLENGES.map((c) => [`dare/${c.id}`, [c.name, c.win.split(". ")[0]].join(" | ")])),
+  ...Object.fromEntries(C.CHALLENGES.map((c) => [`dare/${c.id}`, [...(c.mastery ? ["ONE TO EARN"] : []), c.name, c.win.split(". ")[0]].join(" | ")])),
   ...Object.fromEntries(readyGames(C).map((g) => [`play/${g.id}`, [g.kicker, g.name, g.line].join(" | ")])),
+  ...Object.fromEntries(C.STUDIO_ALBUMS.map((a) => [`album/${nameSlug(a)}`, a])),
+  ...Object.fromEntries(C.GUESTS.map((g) => [`guest/${g.id}`, g.name])),
 });
 
-export function linkPages(C, indexHTML) {
+/* `dealt` is data/words.json. `carries` is a page whose link can have something after the ?, a score or a friend's strand (pageHTML). */
+export function linkPages(C, indexHTML, dealt) {
   const home = homeCard(indexHTML), words = panelWords(C), pages = [];
   for (const slug of Object.keys(C.PANEL_ROUTES)) {
     const said = words[slug];
     if (!said) throw new Error(`/${slug} has no words for its card. Add them to panelWords in links.mjs.`);
     const [title, desc] = said === PRIVATE ? [NAME, home.desc] : [`${said[0]} · ${NAME}`, said[1]];
-    pages.push({ path: slug, title, desc, image: home.image, alt: home.alt, to: `/?/${slug}` });
+    pages.push({ path: slug, title, desc, image: home.image, alt: home.alt, to: `/?/${slug}`, carries: slug === "ruthless" });
   }
-  for (const c of C.CHALLENGES) pages.push({
-    path: `dare/${c.id}`, title: `I dare you: ${c.name}`, desc: c.desc, image: `/links/dare/${c.id}.jpg`,
-    alt: `I dare you: ${c.name}, in pen on notebook paper beside a red wax seal.`, to: `/?challenge=${c.id}`,
-  });
+  // A challenge that Mastery opens can't be taken on a dare, so its card says that before anybody presses it.
+  for (const c of C.CHALLENGES) {
+    const title = `${c.mastery ? "One to earn" : "I dare you"}: ${c.name}`;
+    pages.push({ path: `dare/${c.id}`, title, desc: c.desc + (c.mastery ? ` It opens at Mastery level ${c.mastery}.` : ""), image: `/links/dare/${c.id}.jpg`,
+      alt: `${title}, in pen on notebook paper beside a red wax seal.`, to: `/?challenge=${c.id}`, carries: true });
+  }
   for (const g of readyGames(C)) pages.push({
     path: `play/${g.id}`, title: `${g.name}: a small Taylor Swift game`, desc: g.blurb, image: `/links/play/${g.id}.jpg`,
-    alt: `${g.name}, a paper zine taped to a notebook page. ${g.line}`, to: `/?bonus=${g.id}`,
+    alt: `${g.name}, a paper zine taped to a notebook page. ${g.line}`, to: `/?bonus=${g.id}`, carries: true,
+  });
+  for (const w of dealt) pages.push({
+    path: `word/${wordSlug(w)}`, title: `${w === "L.A" ? "L.A." : w}: can you name a Taylor Swift song that sings it?`, image: home.image, alt: home.alt, to: `/?sent=${wordSlug(w)}`,
+    desc: "A friend sent you this word. Name a song for it, then see how many more you can get.",
+  });
+  for (const a of C.STUDIO_ALBUMS) {
+    const slug = nameSlug(a), name = firstAlbum(a) ? "Taylor Swift’s debut album" : a;
+    pages.push({ path: `album/${slug}`, title: `${name}: can you name 13?`, desc: `13 words. For each one, name a Taylor Swift song from ${firstAlbum(a) ? "her debut album" : a} that sings it.`,
+      image: `/links/album/${slug}.jpg`, alt: `Can you name 13? ${name}, in pen on notebook paper beside a patch cut from its cloth.`, to: `/?album=${slug}`, carries: true });
+  }
+  for (const g of C.GUESTS) pages.push({
+    path: `guest/${g.id}`, title: `${g.name}: can you name 13?`, desc: `13 words. For each one, name ${aSongBy(g.name)} that sings it.`, image: `/links/guest/${g.id}.jpg`,
+    alt: `Can you name 13? ${g.name}, in pen on notebook paper beside their guest pass.`, to: `/?guest=${g.id}`, carries: true,
+  });
+  pages.push({
+    path: "infinite", title: "How far can you get?", image: "/links/infinite.jpg", to: "/?infinite", carries: true,
+    desc: "One word a page. Name a Taylor Swift song that sings it, and keep going until you can’t.",
+    alt: "How far can you get? Infinite, in pen on notebook paper beside three red hearts.",
+  });
+  pages.push({
+    path: "same", title: `The same 13 words · ${NAME}`, image: home.image, alt: home.alt, to: "/?same", carries: true,
+    desc: "A friend sent you the 13 words they just played. Name a Taylor Swift song for each one, then see their bracelet beside yours.",
   });
   pages.push({
     path: "daily", title: `Today's 13 words · ${NAME}`, image: "/links/daily.jpg", to: "/", carries: true,
@@ -114,16 +152,16 @@ export function linkPages(C, indexHTML) {
   });
   for (const p of pages) {
     // sw.js and 404.html only know an address by this shape.
-    if (!/^((dare|play)\/)?[a-z0-9-]+$/.test(p.path)) throw new Error(`/${p.path} isn't an address sw.js and 404.html would send on`);
+    if (!/^((dare|play|word|album|guest)\/)?[a-z0-9-]+$/.test(p.path)) throw new Error(`/${p.path} isn't an address sw.js and 404.html would send on`);
     for (const part of ["title", "desc", "image", "alt"]) if (!p[part] || /undefined/.test(p[part])) throw new Error(`/${p.path} has no ${part}`);
   }
   return pages;
 }
 
 /* For search engines every one of these is the front page, which is what a visitor gets, so each says so and none
-   is listed twice. The Daily's says nothing at all about its own address: what matters in it comes after the ?,
-   and an app that swaps a link for the address the page gives would lose the friend's strand. It is kept out of
-   the listings by name instead.
+   is listed twice. One whose link carries something says nothing at all about its own address: what matters in it
+   comes after the ?, and an app that swaps a link for the address the page gives would lose the friend's strand or
+   score. Those are kept out of the listings by name instead.
    The script comes last, for the readers that do run one: Apple's opens the page, and has the tags in hand first.
    What shows for the moment in between is the desk's own wood color, or its night. */
 export function pageHTML(p) {
@@ -169,7 +207,7 @@ location.replace(${on});
 export async function build(site, now = Date.now()) {
   const C = await import(pathToFileURL(join(site, "js/config.js")));
   const worn = ["index.html", "feedback/index.html"].map((name) => [join(site, name), wearWord(readFileSync(join(site, name), "utf8"), dayWord(now), name)]);
-  const pages = linkPages(C, worn[0][1]);
+  const pages = linkPages(C, worn[0][1], JSON.parse(readFileSync(join(site, "data/words.json"), "utf8")));
   const wrong = [];
   for (const { path, image } of pages) {
     // GitHub Pages answers /records with records.html, and a folder of the same name would answer first.

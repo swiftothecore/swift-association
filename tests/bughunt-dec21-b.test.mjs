@@ -65,7 +65,7 @@ test('a title written with its full stop earns Once Again With Feeling, and the 
 
 test('Climbed Right Back Up is not filed under Infinite, where it cannot be earned', () => {
   // endGame reads it only when the run was not an Infinite one, whose last page is always a miss.
-  const classicOnly = source.slice(source.indexOf('  if (!isInfinite) {\n    if (score === TOTAL_ROUNDS) unlock("perfect-13");'));
+  const classicOnly = source.slice(source.indexOf('  if (!isInfinite && !sameWordsRun) {\n    if (score === TOTAL_ROUNDS) unlock("perfect-13");'));
   assert.ok(classicOnly.slice(0, classicOnly.indexOf('\n  if (isInfinite) {')).includes('unlock("finish-on-5-streak-after-miss")'));
   assert.equal(ACH_GROUP_OF['finish-on-5-streak-after-miss'], 'misfires');
   assert.equal(ACH_GROUP_OF['recover-after-miss-3-times-one-game'], 'misfires');

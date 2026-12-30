@@ -1,6 +1,8 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
+import { takeSent, dareLink, dareMost, bonusLink, bonusMost } from "../js/sentlinks.js";
+import { BONUS_GAMES, CHALLENGE_BY_ID, MODES } from "../js/config.js";
 import { TAG_WORDS, tagFace, tagThread, lyingTag, handWords } from "../js/tradetag.js";
 
 const APP = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
@@ -10,19 +12,27 @@ const lift = (names, env) => {
   return new Function("env", `with (env) { ${src}\nreturn { ${names.join(", ")} }; }`)(env);
 };
 
-test("a friend's link names one real challenge or bonus game and leaves the address bar", () => {
-  const open = (search) => {
-    const env = { URLSearchParams, Object, sentChallenge: null, sentBonus: null, BONUS_GAMES: [{ id: "redacted", ready: true }, { id: "unwritten", ready: false }], CHALLENGE_BY_ID: { "double-trouble": {} }, put: null,
-      location: { search, pathname: "/", hash: "" }, history: { state: null, replaceState(_s, _t, url) { env.put = url; } } };
-    lift(["takeSentFromAddress"], env).takeSentFromAddress();
-    return [env.sentChallenge || env.sentBonus, env.put];
+test("a friend's link is taken out of the address bar, and kept for a reload until it is answered", () => {
+  const kept = {};
+  const open = (search, panel = null, pathname = panel ? "/" + panel : "/") => {
+    const env = { URLSearchParams, takeSent, currentRouteSlug: () => panel, SENT_KEY: "k", sentRaw: "", put: null, location: { search, pathname, hash: "" },
+      history: { state: { panel }, replaceState(state, _t, url) { env.put = url; env.state = state; } },
+      sessionStorage: { setItem: (k, v) => { kept[k] = v; }, getItem: (k) => kept[k] ?? null, removeItem: (k) => { delete kept[k]; } } };
+    const page = lift(["takeSentFromAddress", "holdSent", "heldSent"], env);
+    page.takeSentFromAddress();
+    return { raw: env.sentRaw, put: env.put, state: env.state, answered: () => page.holdSent(null) };
   };
-  assert.deepEqual(open("?challenge=double-trouble"), ["double-trouble", "/"]);
-  assert.deepEqual(open("?challenge=double-trouble&dev"), ["double-trouble", "/?dev="]);
-  for (const bad of ["nope", "constructor", "__proto__", "%3Cimg%3E", ""]) assert.deepEqual(open("?challenge=" + bad), [null, "/"], bad);
-  assert.deepEqual(open("?bonus=redacted"), ["redacted", "/"]);
-  for (const bad of ["nope", "unwritten", "constructor"]) assert.deepEqual(open("?bonus=" + bad), [null, "/"], bad);
-  assert.deepEqual(open("?word=love"), [null, null], "and any other address is left alone");
+  const first = open("?challenge=double-trouble&11&dev");
+  assert.equal(first.put, "/?dev=");
+  const again = open("");
+  assert.deepEqual([again.raw, again.put], [first.raw, null], "the reload brings it back, and leaves the address alone");
+  again.answered();
+  assert.equal(open("").raw, "");
+  assert.equal(open("?word=love").put, null, "and any other address is left alone");
+  // A Ruthless link is taken off its page as well, so its sheet lies over the front page.
+  const lens = open("?verse-2.16435", "ruthless");
+  assert.deepEqual([lens.put, lens.state], ["/", null]);
+  assert.equal(open("", "ruthless").put, null);
 });
 
 test("a lent challenge starts while it is locked, and only that one", () => {
@@ -55,21 +65,8 @@ test("every line the tags are given has its place on the leather", () => {
   // Every hand a tag on its side is given in the game is one that was measured.
   const said = [...APP.matchAll(/lyingTag\([^,]+, ([^)]*)\)/g)].flatMap((m) => [...m[1].matchAll(/"([^"]+)"/g)].map((x) => x[1])).filter((x) => !x.includes(","));
   assert.ok(said.length);
-  for (const hand of [...said, "link copied", "didn’t copy", "your turn", "see both", "here’s today’s", "not yet", "one for later"]) assert.ok(handWords.includes(hand), hand);
-});
-
-test("a reload with the sheet still up brings it back, and an answered one is gone", () => {
-  const kept = {};
-  const env = { SENT_KEY: "k", sentChallenge: null, sentBonus: null, Object, CHALLENGE_BY_ID: { a: {} }, BONUS_GAMES: [{ id: "z", ready: true }],
-    sessionStorage: { setItem: (k, v) => { kept[k] = v; }, getItem: (k) => kept[k] ?? null, removeItem: (k) => { delete kept[k]; } } };
-  const { holdSent, heldSent } = lift(["holdSent", "heldSent"], env);
-  holdSent("a"); heldSent();
-  assert.equal(env.sentChallenge, "a");
-  holdSent("z"); heldSent();
-  assert.equal(env.sentBonus, "z");
-  env.sentChallenge = env.sentBonus = null;
-  holdSent(null); heldSent();
-  assert.deepEqual([env.sentChallenge, env.sentBonus], [null, null]);
+  for (const { label } of ["relaxed", "easy", "medium", "hard", "ultra", "lyricist"].map((id) => MODES[id])) said.push("on " + label);
+  for (const hand of [...said, "link copied", "didn’t copy", "your turn", "see both", "here’s today’s", "not yet", "one for later", "go again"]) assert.ok(handWords.includes(hand), hand);
 });
 
 test("the tag to copy a link is one width whatever it says", () => {
@@ -111,11 +108,11 @@ test("every zine's share scrap has a tear of its own", () => {
 
 test("a bonus run's ending copies the game it was a run of, and gives the button its word back", async () => {
   const press = async (works, phone) => {
-    const env = { sent: null, said: "", label: [], bonusInvite: (g) => "link to " + g.id, copyToClipboard: async (w) => { env.sent = w; return works; }, clearTimeout() {}, setTimeout(fn) { env.back = fn; },
+    const env = { sent: null, said: "", label: [], copyToClipboard: async (w) => { env.sent = w; return works; }, clearTimeout() {}, setTimeout(fn) { env.back = fn; },
       matchMedia: () => ({ matches: phone }), setKeepsakeLabel(_b, words, state) { env.label = [words, state]; }, keepsakeLabel: () => ({ textContent: "link" }), sayKept(words) { env.said = words; } };
     const btn = { addEventListener(_t, fn) { btn.press = fn; } };
     env.$ = (id) => (id === "shareGameBtn" ? btn : null);
-    lift(["wireShareGame"], env).wireShareGame({ id: "track-by-track" });
+    lift(["wireShareGame"], env).wireShareGame(() => "link to track-by-track");
     await btn.press();
     return env;
   };
@@ -127,4 +124,18 @@ test("a bonus run's ending copies the game it was a run of, and gives the button
   assert.deepEqual(env.label, ["link", ""]);
   assert.deepEqual((await press(true, true)).label, ["Copied", "kept"]);
   assert.equal((await press(false, true)).label[1], "failed");
+});
+
+test("a dare says how it went, a dark side says nothing, and one that has to be earned says so before the link", () => {
+  const src = ["const dareEnd = [^\\n]*;", "function challengeInvite[^]*?\\n}", "function bonusInvite[^]*?\\n}", "const bonusGot = [^\\n]*;", "const outOf = [^\\n]*;"].map((x) => APP.match(new RegExp("^" + x, "m"))[0]).join("\n");
+  const { challengeInvite, bonusInvite } = new Function("dareLink", "dareMost", "bonusLink", "bonusMost", src + "\nreturn { challengeInvite, bonusInvite };")(dareLink, dareMost, bonusLink, bonusMost);
+  const c = CHALLENGE_BY_ID["vanishing-word"], url = "https://swiftassociation.com/dare/vanishing-word";
+  assert.equal(challengeInvite(c), `Vanishing Word · Swift to the Song Association\n${c.desc}\n${url}`);
+  assert.match(challengeInvite(c, { got: 11, won: true }), /^I beat Vanishing Word with 11 of 13 pages right\..* https:\S+\?11$/);
+  assert.match(challengeInvite(c, { got: 4, won: false }), /^Vanishing Word beat me\..* https:\S+\?4$/);
+  assert.equal(challengeInvite(c, { got: 0, won: false }), challengeInvite(c), "a dark side, or a score that is no count, is the plain link");
+  for (const run of [null, { got: 12, won: false }]) assert.match(challengeInvite(CHALLENGE_BY_ID["thirty-one"], run), /\nYou have to earn this one\. It opens at Mastery level 6\.\nhttps:\S+$/);
+  const g = BONUS_GAMES.find((x) => x.id === "spot-the-slip");
+  assert.match(bonusInvite(g, { score: 8 }), /^I got 8 of 10 in Spot the Slip.*\?8$/);
+  for (const run of [null, { score: 0 }, { score: 31, endless: true }]) assert.equal(bonusInvite(g, run), `${g.name} · Swift to the Song Association\n${g.blurb}\nhttps://swiftassociation.com/play/spot-the-slip`);
 });

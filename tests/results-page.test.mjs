@@ -209,7 +209,7 @@ test("records voided over the results page take NEW BEST off the picture too", (
   const banner = { hidden: false };
   const base = { gameType: "classic", runBeatBest: true, currentMode: { label: "Normal", seconds: 10 }, roundResults: [], roundTimes: [], currentSongs: [],
     TOTAL_ROUNDS: 13, GAMETYPE_LABELS: {}, GUESTS: [], challengeCard: null, todayKey: () => "2026-12-28", Date,
-    dailyRunDate: null, window: {}, document: { documentElement: { dataset: {} }, body: { dataset: {} } }, settings: {},
+    dailyRunDate: null, window: {}, document: { documentElement: { dataset: {} }, body: { dataset: {} } }, settings: {}, sameFriend: () => null,
     $: (id) => (id === "newBestBanner" ? banner : { innerHTML: "", textContent: "" }) };
   const meta = () => lift(APP, "buildCardMeta", { ...base }).buildCardMeta();
   assert.ok(meta().newBest, "a run that beat its best says so");

@@ -149,7 +149,7 @@ test('a finished strand is restrung in the palette now on, with its postmark and
 test("a perfect challenge's keepsake is pressed in foil like its results page", () => {
   const card = (over, missed = 0) => {
     const env = { gameType: 'challenge', roundResults: Array.from({ length: 13 }, (_, i) => i >= missed), currentMode: C.MODES.medium, gameTimeSum: 40,
-      window: {}, todayKey: () => '2026-12-19', settings: {}, $: () => ({ innerHTML: '' }), hintsUsed: 0, fmtTime: String,
+      window: {}, todayKey: () => '2026-12-19', settings: {}, $: () => ({ innerHTML: '' }), sameFriend: () => null, hintsUsed: 0, fmtTime: String,
       document: { documentElement: { dataset: {} }, body: { dataset: {} } }, TOTAL_ROUNDS: 13, currentChallenge: {},
       challengeCard: { name: 'Vanishing Word', dark: false, won: true, score: 13, total: 13, bead: false, ink: null, secs: 40, ...over } };
     return lift(APP, 'buildCardMeta', env).buildCardMeta();

@@ -175,7 +175,7 @@ function endChallengeHarness(state) {
     ...state, folded,
     foldCatalogue: (rounds) => { folded.push(...rounds); return { songs: {}, words: {} }; },
     challengeRecord: () => ({ attempts: 1, best: 0, returnRuns: 0, runs: 1 }),
-    challengeWinCheck: () => false, challengeJudgedFigure: () => 0, challengeTally: () => null,
+    challengeWinCheck: () => false, challengeJudgedFigure: () => 0, challengeTally: () => null, dareMost: () => 0,
     challengeLedger: () => [], riskRuleActive: () => false, beadScoredRule: () => false,
     pressRuleActive: () => false, doubleRuleActive: () => false, riskTarget: () => 0,
     releasedSongs: () => [], recordGameMetrics: () => ({}), activeClock: () => ({ hour: 12 }),

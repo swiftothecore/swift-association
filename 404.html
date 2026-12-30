@@ -20,9 +20,11 @@
   var ROUTES = ['records', 'charms', 'stats', 'mastery', 'challenges', 'bonus', 'guests', 'songbook',
                 'album-focus', 'ruthless', 'how-to-play', 'glossary', 'graveyard', 'credits'];
   var slug = location.pathname.replace(/^\/+|\/+$/g, '');
-  var sent = /^(dare|play)\/([a-z0-9-]+)$/.exec(slug);
+  var SENT_AS = { dare: 'challenge', play: 'bonus', word: 'sent', album: 'album', guest: 'guest' };
+  var sent = /^(dare|play|word|album|guest)\/([a-z0-9-]+)$/.exec(slug);
   var to = ROUTES.indexOf(slug) !== -1 ? '/?/' + slug
-    : sent ? '/?' + (sent[1] === 'dare' ? 'challenge' : 'bonus') + '=' + sent[2]
+    : sent ? '/?' + SENT_AS[sent[1]] + '=' + sent[2]
+    : slug === 'infinite' || slug === 'same' ? '/?' + slug
     : slug === 'daily' ? '/' : null;
   if (!to) {
     // A Wrong Turn, a charm in the game, which hands it over when it is next open. The key is

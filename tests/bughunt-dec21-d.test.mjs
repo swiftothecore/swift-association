@@ -83,7 +83,7 @@ test('a long signature on a back cover stops short of the date line', () => {
 
 // The card's chips for a finished run, as "value label" strings, headline first.
 function cardChips(over) {
-  const env = { window: {}, document: { documentElement: { dataset: {} }, body: { dataset: {} } }, settings: {}, $: () => ({ innerHTML: '' }),
+  const env = { window: {}, document: { documentElement: { dataset: {} }, body: { dataset: {} } }, settings: {}, $: () => ({ innerHTML: '' }), sameFriend: () => null,
     Date, TOTAL_ROUNDS: 13, todayKey: () => '2026-12-21', GAMETYPE_LABELS: { classic: 'Classic' }, GUESTS: [{ id: 'g', name: 'A Guest' }],
     roundResults: Array(13).fill(true), roundTimes: Array(13).fill(4), gameTimedRounds: 13, gameTimeSum: 52, verseBonus: 6, hintsUsed: 0,
     currentMode: { label: 'Normal', seconds: 10 }, customInfinite: () => false, customSessionLen: 13, customPreset: null,

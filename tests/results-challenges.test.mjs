@@ -5,6 +5,7 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as config from '../js/config.js';
 import { escapeHtml } from '../js/util.js';
+import { dareMost } from '../js/sentlinks.js';
 import { lift } from './helpers/lift.mjs';
 
 const { CHALLENGES, CHALLENGE_BY_ID, TOTAL_ROUNDS, MODES } = config;
@@ -43,7 +44,7 @@ function end(id, state = {}, { dark = false, record = {}, wallet = 0 } = {}) {
     addEventListener() {}, querySelector: () => null, before() {}, ...over });
   for (const k of Object.keys(env)) delete env[k];
   Object.assign(env, {
-    ...config, ...S, escapeHtml, plural, currentChallenge: c, challengeDark: dark, gameType: 'challenge', devNoLog: false,
+    ...config, ...S, escapeHtml, plural, dareMost, friendSaid: () => '', currentChallenge: c, challengeDark: dark, gameType: 'challenge', devNoLog: false,
     $: (k) => (nodes[k] ??= node()), document: { querySelector: () => node() }, tallyLabel: () => (nodes.label ??= node()),
     score: 0, roundResults: [], roundSongs: [], roundAlbums: [], roundWords: [], roundPrompts: [], roundTimes: [], roundHinted: [], roundVerseTier: [],
     gameInk: 0, gameVersePerfect: 0, gameTimeSum: 0, gameTimedRounds: 0, hintsUsed: 0, verseBonus: 0, impostorFlagged: 0, impostorFailed: false,

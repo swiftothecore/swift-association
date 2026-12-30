@@ -183,7 +183,7 @@ test('the verdict sentence never opens a row on its comma', () => {
 
 test("the first run that scores asks for a name once, and never shows the last run's panel", () => {
   const podium = { innerHTML: 'album beaten!' };
-  const env = { gameType: 'classic', currentMode: { id: 'medium', seconds: 10 }, round: 13, score: 8, roundResults: Array(13).fill(true), roundSongs: [], roundAlbums: [],
+  const env = { gameType: 'classic', sameNow: () => null, currentMode: { id: 'medium', seconds: 10 }, round: 13, score: 8, roundResults: Array(13).fill(true), roundSongs: [], roundAlbums: [],
     roundWords: [], roundRejects: [], roundTimes: [], roundTyped: [], roundFirstPick: [], roundVerseTier: [], runCarry: null, devNoLog: false, hintsUsed: 0, verseBonus: 0,
     settings: {}, TOTAL_ROUNDS: 13, FINALE_ERAS: ['gold'], STUDIO_ALBUMS: [], ALBUM_ERA: {}, MEAN_GRUDGE: 3, gameTimeSum: 20, gameTimeouts: 0, playableWords: [],
     loadHistory: () => [], loadSongTally: () => ({ songs: {}, misses: {}, words: {} }), topTallyEntry: () => null, releasedSongs: () => [], boardMode: () => 'medium',
@@ -200,4 +200,21 @@ test("the first run that scores asks for a name once, and never shows the last r
   assert.equal(podium.innerHTML, '');
   endGame();   // left unsigned: the next run does not ask again
   assert.equal(asked, 1);
+});
+
+test("a run on a friend's thirteen words sets no best, earns nothing for its score, and offers no encore", () => {
+  const ended = (same) => {
+    const kept = [], env = { gameType: 'classic', sameNow: () => same, currentMode: { id: 'hard', seconds: 7 }, round: 13, score: 13, roundResults: Array(13).fill(true), roundSongs: [], roundAlbums: [],
+      roundWords: [], roundRejects: [], roundTimes: [], roundTyped: [], roundFirstPick: [], roundVerseTier: [], runCarry: null, devNoLog: false, hintsUsed: 0, verseBonus: 0,
+      settings: {}, TOTAL_ROUNDS: 13, FINALE_ERAS: ['gold'], STUDIO_ALBUMS: [], ALBUM_ERA: {}, MEAN_GRUDGE: 3, gameTimeSum: 20, gameTimeouts: 0, playableWords: [],
+      loadHistory: () => [{ t: 'classic', s: 13, c: 13, n: 13 }, { t: 'classic', s: 13, c: 13, n: 13 }], boardMode: () => 'hard', foldCatalogue: () => ({ songs: {}, misses: {}, words: {} }), recordGameMetrics: () => ({}), loadStats: () => ({ scoreCounts: {}, best: 0 }),
+      albumPalette: () => ({}), dailyResultIsSealed: () => false, relaxedStopwatch: () => null, hasTriangle: () => false, loadRecords: () => [], tallyTail: () => [], getPlayerName: () => 'x', fmtTime: String, distinctStudioAlbumsHit: () => 0,
+      longestAlbumRun: () => 0, recoveryCount: () => 0, longestBTitleRun: () => 0, $: () => ({ style: {}, classList: { add() {}, remove() {}, toggle() {} } }),
+      appendHistory: (row) => kept.push(row.sw ? 'a marked row' : 'a row'), updateStats: () => kept.push('stats'), insertRecord: () => { kept.push('best'); return { isBest: true }; },
+      unlock: (id) => { if (/perfect|same-final/.test(id)) kept.push('charm'); }, earnPolaroid: (id) => { if (id === 'stars') kept.push('polaroid'); }, setResultStamps: (_again, encore) => kept.push(encore ? 'encore' : 'no encore') };
+    lift(APP, 'endGame', env).endGame();
+    return [...new Set(kept)];
+  };
+  assert.deepEqual(ended({ words: [] }), ['a marked row', 'no encore']);
+  assert.deepEqual(ended(null), ['a row', 'stats', 'polaroid', 'charm', 'encore', 'best']);
 });

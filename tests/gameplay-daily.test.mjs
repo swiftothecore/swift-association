@@ -3,6 +3,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { lift } from "./helpers/lift.mjs";
+import { strandMarks } from "../js/sentlinks.js";
 import { LAUNCH_DATE, SERIAL_DIGITS, STUDIO_ALBUMS, TOTAL_ROUNDS, DAILY_FRIEND_KEY } from "../js/config.js";
 
 const APP = "../../js/app.js";
@@ -236,7 +237,7 @@ test("a week over two months keeps its heading to one line, with the dash spaced
 const friend = (over = {}) => lift(APP, ["dailySerial", "readFriend", "friendLink", "takeFriendFromAddress", "keptFriend", "isOwnStrand"], Object.assign(over, {
   FRIEND_SHAPE: new RegExp(app.match(/const FRIEND_SHAPE = \/(.*)\/;/)[1]), FIRST_FRIEND_SHAPE: new RegExp(app.match(/const FIRST_FRIEND_SHAPE = \/(.*)\/;/)[1]), SERIAL_DIGITS: 4, STUDIO_ALBUMS, TOTAL_ROUNDS, LAUNCH_DATE, DAILY_FRIEND_KEY, SITE_URL: "https://x", todayKey: () => "2026-12-28",
   keyPlus: (k, n) => new Date(Date.parse(k) + n * 864e5).toISOString().slice(0, 10),
-  strandMarks: new Function("TOTAL_ROUNDS", "STUDIO_ALBUMS", app.match(/const strandMarks = [\s\S]*?\.join\(""\);/)[0] + "return strandMarks")(TOTAL_ROUNDS, STUDIO_ALBUMS), ...over }));
+  strandMarks, ...over }));
 const GOOD = "16dhegxjbaicfxl104", FIRST = "2026-12-28.dheg0jbaicf0l.104";   // the same result, as it is copied now and as it first was
 
 test("a copied result comes back as the strand it was", () => {

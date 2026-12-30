@@ -6,11 +6,12 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { DAY_WORDS, build, dayWord, linkPages, pageHTML } from "./links.mjs";
+import * as sent from "../../js/sentlinks.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
 const read = (file) => readFileSync(join(ROOT, file), "utf8");
 const C = await import("../../js/config.js");
-const HTML = read("index.html"), PAGES = linkPages(C, HTML);
+const HTML = read("index.html"), WORDS = JSON.parse(read("data/words.json")), PAGES = linkPages(C, HTML, WORDS);
 const at = (path) => PAGES.find((p) => p.path === path);
 
 // Where a page's own first script sends somebody who opens it at `address`, or null if it lets them stay.
@@ -36,20 +37,24 @@ async function workerSends(address) {
   return to ? to.replace("https://x", "") : asked[0];
 }
 
-test("every page, challenge, and bonus game with an address has a card of its own", () => {
-  const { CHALLENGES, BONUS_GAMES, PANEL_ROUTES } = C;
-  assert.equal(PAGES.length, Object.keys(PANEL_ROUTES).length + CHALLENGES.length + BONUS_GAMES.length + 1);
+test("everything with an address has a card of its own", () => {
+  const { CHALLENGES, BONUS_GAMES, GUESTS, PANEL_ROUTES, STUDIO_ALBUMS } = C;
+  assert.equal(PAGES.length, Object.keys(PANEL_ROUTES).length + CHALLENGES.length + BONUS_GAMES.length + WORDS.length + STUDIO_ALBUMS.length + GUESTS.length + 3);
+  assert.equal(new Set(PAGES.map((p) => p.path)).size, PAGES.length);
+  assert.equal(at("dare/thirty-one").title, "One to earn: Thirty-One");
+  assert.match(at("dare/thirty-one").desc, /It opens at Mastery level 6\.$/);
+  for (const g of GUESTS) assert.doesNotMatch([at(`guest/${g.id}`).title, at(`guest/${g.id}`).desc, at(`guest/${g.id}`).alt].join(), /Taylor/, g.id);
   assert.equal(at("dare/vanishing-word").title, "I dare you: Vanishing Word");
   assert.equal(at("challenges").desc, `${CHALLENGES.length} ways to make a Taylor Swift lyric game harder.`);
   assert.equal(at("records").desc, "Every page gives you a word. Name a Taylor Swift song that sings it. 13 pages, free, no sign-up.");
 });
 
 test("a new page with no words, or a new challenge with no picture, stops the publish", async () => {
-  assert.throws(() => linkPages({ ...C, PANEL_ROUTES: { ...C.PANEL_ROUTES, attic: "attic" } }, HTML), /\/attic has no words/);
-  assert.throws(() => linkPages({ ...C, CHALLENGES: [...C.CHALLENGES, { id: "New One", name: "New", desc: "New." }] }, HTML), /isn't an address/);
+  assert.throws(() => linkPages({ ...C, PANEL_ROUTES: { ...C.PANEL_ROUTES, attic: "attic" } }, HTML, WORDS), /\/attic has no words/);
+  assert.throws(() => linkPages({ ...C, CHALLENGES: [...C.CHALLENGES, { id: "New One", name: "New", desc: "New." }] }, HTML, WORDS), /isn't an address/);
   const site = mkdtempSync(join(tmpdir(), "links-"));
   try {
-    for (const part of ["js/config.js", "index.html", "feedback/index.html", "icons", "links"]) { mkdirSync(join(site, part, ".."), { recursive: true }); cpSync(join(ROOT, part), join(site, part), { recursive: true }); }
+    for (const part of ["js/config.js", "data/words.json", "index.html", "feedback/index.html", "icons", "links"]) { mkdirSync(join(site, part, ".."), { recursive: true }); cpSync(join(ROOT, part), join(site, part), { recursive: true }); }
     rmSync(join(site, "links/dare/the-1.jpg"));
     rmSync(join(site, "links/play/redacted.jpg"));
     writeFileSync(join(site, "glossary.html"), "");
@@ -63,7 +68,7 @@ test("the front page's picture changes its word every morning, and its pages go 
   assert.equal(new Set(DAY_WORDS.map((_, i) => dayWord(at("2026-12-31T05:20Z") + i * 864e5))).size, DAY_WORDS.length, "every word gets a day");
   const site = mkdtempSync(join(tmpdir(), "links-"));
   try {
-    for (const part of ["js/config.js", "index.html", "feedback/index.html", "icons", "links"]) { mkdirSync(join(site, part, ".."), { recursive: true }); cpSync(join(ROOT, part), join(site, part), { recursive: true }); }
+    for (const part of ["js/config.js", "data/words.json", "index.html", "feedback/index.html", "icons", "links"]) { mkdirSync(join(site, part, ".."), { recursive: true }); cpSync(join(ROOT, part), join(site, part), { recursive: true }); }
     await build(site, at("2026-12-31T05:20Z"));
     const front = readFileSync(join(site, "index.html"), "utf8"), url = `https://swiftassociation.com/links/word/${first}.jpg`;
     for (const tag of ['property="og:image"', 'name="twitter:image"']) assert.ok(front.includes(`<meta ${tag} content="${url}" />`), tag);
@@ -75,29 +80,39 @@ test("the front page's picture changes its word every morning, and its pages go 
 
 test("the small page, the worker, and the 404 page send an address to the same place", async () => {
   const lost = read("404.html");
-  for (const p of PAGES) for (const extra of ["", "?fbclid=a&b=2", "?16abcdxfghijkls97"]) {
+  // A few of the words stand for all of them.
+  for (const p of PAGES.filter((p, i) => !p.path.startsWith("word/") || i % 97 === 0)) for (const extra of ["", "?fbclid=a&b=2", "?16abcdxfghijkls97"]) {
     const to = sentBy(pageHTML(p), `/${p.path}${extra}#top`);
     assert.equal(to, `${p.to}${p.to.includes("?") ? extra.replace("?", "&") : extra}#top`);
     assert.equal(sentBy(lost, `/${p.path}/${extra}#top`), to, `404.html, /${p.path}/`);
     // A panel is the game itself to the worker. The browser keeps the hash.
     for (const slash of ["", "/"]) assert.equal(await workerSends(`/${p.path}${slash}${extra}`), p.path in C.PANEL_ROUTES ? "index.html" : to.replace("#top", ""), `sw.js, /${p.path}${slash}`);
   }
-  for (const wrong of ["/dare", "/dare/", "/dare/a/b", "/dares/the-1", "/dare/<b>", "/dailys", "/no-such-page"]) assert.equal(sentBy(lost, wrong), null, wrong);
+  for (const wrong of ["/dare", "/dare/", "/dare/a/b", "/dares/the-1", "/dare/<b>", "/word", "/album/", "/same/me", "/dailys", "/no-such-page"]) assert.equal(sentBy(lost, wrong), null, wrong);
 });
 
-test("every link the game copies is one of these pages", () => {
-  const app = read("js/app.js"), paths = new Set(PAGES.map((p) => p.path));
-  const invite = (name) => new Function("SITE_URL", `return ${app.match(new RegExp(`const ${name} = (.*);\\n`))[1]}`)("https://x");
-  const copied = [...C.CHALLENGES.map(invite("challengeInvite")), ...C.BONUS_GAMES.filter((g) => g.ready).map(invite("bonusInvite"))];
-  for (const words of copied) assert.ok(paths.has(new URL(words.split("\n").at(-1)).pathname.slice(1)), words);
-  assert.match(app, /return `\$\{SITE_URL\}\/daily\?/);
+test("every link the game makes is one of these pages, and comes through it whole", () => {
+  const words = WORDS.slice(0, 13), at13 = { level: "hard", words, marks: "jafxgbjxldxax", secs: 52 };
+  const links = [...C.CHALLENGES.map((c) => sent.dareLink(c.id, 9)), ...C.BONUS_GAMES.map((g) => sent.bonusLink(g, 7)), ...WORDS.map((w) => sent.wordLink(w, WORDS)),
+    ...C.STUDIO_ALBUMS.flatMap((album) => [sent.albumLink(album, 11, "hard"), sent.trackLink({ album, total: 21, secs: 112.4 })]), ...C.GUESTS.map((g) => sent.guestLink(g.id, 9, "medium")),
+    sent.infiniteLink(60, "easy", true), sent.lensLink("verse-2", 164.35), sent.sameLink(at13, WORDS)];
+  const game = { words: WORDS, tracks: () => 21 };
+  for (const link of links) {
+    const { pathname, search } = new URL(link), page = at(pathname.slice(1));
+    assert.ok(page, link);
+    assert.ok(page.carries || !search, `${link} would lose its end to an app that takes the page's own address`);
+    const to = new URL(sentBy(pageHTML(page), link), "https://x"), panel = page.path === "ruthless" ? "ruthless" : "";
+    // index.html turns /?/ruthless&x into /ruthless?x before the game reads it.
+    assert.ok(sent.readSent(sent.takeSent(new URLSearchParams(to.search.replace(/^\?\/ruthless&/, "?")), panel), game), link);
+  }
+  assert.match(read("js/app.js"), /return `\$\{SITE_URL\}\/daily\?/);
 });
 
-test("search engines are told each one is the front page, and the Daily's never says an address to swap a friend's for", () => {
+test("search engines are told each one is the front page, and one that carries something never says an address to swap a friend's for", () => {
   for (const p of PAGES) {
     const html = pageHTML(p);
     for (const tag of ["og:title", "og:description", "og:image", "og:image:alt"]) assert.match(html, new RegExp(`property="${tag}" content="[^"]+"`), p.path);
-    if (p.path === "daily") assert.ok(html.includes("noindex") && !html.includes("canonical") && !html.includes("og:url"));
+    if (p.carries) assert.ok(html.includes("noindex") && !html.includes("canonical") && !html.includes("og:url"));
     else assert.ok(html.includes(`<link rel="canonical" href="https://swiftassociation.com/">`) && !html.includes("noindex"), p.path);
   }
   assert.ok(!pageHTML({ ...at("credits"), title: `"<b>&` }).includes("<b>"));

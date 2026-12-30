@@ -72,7 +72,7 @@ test("a charm whose game is behind something on the bonus shelf opens the shelf 
 /* ---------- What a charm says it wants ---------- */
 test("a charm that only Classic or the Daily can award says so", () => {
   const lines = app.split("\n");
-  const start = lines.findIndex((l, i) => l === "  if (!isInfinite) {" && lines.slice(i, i + 3).join("").includes('unlock("perfect-13")'));
+  const start = lines.findIndex((l, i) => l === "  if (!isInfinite && !sameWordsRun) {" && lines.slice(i, i + 3).join("").includes('unlock("perfect-13")'));
   const end = lines.findIndex((l, i) => i > start && l === "  }");
   assert.ok(start > 0 && end > start);
   const at = {};

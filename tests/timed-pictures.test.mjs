@@ -4,6 +4,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { RUTHLESS_LENSES } from "../js/bonus.js";
 import { lift } from "./helpers/lift.mjs";
+import { lensLink, trackLink } from "../js/sentlinks.js";
 
 globalThis.document ??= { documentElement: {}, querySelector: () => null, createElement: () => ({ getContext: () => ({ font: "", measureText(text) {
   const px = parseFloat(/([\d.]+)px/.exec(this.font)[1]), width = Array.from(String(text)).length * px * (/Courier/.test(this.font) ? 0.6 : 0.42);
@@ -90,16 +91,16 @@ test("the two boards offer a picture only once there is a time on them", () => {
 
 test("the message with each picture says how it went and links to the game", () => {
   const env = { SITE_URL: "https://x.y", yourTurn: (s, url) => `${s} ${url}`, outOf: (n, of) => `${n} of ${of}`, fmtTimeFine: () => "3:13.35", pictureDate: () => "", pictureDay: String, pictureLook: () => ({}), pictureFile: String };
-  const keeps = [], ruthless = lift(APP, ["ruthlessFrom", "ruthlessPicture"], { ...env, ruthlessCard: { named: 7, pages: 10, secs: 1, lens: "Chorus" }, buildRuthlessMeta: () => ({}), unlock: (id) => keeps.push(id) }).ruthlessPicture();
-  assert.equal(ruthless.words, "I named 7 of 10 Taylor Swift songs in 3:13.35, chorus only, in the Ruthless Game from Swift to the Song Association. https://x.y/ruthless");
+  const keeps = [], ruthless = lift(APP, ["ruthlessFrom", "ruthlessWords", "ruthlessPicture"], { ...env, lensLink, noteOwnLink: String, ruthlessCard: { named: 7, pages: 10, secs: 193.35, lens: "Chorus", lensId: "chorus" }, buildRuthlessMeta: () => ({}), unlock: (id) => keeps.push(id) }).ruthlessPicture();
+  assert.equal(ruthless.words, "I named 7 of 10 Taylor Swift songs in 3:13.35, chorus only, in the Ruthless Game from Swift to the Song Association. https://swiftassociation.com/ruthless?chorus.19335");
   assert.equal(lift(APP, "ruthlessFrom").ruthlessFrom("From the Top"), "from the top", "never from the top only");
   ruthless.kept();
   assert.deepEqual(keeps, ["save-first-bracelet-keepsake"], "the charm still counts a Ruthless run's picture");
   const best = lift(APP, ["ruthlessFrom", "ruthlessSheetPicture"], { ...env, buildRuthlessSheetMeta: () => ({ sections: [{ label: "Bridge", time: "4:00.00", best: 240 }, { label: "Verse 2", time: "" }, { label: "Chorus", time: "2:16.25", best: 136.25 }] }) }).ruthlessSheetPicture();
   assert.match(best.words, /is 2:16\.25, chorus only/, "the lowest of them");
   const twelve = lift(APP, ["trackTimed", "trackBoardPicture"], { ...env, loadTracks: () => ({ Red: { plays: 2, best: 90 }, Lover: { plays: 0 }, 1989: { plays: 3 } }), trackAlbums: () => ["Red", "Lover", "1989"], trackIndexNow: () => 0, commonNameSize: () => 1, sleeveName: String, albumSleeve: (...a) => a[2], albumColor: () => "" }).trackBoardPicture();
-  const record = (album) => lift(APP, "trackPicture", { ...env, trackCard: { album, secs: 1, total: 21 }, buildTrackMeta: () => ({}), albumInWords: (a) => (a === "Taylor Swift" ? "her debut album" : a) }).trackPicture().words;
-  assert.match(record("1989"), /all 21 tracks of Taylor Swift’s 1989 from memory in 3:13\.35, in Swift to the Song Association\./);
+  const record = (album) => lift(APP, ["trackWords", "trackPicture"], { ...env, trackLink, noteOwnLink: String, trackCard: { album, secs: 193.35, total: 21 }, buildTrackMeta: () => ({}), albumInWords: (a) => (a === "Taylor Swift" ? "her debut album" : a) }).trackPicture().words;
+  assert.match(record("1989"), /all 21 tracks of Taylor Swift’s 1989 from memory in 3:13\.35, in Swift to the Song Association\. https:\S+\/play\/track-by-track\?e21\.19335$/);
   assert.match(record("Taylor Swift"), /of Taylor Swift’s debut album from/);
   assert.match(twelve.words, /1 of 3 Taylor Swift albums/, "an old entry with no time on it is not one to show");
 });

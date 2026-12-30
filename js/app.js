@@ -4,6 +4,7 @@ import { guestStampHTML } from "./gueststamp.js";
 import "./credential-guard.js";
 import { offlineSettingsHTML, mountOfflineSettings, readOfflineStatus, inSafari, onIPhone } from "./offline.js";
 import { TAG_W, TAG_H, tagFace, tagThread, lyingTag } from "./tradetag.js";
+import { takeSent, readSent, strandMarks, wordLink, dareLink, dareMost, bonusLink, bonusMost, trackLink, lensLink, albumLink, guestLink, infiniteLink, sameLink } from "./sentlinks.js";
 import { SITE_URL, canShare, shareOrCopy, copyToClipboard, canSharePictures, sharePicture } from "./share.js";
 import { ctaContentHTML, initCtaInteractions } from "./cta.js";
 import { anniversaryFinishFor, anniversaryFinishList, birthdayFinishFor, christmasFinishFor, newYearFinishFor, guestDayFinishFor, guestDayFor, thirteenthFinishFor, layoutAnniversaryArt } from "./anniversarycta.js";
@@ -78,7 +79,7 @@ import {
   RANDOM_CATEGORIES, RANDOM_UNPLAYED_WEIGHT, RANDOM_GOAL_WEIGHT,
   STREAK_FLOOR, STREAK_CAP, STREAK_SALT, STREAK_TIERS,
   STREAK_THROW, STREAK_DROP, STREAK_SPIN, STREAK_MS, STREAK_SIZE, STREAK_CONE,
-  ACH_KEY, FOUND_KEY, SETTINGS_KEY, RECORDS_KEY, HISTORY_KEY, TAKES_KEY, METRICS_KEY, CHALLENGES_KEY, BONUS_KEY, RUTHLESS_KEY, TRACKS_KEY, CUSTOM_KEY, KEEPSAKES_KEY, STICKERS_KEY, KEEPSAKES_SEEN_KEY, DAILY_KEY, DAILY_OWNER_KEY, DAILY_FRIEND_KEY, DAILY_OWNER_BEAT_MS,
+  ACH_KEY, FOUND_KEY, OWN_LINKS_KEY, SETTINGS_KEY, RECORDS_KEY, HISTORY_KEY, TAKES_KEY, METRICS_KEY, CHALLENGES_KEY, BONUS_KEY, RUTHLESS_KEY, TRACKS_KEY, CUSTOM_KEY, KEEPSAKES_KEY, STICKERS_KEY, KEEPSAKES_SEEN_KEY, DAILY_KEY, DAILY_OWNER_KEY, DAILY_FRIEND_KEY, DAILY_OWNER_BEAT_MS,
   DESK_PROPS, DESK_PRESET_HIDDEN, WORD_SONGS_KEY, WORD_RECENT_KEY, WORD_CAUGHT_KEY, GUEST_SONGS_KEY,
   FINISH_WORD_SONGS, FINISH_WORDS_STITCHES, CHANGE_OF_HEART_RUN,
 } from "./config.js";
@@ -452,7 +453,8 @@ let spiteSeconds = 0;           // Home Invasion: run-scoped per-page clock, cut
 let challengeTargetSong = null; // One Of A Kind: the never-before-answered song to surface
 let challengeForcedRound = 0;   // One Of A Kind: the round that forces challengeForcedWordVal
 let challengeForcedWordVal = "";// One Of A Kind: the prompt word that surfaces the target song
-let forcedFirstWord = "";       // "Play this word" deep-link (search/?word=): forces round 1's prompt word
+let forcedFirstWord = "";       // "Play this word" deep-link (search/?word=) or a word a friend sent: forces round 1's prompt word
+let firstWordSent = false;      // it was a friend who sent it, not the searcher
 let newSongLives = 0;           // One Of A Kind: wrong target guesses left before the run fails
 const NEW_SONG_LIVES = 3;       // One Of A Kind: default starting guesses (discourages spamming the target)
 let newSongLivesMax = NEW_SONG_LIVES;   // this run's budget (the dark side deals fewer), for the pips + intro cue
@@ -5459,11 +5461,10 @@ function superHardTierOpen() {
   return gated.length > 0 && gated.every(challengeMasteryReached);
 }
 
-/* ---------- A challenge or a bonus game sent by a friend ----------
-   The address the tag on a challenge copies is /dare/ and its id, a small page with a card of its own for the
-   apps that draw one (.github/build/links.mjs). It opens here as ?challenge= and the id, which is what the first
-   links said, so both are read for good. That challenge's own briefing is laid over the front page
-   (openSentChallenge), to play there and then or to put away.
+/* ---------- What a friend sent ----------
+   js/sentlinks.js makes these addresses and reads them. Here is what the notebook does with one: it is taken off the address
+   as the notebook opens, and answered once the songs have landed (openSentGame), by the card for whatever it asks for, laid
+   over the front page (laySentSheet) to play there and then or to put away. Nothing starts until its stamp is pressed.
 
    A challenge still locked here is LENT for the visit: it can be played, and replayed off its results
    page, with no token spent, while the shelf goes on showing it locked. Beating it keeps it
@@ -5471,38 +5472,78 @@ function superHardTierOpen() {
    since the win is still theirs to earn. A Mastery challenge is never lent, because nothing opens one of
    those early, and a dark side has no address at all.
 
-   A bonus game is /play/ and its id, read here as ?bonus=, and nothing on that shelf is ever locked, so there is no lending.
-   It is always the ten-page side, or the albums for Track by Track. */
-let sentChallenge = null, sentBonus = null, lentChallenge = null;
-const challengeInvite = (c) => `${c.name} · Swift to the Song Association\n${c.desc}\n${SITE_URL}/dare/${c.id}`;
-const bonusInvite = (g) => `${g.name} · Swift to the Song Association\n${g.blurb}\n${SITE_URL}/play/${g.id}`;
+   Nothing on the bonus shelf is ever locked, so there is no lending. A bonus game's link opens its ten-page side, whatever side
+   was played, or the album for Track by Track. */
+let sentRaw = "", lentChallenge = null;
+// A Mastery challenge can't be lent, so its dare says so before the link does.
+const dareEnd = (c, got, gap = " ") => (c.mastery ? `\nYou have to earn this one. It opens at Mastery level ${c.mastery}.\n` : gap) + dareLink(c.id, got);
+// What a challenge's tag copies. `run` is the run just finished (challengeCard), or nothing from the Challenges page.
+function challengeInvite(c, run = null) {
+  if (!run?.got) return `${c.name} · Swift to the Song Association\n${c.desc}` + dareEnd(c, 0, "\n");
+  return (run.won ? `I beat ${c.name} with ${outOf(run.got, dareMost(c))} pages right. I dare you:`
+    : `${c.name} beat me. I got ${run.got} of ${dareMost(c)} pages right. I dare you to do better:`) + dareEnd(c, run.got);
+}
+// A bonus game's link, off the open zine, or off a finished run (bonusBackRun) with its score.
+function bonusInvite(g, run = null) {
+  const got = bonusGot(g, run);
+  return (got ? `I got ${outOf(got, bonusMost(g))} in ${g.name}, a Taylor Swift game. Your turn: ` : `${g.name} · Swift to the Song Association\n${g.blurb}\n`) + bonusLink(g, got);
+}
+// The points a run can send: out of a fixed total, and more than none.
+const bonusGot = (g, run) => (run && !run.endless && bonusMost(g) ? Math.max(0, +run.score || 0) : 0);
+
 // Off the address as the notebook opens, and out of the bar, so a reload or a copied address does not carry it on.
 function takeSentFromAddress() {
   try {
-    const params = new URLSearchParams(location.search);
-    if (!params.has("challenge") && !params.has("bonus")) { heldSent(); return; }
-    const id = params.get("challenge"), zine = params.get("bonus");
-    params.delete("challenge");
-    params.delete("bonus");
-    const qs = params.toString();
-    history.replaceState(history.state, "", location.pathname + (qs ? "?" + qs : "") + location.hash);
-    if (Object.hasOwn(CHALLENGE_BY_ID, id)) sentChallenge = id;
-    else if (BONUS_GAMES.some((g) => g.ready && g.id === zine)) sentBonus = zine;
-    else sentLost = true;
-    holdSent(sentChallenge || sentBonus);
+    const params = new URLSearchParams(location.search), panel = currentRouteSlug();
+    sentRaw = takeSent(params, panel);
+    if (!sentRaw) { sentRaw = heldSent(); return; }
+    const qs = params.toString(), lens = sentRaw.startsWith("ruthless=");
+    // A Ruthless link stands at that page's own address, and its card lies over the front page like all the others.
+    history.replaceState(lens ? null : history.state, "", (lens ? "/" : location.pathname) + (qs ? "?" + qs : "") + location.hash);
+    holdSent(sentRaw);
   } catch (e) { /* history blocked: the page opens as it always does */ }
 }
 // Held for this tab until the sheet is answered, so a reload with it still up brings it back.
-let sentLost = false;   // the address asked for something that is not a game here
 const SENT_KEY = "swiftSongAssociation.sent";
-function holdSent(id) {
-  try { if (id) sessionStorage.setItem(SENT_KEY, id); else sessionStorage.removeItem(SENT_KEY); } catch (e) { /* a reload loses it, and nothing else does */ }
+function holdSent(raw) {
+  try { if (raw) sessionStorage.setItem(SENT_KEY, raw); else sessionStorage.removeItem(SENT_KEY); } catch (e) { /* a reload loses it, and nothing else does */ }
 }
 function heldSent() {
-  let id = null;
-  try { id = sessionStorage.getItem(SENT_KEY); } catch (e) { return; }
-  if (Object.hasOwn(CHALLENGE_BY_ID, id)) sentChallenge = id;
-  else if (BONUS_GAMES.some((g) => g.ready && g.id === id)) sentBonus = id;
+  try { return sessionStorage.getItem(SENT_KEY) || ""; } catch (e) { return ""; }
+}
+
+/* What a friend did, written small under this player's own score once they have played that same game off the link: { id, said }.
+   For this visit only. It says what they did and never who did better. */
+let friendMark = null;
+const friendSaid = (id) => (friendMark?.id === id ? `<p class="friend-said">${friendMark.said}</p>` : "");
+
+/* The links made in this browser that are one run's and nobody else's: a time to the hundredth of a second, and a run's own
+   thirteen words. One of them opened here again is the player looking at what they sent, so it is not called a friend's. A score out
+   of thirteen could be anybody's, so those are always taken for a friend's. */
+const OWN_LINKS = 13;
+const ownLinks = () => { try { return [].concat(JSON.parse(localStorage.getItem(OWN_LINKS_KEY)) || []); } catch (e) { return []; } };
+const isOwnLink = (link) => ownLinks().includes(link);
+function noteOwnLink(link) {
+  try { localStorage.setItem(OWN_LINKS_KEY, JSON.stringify([link, ...ownLinks().filter((x) => x !== link)].slice(0, OWN_LINKS))); } catch (e) { /* it will be called a friend's */ }
+  return link;
+}
+
+/* A line in the red pen that hands a friend some words with a link in them. A phone opens its own sheet with the words in it, and
+   anything else copies them and says so in the line's own place. `words` is asked at the press. */
+function wireSend(btn, words, { copied = "link copied", failed = "didn’t copy" } = {}) {
+  if (!btn) return;
+  const rest = btn.innerHTML;
+  let back = null;
+  btn.addEventListener("click", async () => {
+    const text = words(), went = scrapSends() ? await shareOrCopy({ text }) : await copyToClipboard(text) ? "copied" : "failed";
+    if (went === "shared" || went === "cancelled") return;   // the sheet said it all
+    const ok = went === "copied";
+    clearTimeout(back);
+    btn.textContent = ok ? copied : failed;
+    btn.dataset.state = ok ? "kept" : "failed";
+    sayKept(ok ? "Copied. Paste it to a friend." : "The copy didn’t work.");
+    back = setTimeout(() => { btn.innerHTML = rest; delete btn.dataset.state; }, 2600);
+  });
 }
 
 // True if the player can start this challenge right now. Mastery-gated challenges open
@@ -15677,16 +15718,16 @@ function pictureButtons(firstId, saveId, what, { word = "picture", small = false
     (canSharePictures() ? button(firstId, "Share", SHARE_MARK) : button(firstId, "Copy", COPY_MARK)) +
     button(saveId, "Save", SAVE_MARK) + more + `</span>`;
 }
-/* The third of them, on a bonus run's ending: not the picture but the game, as a link to play it. It sits
-   with the other two because all three are things to take away from the run. */
+/* The third of them, on the ending of anything off the shelf: not the picture but the game, as a link to play it with how this run
+   went. It sits with the other two because all three are things to take away from the run. `words` is asked at the press. */
 const shareGameButton = () =>
   `<button type="button" id="shareGameBtn" class="bracelet-action is-link" data-tip="Copy a link for a friend">${keepsakeMark(LINK_MARK)}` +
     `<span class="bg-keep-lab"><span class="bg-keep-pre">Copy </span><span data-keepsake-label>link</span></span></button>`;
-function wireShareGame(g) {
+function wireShareGame(words) {
   const btn = $("shareGameBtn"), rest = keepsakeLabel(btn).textContent;
   let back = null;
   btn.addEventListener("click", async () => {
-    const ok = await copyToClipboard(bonusInvite(g));
+    const ok = await copyToClipboard(words());
     clearTimeout(back);
     setKeepsakeLabel(btn, !ok ? "Didn’t copy" : matchMedia("(max-width: 560px)").matches ? "Copied" : "Link copied", ok ? "kept" : "failed");   // a third of a phone holds the one word
     sayKept(ok ? "Link copied. Paste it to a friend." : "The copy didn’t work.");
@@ -16311,7 +16352,7 @@ function endBonusRun() {
             `<div class="bg-back-remark">${escapeHtml(bonusBackRun.remark)}</div>` +
             // Then What's other number. It costs nothing and is scored by nothing, but it is
             // the one thing about a run that a total out of forty can't say.
-            (aside ? `<div class="bg-back-chain">${dotted(aside)}</div>` : "") +
+            (aside ? `<div class="bg-back-chain">${dotted(aside)}</div>` : "") + (endless ? "" : friendSaid("bonus:" + bonusGame.id)) +
           `</div>` +
           // A time stands alone: there is no total for a run of seconds to be out of, and the
           // number is the whole of what the run was.
@@ -16364,7 +16405,8 @@ function endBonusRun() {
       bonusCharmRow() +
     `</div>`;
   wireBonusCharmRow($("bonusPlayBody"));
-  wireShareGame(bonusGame);
+  const back = bonusBackRun;
+  wireShareGame(() => bonusInvite(back.game, back));
   holdBonusFocus();
   holdEnding(ENDING_STILL_MS);
   forgetPageUp();   // a run stopped with its writing line still open has the page up for the keyboard
@@ -16600,7 +16642,7 @@ function endRuthlessRun() {
            every `use` reference in this one, which draws the card an empty box. */
         `<div class="rl-strand-slot">` +
           `<p class="rl-strand-line">${gaveUp ? `${named} of ${pages.length} named`
-                                              : `all ${pages.length} named`}</p>` +
+                                              : `all ${pages.length} named`}</p>` + friendSaid("lens:" + lensId) +
         `</div>` +
         // The ten pages are a piece of their own, so a phone can lay them on a second slip (seatRuthlessPages).
         `<div class="rl-pages" style="--bg-tint:${escapeHtml(RUTHLESS_GAME.tint)}">` +
@@ -16611,7 +16653,7 @@ function endRuthlessRun() {
         // of what made this ending read as the main game's.
         `<div class="bg-back-foot"><span>${dotted(beat ? `old best ${fmtTimeFine(rec.was)} · played ${rec.plays}`
             : `best ${fmtTimeFine(rec.best)} · ${note} · played ${rec.plays}`)}</span>` +
-          pictureButtons("rlKeepBtn", "rlSaveBtn", "finished run", { small: true }) + `</div>` +
+          pictureButtons("rlKeepBtn", "rlSaveBtn", "finished run", { small: true, more: shareGameButton() }) + `</div>` +
       `</div>` +
       `<div class="bg-end-actions">` +
         endRow("ruthless", [
@@ -16636,6 +16678,7 @@ function endRuthlessRun() {
     songs: pages.map((t) => t.ok ? t.title : null), words: [], times: [],
   });
   offerPicture("rlKeepBtn", "rlSaveBtn", ruthlessPicture);
+  wireShareGame(ruthlessWords);
   seatRuthlessPages();
   $("backToRuthless").addEventListener("click", () => openRuthless(ruthlessBackTarget));
   $("replayRuthless").addEventListener("click", () => startRuthlessMode(lensId));
@@ -18755,14 +18798,19 @@ let trackCard = null;
 // The back cover's own three buttons.
 const trackKeepRow = () =>
   `<div class="tbt-keep">${pictureButtons("tbtCopyBtn", "tbtSaveBtn", "finished album", { small: true, more: shareGameButton() })}</div>`;
+// What a finished album sends, by its picture and by Copy link: the album and the time.
+function trackWords() {
+  const { album, secs, total } = trackCard;
+  return yourTurn(`I wrote out all ${total} tracks of Taylor Swift’s ${albumInWords(album).replace(/^her /, "")} from memory in ${fmtTimeFine(secs)}, in Swift to the Song Association.`,
+    noteOwnLink(trackLink(trackCard)));
+}
 function wireTrackKeep() {
-  wireShareGame(bonusGame);
+  wireShareGame(trackWords);
   offerPicture("tbtCopyBtn", "tbtSaveBtn", trackPicture);
 }
 function trackPicture() {
-  const meta = buildTrackMeta(), { album, secs, total } = trackCard;
-  return { noun: "album sheet", filename: meta.filename, draw: () => renderTrackPng(meta),
-    words: yourTurn(`I wrote out all ${total} tracks of Taylor Swift’s ${albumInWords(album).replace(/^her /, "")} from memory in ${fmtTimeFine(secs)}, in Swift to the Song Association.`, `${SITE_URL}/play/track-by-track`) };
+  const meta = buildTrackMeta();
+  return { noun: "album sheet", filename: meta.filename, draw: () => renderTrackPng(meta), words: trackWords() };
 }
 function buildTrackMeta() {
   const { album, secs, total, wrong, rec, slow } = trackCard, dateKey = pictureDate(trackCard.at), beat = rec.isBest && rec.plays > 1;
@@ -18823,7 +18871,7 @@ function trackEndHead(rec, secs) {
       (best ? `<div class="tbt-stamp" aria-hidden="true">fastest yet</div>` : "") + `</div>` +
     `<div class="tbt-end-words">` +
       `<div class="tbt-end-time" role="heading" aria-level="2">${fmtTimeFine(secs)}</div>` +
-      `<p class="tbt-end-remark">${escapeHtml(trackRemark(rec, secs, trackWrong))}</p>` +
+      `<p class="tbt-end-remark">${escapeHtml(trackRemark(rec, secs, trackWrong))}</p>` + friendSaid("track:" + trackSheet.album) +
       `<p class="tbt-end-meta">${trackSheet.total} tracks · ${trackWrong}&nbsp;wrong` +
         (chase ? `&nbsp;· <span class="sub-clause">${chase}</span>` : "") + `</p>` +
       (slow.title ? `<p class="tbt-end-meta">longest pause: ${escapeHtml(censor(slow.title))}, <span class="sub-clause">${trackSecsSaid(slow.secs, 1)}</span></p>` : "") +
@@ -21006,7 +21054,7 @@ function renderBraceletDetails(results, albums, opts) {
       : !(currentMode.seconds > 0) || (newSongRuleActive() && !words[i]) ? "you passed" : "the page ran out";
     const palette = opts.colors && typeof opts.colors === "object" ? opts.colors : albumPalette();
     // Their bead for the page beside this player's own, and never a word about who did better.
-    const friend = gameType === "daily" ? friendOn(dailyRunDate || todayKey()) : null;
+    const friend = gameType === "daily" ? friendOn(dailyRunDate || todayKey()) : sameFriend();
     const theirs = (i) => !friend ? "" : `<span class="bracelet-recap-bead is-friend">` +
       `${beadPreviewSVG(friend.results[i] ? "gloss" : "clear", friend.results[i] ? palette[friend.albums[i]] : "none", i)}</span>`;
     // The row is deliberately short of words. The finish rides along as a swatch and the
@@ -21167,6 +21215,8 @@ function renderFinishedBracelet(results, albums, opts = {}) {
   if (guide) guide.dataset.pages = braceletFilledCount(results);   // the strip says how many it holds
   renderBraceletDetails(results, albums, resolved);
   if (!resolved.sealed) paintWordKeys(results, albums, resolved);
+  renderSameLine();
+  if (sameFriend()) hangFriendStrand(null, sameFriend());
   sayResults();
   // The run has just finished, so this is the moment its postmark is dated. A reopened Daily
   // passes the time it really finished at instead.
@@ -21960,8 +22010,8 @@ function buildCardMeta() {
   if (headline[0] && best.past) headline[0].past = true;
   if (story && best.old) stats.push({ v: best.old, l: "old best" });
   // The friend's strand hung under this one goes along, as the page shows it (hangFriendStrand).
-  const friend = dailyDate && !dailyResultIsSealed() && $("friendStrand") ? { markup: $("friendStrand").querySelector(".bracelet").innerHTML, mine: `${score}/${TOTAL_ROUNDS}`,
-    score: `${friendOn(dailyRunDate || todayKey())?.score ?? 0}/${TOTAL_ROUNDS}` } : null;
+  const friend = (dailyDate ? !dailyResultIsSealed() : sameFriend()) && $("friendStrand") ? { markup: $("friendStrand").querySelector(".bracelet").innerHTML, mine: `${score}/${TOTAL_ROUNDS}`,
+    score: `${(sameFriend() || friendOn(dailyRunDate || todayKey()))?.score ?? 0}/${TOTAL_ROUNDS}` } : null;
   const base = gameType === "challenge" && !darkRun ? currentChallenge?.id : "";
   return {
     ...look,
@@ -22150,12 +22200,54 @@ function runWords() {
   if (gameType === "daily") return dailyShareText(day);
   if (gameType === "challenge" && challengeCard) {
     // The link opens the challenge itself, since a friend's dark side has to be opened by beating it.
-    const { id, name } = CHALLENGE_BY_ID[currentChallenge.id], { dark, won } = challengeCard;
-    return yourTurn(won ? `I beat ${dark ? "the dark side of " : ""}${name} in ${game}.` : `${dark ? "The dark side of " : ""}${name} beat me in ${game}.`, `${SITE_URL}/dare/${id}`);
+    const c = CHALLENGE_BY_ID[currentChallenge.id], { dark, won } = challengeCard;
+    return (won ? `I beat ${dark ? "the dark side of " : ""}${c.name} in ${game}.` : `${dark ? "The dark side of " : ""}${c.name} beat me in ${game}.`) + " Your turn:" + dareEnd(c, challengeCard.got);
   }
-  if (gameType === "infinite") return yourTurn(`I reached page ${roundResults.length} of ${infiniteVariant === "sudden" ? "a Sudden Death" : "an Infinite"} run in ${game}.`);
-  const [on, page] = gameType === "album" && focusAlbum ? [albumInWords(focusAlbum), "/album-focus"] : gameType === "guest" ? [guestName(), "/guests"] : ["", ""];
-  return yourTurn(`I got ${outOf(got, gameType === "custom" ? roundResults.length : TOTAL_ROUNDS)}${on && ` on ${on}`} in ${game}.`, SITE_URL + page);
+  if (gameType === "infinite") return infiniteWords(roundResults.length, got);
+  if (sameAddress()) return sameWords();
+  const [on, link] = gameType === "album" && focusAlbum ? [albumInWords(focusAlbum), albumLink(focusAlbum, got, focusDifficulty)]
+    : gameType === "guest" ? [guestName(), guestLink(guestRunId, got, focusDifficulty)] : ["", SITE_URL];
+  return yourTurn(`I got ${outOf(got, gameType === "custom" ? roundResults.length : TOTAL_ROUNDS)}${on && ` on ${on}`} in ${game}.`, link);
+}
+// An Infinite run's: how far it got, for a friend to get past.
+function infiniteWords(page, got) {
+  const { id, label, lyricOnly } = currentMode, sudden = infiniteVariant === "sudden", what = lyricOnly ? "lyric" : "song", link = infiniteLink(page, id, sudden);
+  const on = ["hard", "ultra"].includes(id) ? ` on ${label}` : "", least = `${lyricOnly ? "remember" : "name"} ${sudden ? "a" : "one"} Taylor Swift ${what}`;
+  if (!got) return yourTurn(sudden ? `One miss and it’s over, and I couldn’t ${least} for the first word.` : `${plural(page, "word")}${on}, and I couldn’t ${least}.`, link);
+  return `${sudden ? "One miss and it’s over. " : ""}I got to page ${page}${on}, ${lyricOnly ? "remembering" : "naming"} Taylor Swift ${what}s from one word each. See if you can get past it: ${link}`;
+}
+// What the line on an album's ending sends: the dare, the whole game in a sentence, and the album. On the day it came out, that goes first.
+function albumDare(album, got, level) {
+  const name = `Taylor Swift’s ${albumInWords(album).replace(/^her /, "")}`, today = todayKey();
+  const born = TS_MILESTONES.find((m) => m.album === album && (m.kind === "album" || m.kind === "tv") && m.md === today.slice(5) && m.year < +today.slice(0, 4));
+  const day = born ? `${born.kind === "album" ? name : born.title.replaceAll("'", "’")} came out ${plural(+today.slice(0, 4) - born.year, "year")} ago today. ` : "";
+  return `${day}${dareToBeat(got, born ? "" : name)} One word a page, and you name a song on the album that sings it:\n${albumLink(album, got, level)}`;
+}
+const guestDare = (g, got, level) => `${dareToBeat(got, g.name)} One word a page, and you name ${aSongBy(g.name)} that sings it:\n${guestLink(g.id, got, level)}`;
+const dareToBeat = (got, on) => (got === TOTAL_ROUNDS ? `I got all ${got}${on && ` on ${on}`}. Your turn.` : `Beat my ${got} of ${TOTAL_ROUNDS}${on && ` on ${on}`}.`);
+const aSongBy = (name) => `${/^[AEIOU]/.test(name) ? "an" : "a"} ${name} song`;
+// The line itself, in the red pen under how the run came out (runEndHTML).
+const sendLineHTML = (says) => `<p class="run-end-send"><button type="button" class="run-send">${says} ${CTA_ARROW}</button></p>`;
+
+/* ---------- The same thirteen ----------
+   A finished Classic run's link carries the run, so a friend can play its very words (sameLink). A phone's SHARE sends it with
+   the picture, and a computer, which has no sheet to put words in, has a line for it under COPY and SAVE.
+   The run it starts sets no best and earns no charm for its score: anybody can pick thirteen easy words, or play them twice. */
+let sameRun = null;   // the run being played, or on the results page, off such a link: the friend's words and strand (readSent)
+const sameNow = () => (gameType === "classic" ? sameRun : null);
+const sameFriend = () => (sameNow()?.own ? null : sameNow());   // whose strand hangs under this one: nobody's, off a link of the player's own
+const sameAddress = () => (gameType !== "classic" ? "" : sameLink({ level: currentMode?.id, words: roundWords, marks: strandMarks(roundResults, roundAlbums),
+  secs: currentMode?.seconds > 0 ? Math.round(gameTimeSum) : 0 }, playableWords));
+const sameWords = () => `I got ${outOf(roundResults.filter(Boolean).length, TOTAL_ROUNDS)} in Swift to the Song Association. Same 13 words, your turn: ${noteOwnLink(sameAddress())}`;
+function renderSameLine() {
+  $("sameLine")?.remove();
+  if (canSharePictures() || !sameAddress()) return;
+  const line = document.createElement("p");
+  line.id = "sameLine";
+  line.className = "words-line";
+  line.innerHTML = `<button type="button">or send a friend the same ${TOTAL_ROUNDS} words</button>`;
+  document.querySelector("#screen-results .word-keys").after(line);
+  wireSend(line.firstElementChild, sameWords, { copied: "copied, now paste it to a friend", failed: "the copy didn’t work" });
 }
 
 // The strand's picture, from the results page's pair.
@@ -22277,11 +22369,17 @@ function buildRuthlessMeta() {
 function ruthlessFrom(label) {
   return label === "From the Top" ? "from the top" : `${label.toLowerCase()} only`;
 }
+// What a finished run sends, by its picture and by Copy link: the section, and the time if anything was named in it.
+function ruthlessWords() {
+  const { named, pages, secs, lens, lensId } = ruthlessCard;
+  return yourTurn(`I named ${named} of ${pages} Taylor Swift songs in ${fmtTimeFine(secs)}, ${ruthlessFrom(lens)}, in the Ruthless Game from Swift to the Song Association.`,
+    noteOwnLink(lensLink(lensId, named ? secs : 0)));
+}
 function ruthlessPicture() {
   if (!ruthlessCard) return null;
-  const meta = buildRuthlessMeta(), { named, pages, secs, lens } = ruthlessCard;
+  const meta = buildRuthlessMeta();
   return { noun: "Ruthless run", filename: meta.filename, draw: () => renderRuthlessPng(meta), kept: () => unlock("save-first-bracelet-keepsake"),
-    words: yourTurn(`I named ${named} of ${pages} Taylor Swift songs in ${fmtTimeFine(secs)}, ${ruthlessFrom(lens)}, in the Ruthless Game from Swift to the Song Association.`, `${SITE_URL}/ruthless`) };
+    words: ruthlessWords() };
 }
 // And its page's: the six sections as they are written there, with the best time for each.
 function buildRuthlessSheetMeta() {
@@ -22313,10 +22411,10 @@ function ruthlessSheetPicture() {
 // the keepsake charm of a main run, which would put a bonus run's takings beside it.
 function backPicture() {
   if (!bonusBackRun) return null;
-  const meta = buildBackMeta(), { game, score, scoreSub, endless } = bonusBackRun, of = /^\/(\d+)$/.exec(scoreSub);
+  const meta = buildBackMeta(), { game, score, scoreSub, endless } = bonusBackRun, got = bonusGot(game, bonusBackRun), of = /^\/(\d+)$/.exec(scoreSub);
   const how = endless ? `I got ${score} in a row in` : of ? `I got ${outOf(+score, +of[1])} in` : score.includes(":") ? `It took me ${score} to finish` : `I scored ${score}${scoreSub} in`;
   return { noun: "back cover", filename: meta.filename, draw: () => renderBackPng(meta), kept: () => unlock("keep-bonus-back-cover"),
-    words: yourTurn(`${how} ${game.name}, a bonus game in Swift to the Song Association.`, `${SITE_URL}/play/${game.id}`) };
+    words: yourTurn(`${how} ${game.name}, a bonus game in Swift to the Song Association.`, bonusLink(game, got)) };
 }
 
 /* ---------- The pictures of what is kept ----------
@@ -22335,8 +22433,8 @@ function nemesisPicture() {
     // the rows that show through the newsprint, read off the page's own cutting (.stp-clip in styles.css)
     behind: (/ d='([^']+)'/.exec(decodeURIComponent(getComputedStyle(clip).backgroundImage)) || ["", ""])[1] });
   return { noun: "clipping", filename: pictureFile("nemesis", word, pictureDate()), draw: () => renderClipPng(meta),
-    // The link deals the word itself.
-    words: yourTurn(`“${said}” has beaten me ${n.count} times in Swift to the Song Association. Can you name a song that sings it?`, `${SITE_URL}/?${new URLSearchParams({ word: n.key })}`) };
+    // The link opens on the word itself.
+    words: yourTurn(`“${said}” has beaten me ${n.count} times in Swift to the Song Association. Can you name a song that sings it?`, wordLink(n.key, playableWords)) };
 }
 
 /* The month on show, day by day, or null where there is no picture to take of it: under a week of punches, or a day in it still
@@ -25440,10 +25538,6 @@ function dailyAlbumShort(dateStr, first = "her debut") {
    chats, so all three are read for good. */
 const FRIEND_SHAPE = /^([1-9]\d{0,4})([a-lsx]{13})(\d{1,4})?$/;
 const FIRST_FRIEND_SHAPE = /^(\d{4}-\d{2}-\d{2})\.([a-ls0]{13})(?:\.(\d{1,4}))?$/;
-const strandMarks = (results, albums) => Array.from({ length: TOTAL_ROUNDS }, (_, i) => {
-  const at = STUDIO_ALBUMS.indexOf(albums[i]);
-  return !results[i] ? "x" : at < 0 ? "s" : String.fromCharCode(97 + at);
-}).join("");
 function friendLink(dateStr) {
   const secs = Math.round(dailyShareTime || 0), no = dailySerial(dateStr);
   if (!no) return SITE_URL;   // from before the game was out, so it has no number to be found by
@@ -25516,10 +25610,10 @@ function friendOn(dateStr) {
   const friend = [keptFriend(), friendHere].find((f) => f?.day === dateStr);
   return friend && !isOwnStrand(friend) ? friend : null;
 }
-// Their strand under this player's, bead for bead, once this day is finished and unsealed.
-function hangFriendStrand(dateStr) {
+// Their strand under this player's, bead for bead, once this day is finished and unsealed. `friend` is given for a run that is no
+// day's: the same thirteen words, off a link of their own (sameFriend).
+function hangFriendStrand(dateStr, friend = friendOn(dateStr)) {
   $("friendStrand")?.remove();
-  const friend = friendOn(dateStr);
   if (!friend) return;
   const el = document.createElement("div");
   el.id = "friendStrand";
@@ -25944,6 +26038,8 @@ function resetRunState() {
   challengeForcedRound = 0;
   challengeForcedWordVal = "";
   forcedFirstWord = "";
+  firstWordSent = false;
+  sameRun = null;
   newSongLives = 0;
   newSongLivesMax = NEW_SONG_LIVES;
   newSongFoundPage = 0;
@@ -27062,7 +27158,11 @@ function dealFacts(entry) {
     default: return { terms: [], goal: "" };
   }
 }
-function dealCardHTML(entry) {
+// The line under a card's name, in an ink of its own.
+const dealUnder = (ink, text) => `<p class="deal-diff" style="--deal-day:${paperTextInk(ink, "#f5efe1", "#2b2722")};` +
+  `--deal-night:${paperTextInk(ink, "#3a3226", "#ece5d6")}">${escapeHtml(text)}</p>`;
+// `said` is what a friend's link puts in the card's place of its own: the headline, the line under it, the rule, and the number to beat.
+function dealCardHTML(entry, said = {}) {
   if (entry.cat === "challenge" || entry.cat === "dark")
     return challengeBriefHTML(resolveChallenge(CHALLENGE_BY_ID[entry.challenge], entry.cat === "dark"));
   const { kind, name, on } = dealWords(entry), facts = dealFacts(entry), seed = fnv1a("deal:" + entry.token);
@@ -27077,15 +27177,14 @@ function dealCardHTML(entry) {
   // The dice roll a difficulty for some of these as well, and it changes the game as much as the name does, so it stands
   // under the name in its own colour. Tucked in after the shelf's name at the top, it was missed.
   const diffInk = entry.diff && dealInk({ cat: "difficulty", mode: entry.diff });
-  const diff = !diffInk ? "" : `<p class="deal-diff" style="--deal-day:${paperTextInk(diffInk, "#f5efe1", "#2b2722")};` +
-    `--deal-night:${paperTextInk(diffInk, "#3a3226", "#ece5d6")}">${escapeHtml(MODES[entry.diff].label)} difficulty</p>`;
+  const diff = !diffInk ? "" : dealUnder(diffInk, `${MODES[entry.diff].label} difficulty`);
   return briefSheetHTML({
     cls: " deal-card", attrs: ` style="--deal-day:${day};--deal-night:${night}"`, seed,
     art: `<span class="deal-art" data-cat="${entry.cat}" aria-hidden="true">${drawArt(entry)}</span>`,
     kicker: escapeHtml(kind) + (on ? ` <span class="curtain-side">· ${escapeHtml(on)}</span>` : ""),
-    headline: name, under: diff, body: escapeHtml(dealBody(entry, facts)),
+    headline: said.headline || name, under: said.under || diff, body: said.body ?? escapeHtml(dealBody(entry, facts)),
     terms: `<ul class="brief-terms">${facts.terms.map((t) => `<li>${escapeHtml(t)}</li>`).join("")}</ul>`,
-    win: briefWinHTML(facts.goal, null, seed), button: facts.pageNext ? "pick it up" : "let's go",
+    win: briefWinHTML(said.goal || facts.goal, null, seed), button: facts.pageNext ? "pick it up" : "let's go",
   });
 }
 function renderDeal() {
@@ -27466,7 +27565,8 @@ function startGame(opts) {
   // tiered modes keep their uniform draw. Snapshotting once here (not per round) means words shown
   // earlier THIS run don't count as "seen" yet, but the run's own no-repeat (usedWords) covers that.
   noveltySeen = currentMode.id === "medium" ? encounteredWords() : null;
-  if (opts && opts.word) forcedFirstWord = opts.word;   // "Play this word" from the searcher
+  if (opts && opts.word) { forcedFirstWord = opts.word; firstWordSent = !!opts.sent; }   // "Play this word" from the searcher, or a friend's
+  if (opts && opts.same) sameRun = opts.same;
   applyInputHints();
   updateTagline();
   $("pageTotalWrap").style.display = "";
@@ -30973,6 +31073,7 @@ function endChallenge() {
   // can move the numbers it quotes (see challengeCard).
   challengeCard = {
     name: c.name, dark: !!c.dark, won,
+    got: c.dark || !dareMost(c) ? 0 : Math.max(0, Math.min(dareMost(c), challengeTally(c).got)),   // the pages its dare can send: a dark side's link opens the other side
     score, total: challengeTotal,
     need: c.rule === "survive" || c.rule === "insurance" ? 0 : (challengeTally(c) || {}).need,   // those two are over their own number already
     bead: beadScoredRule(), target: riskTarget(),
@@ -31396,7 +31497,7 @@ function endChallenge() {
   // half the width of the full-width buttons around them. The dark side's strip follows the
   // row rather than leading it, so the two ordinary ways out of the screen stay where they
   // are on every challenge and the offer sits under them.
-  $("finalVerdict").innerHTML = verdict;
+  $("finalVerdict").innerHTML = (c.dark ? "" : friendSaid("dare:" + c.id)) + verdict;
   $("resultPodium").innerHTML = chainLine + inkLine + impostorLine + riskResultLine() + meta +
     `<div class="chall-result-actions">` +
       endRow("challenges", [
@@ -31602,6 +31703,7 @@ function endAlbumFocus() {
     told.under = lastSewn ? endInkHTML(MAST_SHUFFLE, lastGold)
       : `<p class="chall-result-meta run-end-gild">${settings.titleInk === MAST_SHUFFLE ? "The title's star has a gold sparkle now." : `Wear ${MAST_SHUFFLE_NAME} to put a gold sparkle on the title's star.`}</p>`;
   }
+  if (score) told.under += sendLineHTML(perfect ? "dare a friend to match it" : `dare a friend to beat ${score}`);
   // A two-up row like Challenges: back to the album list on the left, replay this
   // same album at the same difficulty on the right.
   $("resultPodium").innerHTML = runEndHTML(told) +
@@ -31614,6 +31716,8 @@ function endAlbumFocus() {
   $("backToAlbumFocus").addEventListener("click", () => { dropFinishedRunTagline("album"); openAlbumFocus("start");
     showPlayed(() => $("albumFocusBody").querySelector(`[data-album="${CSS.escape(album)}"]`)); });
   $("replayAlbumFocus").addEventListener("click", () => startAlbumFocus(album, diff));
+  const albumScore = score;   // it is pressed for long after the run has been cleared
+  wireSend(document.querySelector("#resultPodium .run-send"), () => albumDare(album, albumScore, diff));
   $("endInkPot")?.addEventListener("click", () => openInkTrayOver("results"));
 
   renderVerseAnthology();
@@ -31698,6 +31802,7 @@ function endGuest() {
     told.say = admittedBefore ? "not this time" : "not yet";
     if (!admittedBefore) told.line = [diffLabel, `all ${TOTAL_ROUNDS} gets you in`];
   }
+  if (score) told.under = sendLineHTML(admitted && rec.admitted ? "put a friend on the list" : admitted ? "dare a friend to match it" : `dare a friend to beat ${score}`);
   $("resultPodium").innerHTML = runEndHTML(told) +
     `<div class="chall-result-actions">` +
       endRow("guests", [
@@ -31707,6 +31812,8 @@ function endGuest() {
     `</div>`;
   $("backToGuests").addEventListener("click", () => { openGuestShelf("start"); showPlayed(() => $("guestBody").querySelector(`[data-guest="${id}"]`)); });
   $("replayGuest").addEventListener("click", () => startGuestRun(id, diff));
+  const guestScore = score;
+  wireSend(document.querySelector("#resultPodium .run-send"), () => guestDare(g, guestScore, diff));
 
   renderVerseAnthology();   // before the songs go back, so its beads wear the guest's colors
   // Hand the globals back the moment the run's own numbers are on screen. Everything above
@@ -32575,7 +32682,7 @@ function renderShareButton(dateStr, hidden) {
 // friend's dark side has to be opened by beating it.
 function renderDareTag(c) {
   const base = CHALLENGE_BY_ID[c.id];
-  hangTag({ front: () => "dare", label: () => `Dare a friend: copy the link to ${base.name}`, text: () => challengeInvite(base), said: "Link copied. Paste it to a friend." });
+  hangTag({ front: () => "dare", label: () => `Dare a friend: copy the link to ${base.name}`, text: () => challengeInvite(base, challengeCard), said: "Link copied. Paste it to a friend." });
 }
 
 // The studio album whose anniversary falls on `dateKey` (re-records borrow their original
@@ -33438,7 +33545,7 @@ function playedSideSeals(c, rec = challengeRecord(c.id)) {
 function briefSheetHTML(o) {
   return `<div class="chall-curtain-card brief-card${o.cls || ""}"${o.attrs || ""}>${o.art}` +
     `<div class="brief-kicker">${o.kicker}</div>` +
-    `<div class="brief-heading"><div class="brief-title">${escapeHtml(o.headline)}</div>${briefUnderlineSVG(o.seed)}</div>${o.under || ""}` +
+    `<div class="brief-heading">${o.heading || `<div class="brief-title">${escapeHtml(o.headline)}</div>${briefUnderlineSVG(o.seed)}`}</div>${o.under || ""}` +
     (o.body ? `<p class="brief-body">${o.body}</p>` : "") + o.terms +
     `<div class="brief-foot">` + (o.win ? `<p class="brief-win">${o.win}</p>` : "") +
     briefStampHTML(o.button || "let's go") + `</div></div>`;
@@ -35198,7 +35305,10 @@ function advanceRound(options = {}) {
     // You Drew Stars: a word looked up in the searcher and then walked straight back into the
     // game. Unlocked here rather than at the deep link, so it takes only when the word actually
     // reaches a page: startFromWord turns away anything that isn't a real prompt word.
-    unlock("play-word-from-searcher");
+    if (!firstWordSent) unlock("play-word-from-searcher");
+  } else if (sameNow()) {
+    currentWord = sameRun.words[round - 1];   // a friend's thirteen, in the order they had them
+    usedWords.push(currentWord);
   } else {
     currentWord = challengeForcedWord(round) || pickWord();   // One Of A Kind forces its target word
   }
@@ -41199,7 +41309,8 @@ function endGame() {
   // played between two perfect classic games doesn't quietly cost you Two For The Show. Read
   // here rather than after the append below, so the list means the same thing under devNoLog
   // (which skips the append) as it does in a real run.
-  const priorRuns = loadHistory().filter((h) => h && h.t === gameType);
+  // One played off a friend's thirteen words is invisible too: its words were picked for it.
+  const priorRuns = loadHistory().filter((h) => h && h.t === gameType && !h.sw), sameWordsRun = !!sameNow();
 
   // Log every finished run to the chronological history (classic / infinite / daily).
   // devNoLog (a dev cheat) skips every challenge-return fold so test runs don't dirty the data.
@@ -41221,11 +41332,12 @@ function endGame() {
     // regardless of how many were taken, which is why the history mark is a mark and never a
     // number: every row can honestly say "hinted", only the new ones can say how often.
     ...(hintsUsed > 0 ? { h: hintsUsed } : {}),
+    ...(sameWordsRun ? { sw: 1 } : {}),
   });
 
-  // Daily plays don't touch any mode's stats board. A hinted run counts in full here; it
+  // Daily plays don't touch any mode's stats board, and nor does a run on a friend's words. A hinted run counts in full here; it
   // sets bests like any other run and wears its hint count on the record instead.
-  if (!isDaily && !devNoLog) updateStats(boardScore, mode, gameMaxStreak, isInfinite && !score ? 0 : boardScore);
+  if (!isDaily && !sameWordsRun && !devNoLog) updateStats(boardScore, mode, gameMaxStreak, isInfinite && !score ? 0 : boardScore);
 
   // Lifetime per-song / per-word tally (every game type counts: it's a catalog
   // record, not a per-mode board). Powers Favourite Song, Songs Discovered,
@@ -41249,7 +41361,7 @@ function endGame() {
     if (gameTimeouts - carry.timeouts >= 3) earnPolaroid("interview-um");                     // 3+ timeouts in a game
     if (hintsUsed - (carry.hints || 0) >= 10) earnPolaroid("traffic-lights");                     // leaned on 10+ hints
     // Not an Infinite run: one that ends on exactly 13 right has missed three pages to get there.
-    if (!isInfinite && score === TOTAL_ROUNDS && currentMode.id === "hard") earnPolaroid("stars");   // 13/13 on Hard
+    if (!isInfinite && !sameWordsRun && score === TOTAL_ROUNDS && currentMode.id === "hard") earnPolaroid("stars");   // 13/13 on Hard
     // Hey kids! Three word-perfect (or better) lyric lines back to back.
     // Checked against the tier by name, not for a truthy slot: roundVerseTier also carries
     // "good" lines now (they hang a nib), and those must not count toward a word-perfect run.
@@ -41300,7 +41412,7 @@ function endGame() {
 
   // end-of-game achievements (daily counts toward the game-quality ones; infinite deferred)
   const timedMode = currentMode.seconds > 0;   // Relaxed (no clock) skips timing achievements
-  if (!isInfinite) {
+  if (!isInfinite && !sameWordsRun) {
     if (score === TOTAL_ROUNDS) unlock("perfect-13");
     if (score === TOTAL_ROUNDS - 1) unlock("score-12");
     if (score === 0) unlock("score-zero");
@@ -41426,7 +41538,7 @@ function endGame() {
   // It's All The Same: three finishes on the same headline number. `s` is the headline score,
   // which is rounds survived in Infinite and correct answers everywhere else, so this asks the
   // same question of each mode in that mode's own units.
-  if (priorRuns.length >= 2 && priorRuns[0].s === boardScore && priorRuns[1].s === boardScore) {
+  if (!sameWordsRun && priorRuns.length >= 2 && priorRuns[0].s === boardScore && priorRuns[1].s === boardScore) {
     unlock("same-final-score-3-games-in-row");
   }
   // The clock and calendar charms are read in markRunBreadth, which every kind of run ends in.
@@ -41445,15 +41557,17 @@ function endGame() {
   const tallyCells = [];
   if (isDaily && !tallyHidden) tallyCells.push(dailyBestCell(dailyRunDate || todayKey()));
   if (isInfinite) tallyCells.push({ v: String(score), l: "named" });
-  if (!isDaily) tallyCells.push(bestCell(loadRecords(mode)[0], boardScore, isInfinite ? null : runTime));   // read before this run joins the board
+  if (!isDaily && !sameWordsRun) tallyCells.push(bestCell(loadRecords(mode)[0], boardScore, isInfinite ? null : runTime));   // read before this run joins the board
   if (!tallyHidden) tallyCells.push(...tallyTail(shownTime));
   // A sudden-death run lost on its first page is headed "1 page", never "1 pages".
   setFinalTally(tallyHidden ? "?" : boardScore, tallyCells, isInfinite ? (roundsSurvived === 1 ? "page reached" : "pages reached") : tallyHidden ? "" : { of: TOTAL_ROUNDS });
   // PLAY AGAIN replays this mode (a Daily is one play a day, so it has none); ENCORE rolls a finished
   // classic run on into Infinite, which an Infinite run already is.
   if (isDaily) paintKeepWriting(); else paintReplayStamp();
-  setResultStamps(true, !isInfinite && !isDaily);
-  if (!isDaily && !isInfinite) paintEncoreStamp();
+  // A run on a friend's words is over when they are, so it has no ENCORE either.
+  const encore = !isInfinite && !isDaily && !sameWordsRun;
+  setResultStamps(true, encore);
+  if (encore) paintEncoreStamp();
   renderVerseAnthology();
   if (!isInfinite && score === TOTAL_ROUNDS && !dailyResultIsSealed()) {
     celebratePerfect();
@@ -41503,9 +41617,9 @@ function endGame() {
   // The best is in the tally, so there is no panel here: whatever the last run's page left in it goes.
   document.querySelector("#screen-results .podium-title").textContent = "";
   $("resultPodium").innerHTML = "";
-  removeTradeTag();
   $("namePrompt").style.display = "none";
   hideNewBestBanner();
+  if (sameWordsRun) return;   // no best to set, and nothing to ask about one
 
   // Every positive run folds into your personal records (best-per-mode); a 0 doesn't
   // (it would never be a best). A HINTED run folds in too, and that is deliberate: a long run
@@ -47196,24 +47310,28 @@ function greetAtFrontPage() { if (!finishLeftDaily()) maybeRunFirstRun(); }
 /* The sheet a friend's link opens: the game's own briefing with their tag tied to it, over the front page.
    Like the welcome it waits for its answer, takes no step of history, and moves no focus until a key asks.
    Somebody who has never played gets it in the welcome's place, and meets the welcome only if they go to
-   the front page. `o.play` is what the stamp does, and without it there is no stamp. */
+   the front page. `o.play` is what the stamp does, and without it there is no stamp. `o.tag` is what they did, and `o.own` says the
+   link was made here (isOwnLink), so nobody is called a friend. */
 function laySentSheet(o) {
   const m = document.createElement("div");
-  m.className = "sent-sheet open";
+  m.className = `sent-sheet open${o.tag ? " is-scored" : ""}${o.cls ? " " + o.cls : ""}`;
   m.setAttribute("role", "dialog");
   m.setAttribute("aria-modal", "true");
-  m.setAttribute("aria-label", `A friend sent you ${o.name}`);
+  m.setAttribute("aria-label", o.own ? `Your own link to ${o.name}` : `A friend sent you ${o.name}`);
   m.tabIndex = -1;   // it takes the focus itself, so it is read out, and no key on it is lit until Tab asks
   // The two ways off it that are not playing: the front page, and the page this came off.
   m.innerHTML = `<div class="sent-stack">${o.card}<div class="end-row">` +
     `<button type="button" class="sent-home end-key is-back"><span class="end-key-face"><span class="end-key-mark">${BACK_ARROW}</span><span class="end-key-lab">front page</span></span></button>` +
     `<button type="button" class="sent-door end-key"><span class="end-key-face"><span class="end-key-lab">${o.door}</span></span></button></div></div>`;
   const card = m.querySelector(".brief-card"), go = m.querySelector(".brief-go"), home = m.querySelector(".sent-home");
-  const tag = document.createElement("div"), hand = o.play ? "your turn" : "one for later";
+  const tag = document.createElement("div"), type = o.tag || "FROM A FRIEND", hand = o.own ? "go again" : o.hand || (o.play ? "your turn" : "one for later");
   tag.className = "friend-tag";
-  tag.innerHTML = lyingTag("FROM A FRIEND", hand, `from a friend, ${hand}`);
+  tag.innerHTML = lyingTag(type, hand, `${type.toLowerCase()}, ${hand}`);
   m.querySelector(".brief-kicker").replaceWith(tag);
-  m.querySelector(".brief-terms").insertAdjacentHTML("afterend", o.note || "");
+  // A game that can't be started from here leaves its terms off, and its goal goes up in their place.
+  const terms = m.querySelector(".brief-terms"), over = o.shut ? m.querySelector(".brief-win") : terms;
+  if (o.shut) terms.replaceWith(over);
+  over.insertAdjacentHTML("afterend", o.note || "");
   if (!o.play) go.remove();
   else {
     go.outerHTML = briefStampHTML(o.stamp || "play it now");
@@ -47251,36 +47369,142 @@ function laySentSheet(o) {
   shieldFreshCard(card);
   settleCurtainCard(card);
   document.fonts?.ready.then(() => { if (card.isConnected) settleCurtainCard(card); });
-  return true;
+  return m;
 }
-// Whatever a friend's link asked for. Returns true when it took the screen.
+/* Whatever the link asked for. Returns whether it took the screen. One that names nothing here gets a note, except from somebody new,
+   who has the welcome to read. */
 function openSentGame() {
-  const id = sentChallenge, zine = sentBonus;
-  sentChallenge = sentBonus = null;
-  if (sentLost && !welcomeAhead()) notifyNote("a friend’s link", "That link didn’t name a game", "Ask them to copy it again.");
-  sentLost = false;
-  return id ? openSentChallenge(id) : zine ? openSentBonus(zine) : false;
+  const raw = sentRaw;
+  sentRaw = "";
+  if (!raw) return false;
+  const sent = readSent(raw, { words: playableWords, tracks: (album) => buildAlbumSheet(album, trackIndexNow())?.total || 0 });
+  if (sent) { SENT_SHEETS[sent.kind](sent); return true; }
+  holdSent(null);
+  const [what, ask] = { sent: ["The game doesn’t deal that word", "Ask them to send you another."], same: [`Those ${TOTAL_ROUNDS} words didn’t come through`, "Ask them to send it again."] }[raw.split("=")[0]]
+    || ["That link didn’t name a game", "Ask them to copy it again."];
+  if (!welcomeAhead()) notifyNote("a friend’s link", what, ask);
+  return false;
 }
-function openSentChallenge(id) {
-  const c = resolveChallenge(CHALLENGE_BY_ID[id], false), open = challengeUnlocked(id), shut = !!c.mastery && !open;
+const SENT_SHEETS = { challenge: openSentChallenge, bonus: openSentBonus, word: openSentWord, same: openSentSame, ruthless: openSentRuthless, album: openSentRun, guest: openSentRun, infinite: openSentRun };
+const newHere = (says) => `<p class="sent-new"><b>New here?</b> ${says}</p>`;
+const toBeat = (got, of) => (got === of ? `Get all ${got} too.` : `Beat ${got} of ${of}.`);
+/* The whole game in a line, for somebody who has never played. Most challenges are the ordinary game with something in the way.
+   These are the ones where it is a different game, and a new challenge that plays differently needs a line here. */
+const NEW_HERE = {
+  any: "You get a word, and you name a Taylor Swift song with that word in its lyrics.",
+  "title-in": "You get a word, and you name a Taylor Swift song with that word in its title.",
+  "lyric-lover": "You get a word, and you write out a line of a Taylor Swift song that has it.",
+  "lyric-ink": "You get a word, and you write out the part of a Taylor Swift song that has it.",
+  "switch-up": "You get a word. You name a Taylor Swift song that has it, or write out the line it’s in.",
+  "double-trouble": "You get a word, and you name two Taylor Swift songs with that word in their lyrics.",
+  "name-three": "You get a word, and you name three Taylor Swift songs with that word in their lyrics.",
+  "both-of-us": "You get two words, and you name a Taylor Swift song with both of them in its lyrics.",
+  impostor: "You get a word. Name a Taylor Swift song that has it, or flag it if you think none of them does.",
+  "common-thread": "All three lines are from Taylor Swift songs. You just type the word they share.",
+  "odd-one-out": "Every song is Taylor Swift’s. You only have to tap one.",
+  "whose-line": "Every song is Taylor Swift’s. You only have to tap one.",
+  "sea-of-songs": "Every song is Taylor Swift’s. You only have to tap one.",
+};
+// How far off a Mastery challenge is, as its own card on the shelf says it.
+function masteryStanding() {
+  const m = loadMastery();
+  return isMasteryUnlocked(m) ? `You’re at ${masteryLevelFromXp(m.masteryXp)}.` : `Mastery opens at ${MASTERY_GATE} skill levels, and you have ${totalSkillLevels(m)}.`;
+}
+function openSentChallenge({ id, got, of }) {
+  const c = resolveChallenge(CHALLENGE_BY_ID[id], false), open = challengeUnlocked(id), shut = !!c.mastery && !open, fresh = welcomeAhead();
   if (!open && !shut) lentChallenge = id;
-  const note = shut ? `<p class="sent-note"><b>You can’t play this one yet.</b> It opens at Mastery level ${c.mastery}.</p>`
-    : welcomeAhead() ? `<p class="sent-new"><b>New here?</b> You get a word, and you name a Taylor Swift song with that word in its lyrics.</p>`
-    : open ? "" : `<p class="sent-note"><b>No token needed.</b> Beat it and it stays unlocked on your challenges page.</p>`;
-  return laySentSheet({ name: c.name, card: challengeBriefHTML(c), note, door: "challenges", open: () => openChallenges("start", id), play: shut ? null : () => startChallenge(id, { briefed: true }) });
+  if (got) friendMark = { id: "dare:" + id, said: `a friend got ${got} of ${of}` };
+  const opens = !shut ? "" : `<p class="sent-note"><b>You can’t play this one yet.</b> It opens at Mastery level ${c.mastery}${fresh ? ", and you get there by playing." : ". " + masteryStanding()}</p>`;
+  const note = fresh ? opens + newHere(shut ? NEW_HERE.any : NEW_HERE[id] || NEW_HERE.any)
+    : opens || (open ? "" : `<p class="sent-note"><b>No token needed.</b> Beat it and it stays unlocked on your challenges page.</p>`);
+  laySentSheet({ name: c.name, tag: got && !shut ? `A FRIEND GOT ${got} OF ${of}` : "", card: challengeBriefHTML(c), note, door: "challenges", open: () => openChallenges("start", id),
+    // Nobody new can start a shut one, so their stamp starts them off instead.
+    ...(shut && fresh ? { shut, cls: "is-shut", hand: "one for later", stamp: "play a first game", play: () => { firstRunMode = "relaxed"; finishFirstRun(); startGame(); } }
+      : { play: shut ? null : () => startChallenge(id, { briefed: true }) }) });
 }
 // A bonus game's is the card the dice deal it on, whose rule says the whole game to somebody new. Its way
-// back is the front page, as it is off the dice.
-function openSentBonus(id) {
-  const g = BONUS_GAMES.find((x) => x.id === id), entry = { cat: "bonus", bonus: id, token: randomToken("bonus", id) };
+// back is the front page, as it is off the dice. Track by Track's names its album, and the stamp goes straight to that sheet.
+function openSentBonus({ id, got, of, sheet }) {
+  const g = BONUS_GAMES.find((x) => x.id === id), entry = { cat: "bonus", bonus: id, token: randomToken("bonus", id), ...(sheet && { album: sheet.album }) };
   if (id === "so-many-signs") loadSigns();   // asked for while the sheet is read, so the stamp seldom has to wait
-  const albums = bonusTimed(g);
+  const time = sheet?.secs && fmtTimeFine(sheet.secs), own = !!time && isOwnLink(trackLink(sheet));
+  if (got) friendMark = { id: "bonus:" + id, said: `a friend got ${got} of ${of}` };
+  if (time && !own) friendMark = { id: "track:" + sheet.album, said: `a friend took ${time}` };
   // The shelf opens with this zine lying on the desk, for the visit: only the player's own pick is kept.
-  return laySentSheet({ name: g.name, card: dealCardHTML(entry), door: "bonus games", open: () => { bonusPick = id; openBonus("start"); }, stamp: albums ? "pick an album" : "", play: async () => {
-    // The albums are a page of the shelf's, so the shelf goes under them and browser back has somewhere to go.
-    if (albums) { bonusPick = id; bonusBackTarget = "start"; routeTo("bonus", "start"); renderBonusPage(); openTrackPicker("bonus"); return; }
-    if (!await dispatchRandom(entry)) notifyNote(g.name, "That one wouldn’t open", "Check your connection, or find it on the bonus games shelf.");
-  } });
+  const shelf = () => { bonusPick = id; openBonus("start"); };
+  // The albums are a page of the shelf's, so the shelf goes under them and browser back has somewhere to go.
+  const albums = () => { bonusPick = id; bonusBackTarget = "start"; routeTo("bonus", "start"); renderBonusPage(); openTrackPicker("bonus"); };
+  laySentSheet({ name: sheet ? `${g.name}, ${sheet.album}` : g.name, own, tag: time ? `${own ? "YOU" : "A FRIEND"} TOOK ${time}` : got ? `A FRIEND GOT ${got} OF ${of}` : "",
+    card: dealCardHTML(entry, { under: sheet && dealUnder(albumColor(sheet.album), `${sheet.album}, all ${sheet.total} tracks`), goal: time ? `Beat ${time}` : got ? toBeat(got, of) : "" }),
+    door: sheet ? "other albums" : "bonus games", open: sheet ? albums : shelf, stamp: sheet ? "write it out" : bonusTimed(g) ? "pick an album" : "", play: async () => {
+      if (bonusTimed(g) && !sheet) { albums(); return; }
+      if (!await dispatchRandom(entry)) notifyNote(g.name, "That one wouldn’t open", "Check your connection, or find it on the bonus games shelf.");
+    } });
+}
+// A Ruthless run's, on the dice's card for that section. No two runs down one section get the same ten songs, and the line at the end says so.
+function openSentRuthless({ lens, label, secs }) {
+  const time = secs && fmtTimeFine(secs), own = !!time && isOwnLink(lensLink(lens, secs));
+  if (time && !own) friendMark = { id: "lens:" + lens, said: `a friend took ${time}, on\u00a0different\u00a0songs` };
+  laySentSheet({ name: "the Ruthless Game", own, tag: time ? `${own ? "YOU" : "A FRIEND"} TOOK ${time}` : "",
+    card: dealCardHTML({ cat: "ruthless", lens, token: randomToken("ruthless", lens) }, { headline: "Ruthless Game", under: dealUnder(dealInk({ cat: "ruthless" }), ruthlessFrom(label)), goal: time ? `Beat ${time}` : "" }),
+    note: welcomeAhead() ? newHere("Every song is one of Taylor Swift’s.") : "", door: "other sections", open: () => openRuthless("start"),
+    play: () => { ruthlessBackTarget = "start"; startRuthlessMode(lens); } });
+}
+/* One word: the word itself where a challenge has its name, in the page's own hand and highlighter, and page 1 of an ordinary run behind
+   the stamp. The run is on this player's own difficulty, so the card says which, and what that asks. */
+function openSentWord({ word }) {
+  const m = sentMode(), printed = printedWord(word);
+  const card = wordsCardHTML(m, { seed: fnv1a("word:" + word), cls: " sent-word", heading: `<span class="word${word.length > 11 ? " is-long" : ""}">${escapeHtml(printed)}</span>`,
+    body: m.lyricOnly ? "Sing a line from a Taylor Swift song with this word in it." : "Name a Taylor Swift song that sings it.",
+    title: "Not a song with it in the title", last: `Page 1 of ${TOTAL_ROUNDS}, then ${TOTAL_ROUNDS - 1} new words`, win: "Stop whenever you like." });
+  laySentSheet({ name: `the word ${printed}`, card, door: "today’s Daily", open: () => $("dailyBtn").click(), play: () => { currentMode = m; startGame({ word, sent: true }); } });
+}
+// A finished run's own thirteen words, on the difficulty they were played on.
+function openSentSame(run) {
+  const m = MODES[run.level], own = isOwnLink(sameLink({ ...run, secs: run.time || 0 }, playableWords));
+  const card = wordsCardHTML(m, { seed: fnv1a("same:" + run.words), headline: `The same ${TOTAL_ROUNDS} words`,
+    body: `${m.lyricOnly ? "Sing a line from" : "Name"} a Taylor Swift song for each word ${own ? "you" : "they"} had.`,
+    title: "Not with the word in the title", last: own ? `The same ${TOTAL_ROUNDS}, in the same order` : "See both bracelets at the end", win: welcomeAhead() ? "Just between you two." : "This one sets no best." });
+  laySentSheet({ name: `the same ${TOTAL_ROUNDS} words`, own, tag: `${own ? "YOU" : "A FRIEND"} GOT ${run.score} OF ${TOTAL_ROUNDS}`, card, stamp: "play them", door: "today’s Daily", open: () => $("dailyBtn").click(),
+    play: () => { currentMode = m; startGame({ same: { ...run, own } }); } });
+}
+// The difficulty a sent run starts on: the player's own, or Relaxed for somebody new.
+const sentMode = () => (welcomeAhead() ? MODES.relaxed : pickedMode);
+// The card for a run of ordinary pages, with what its difficulty asks said out in full.
+const wordsCardHTML = (m, o) => briefSheetHTML({ ...o, art: "", kicker: "", terms: `<ul class="brief-terms">` + [
+  m.seconds ? `${m.label}, ${m.seconds} seconds a page` : `${m.label}, with no clock`, ...(modeRuleTerms(m).title === false && !m.lyricOnly ? [o.title] : []), o.last,
+].map((t) => `<li>${escapeHtml(t)}</li>`).join("") + `</ul>` });
+/* An album's, a guest's, or an Infinite run's: the dice's own card for it, with what they got on the tag and how they played it beside that.
+   The number is only ever shown. */
+function openSentRun({ kind, album, guest, variant, got, level }) {
+  const fresh = welcomeAhead(), mine = sentMode().id, entry = { cat: kind, album, guest, variant, diff: mine, token: randomToken(kind, album || guest || variant) };
+  if (guest) loadGuest(guest).catch(() => {});   // asked for while the sheet is read, so the stamp seldom has to wait
+  const infinite = kind === "infinite", who = GUESTS.find((g) => g.id === guest)?.name;
+  const what = album ? `a Taylor Swift song from ${escapeHtml(albumInWords(album))} that sings it`
+    : guest ? `${aSongBy(escapeHtml(who))} that sings it` : "a Taylor Swift song that sings it";
+  // The yellow note says the whole game, so the card's own rule would only say it again. Infinite's is about the lives, and stays.
+  const said = { ...(fresh && !infinite && { body: "" }), goal: !got ? "" : infinite ? `Get past ${got}` : toBeat(got, TOTAL_ROUNDS) };
+  const sheet = laySentSheet({ name: album ? albumInWords(album) : who || "an Infinite run", cls: "sent-run", card: dealCardHTML(entry, said),
+    tag: got == null ? "" : infinite ? `A FRIEND GOT TO PAGE ${got}` : `A FRIEND GOT ${got} OF ${TOTAL_ROUNDS}`, hand: level && "on " + MODES[level].label,
+    note: fresh ? newHere((infinite ? "Each page gives you a word. You" : `You get ${TOTAL_ROUNDS} words. For each one, you`) + ` name ${what}.`) : "",
+    door: album ? "album focus" : guest ? "guest shelf" : "infinite",
+    open: () => (album ? openAlbumFocus("start") : guest ? openGuestShelf("start") : (setVariant(variant), setGameType("infinite"), focusScreen("start"))),
+    play: () => dispatchRandom(entry) });
+  // Two numbers off two difficulties are not alike, so theirs is one press away. Somebody new starts on Relaxed and is not asked.
+  if (fresh || !level || level === mine) return;
+  const swap = document.createElement("button");
+  swap.type = "button";
+  swap.className = "run-send sent-level";
+  const say = () => { swap.innerHTML = `${entry.diff === mine ? `play it on ${MODES[level].label} too` : `back to ${MODES[mine].label}`} ${CTA_ARROW}`; };
+  say();
+  sheet.querySelector(".deal-diff").after(swap);
+  swap.addEventListener("click", () => {
+    entry.diff = entry.diff === mine ? level : mine;
+    const t = document.createElement("template");
+    t.innerHTML = dealCardHTML(entry, said);
+    for (const part of [".deal-diff", ".brief-terms"]) sheet.querySelector(part).replaceWith(t.content.querySelector(part));
+    say();
+  });
 }
 function maybeRunFirstRun() {
   if (settings.firstRunDone) return;
@@ -48548,11 +48772,10 @@ function buildDevApi() {
     // is nothing to simulate here; payload() shows exactly what a tear puts on the
     // clipboard.
     share: {
-      // The sheet a friend's link opens, for a challenge or a bonus game, over whatever page this is.
-      sent: (id = "double-trouble") => {
-        if (Object.hasOwn(CHALLENGE_BY_ID, id)) sentChallenge = id;
-        else if (BONUS_GAMES.some((g) => g.id === id)) sentBonus = id;
-        return openSentGame() ? id : "no such game";
+      // The sheet a friend's link opens, over whatever page this is. It takes what the game reads: "challenge=double-trouble&11", "album=lover&11-hard".
+      sent: (query = "challenge=double-trouble&11") => {
+        sentRaw = takeSent(new URLSearchParams(query), query.startsWith("ruthless") ? "ruthless" : "");
+        return openSentGame() ? query : "no such game";
       },
       payload: () => dailyShareText(dailyRunDate || todayKey()),   // needs a daily result on screen
       // Turn the tag over and back without writing the clipboard, so its back can be read.

@@ -32,7 +32,7 @@ export function dealBody(entry, { blurb = "", pageNext = 0, album = null } = {})
     case "infinite": return INFINITE[entry.variant];
     case "album": return "Every word comes from this album, and so does every answer. A song from any other one won't count.";
     case "guest": return "Every word and every answer comes from this catalogue. Taylor's sitting this one out.";
-    case "bonus": if (entry.album) return `Write out all of ${entry.album} in order, from track one to the last. The only way past track nine is to know track nine.`;
+    case "bonus": if (entry.album) return `Write out all of ${entry.album === "Taylor Swift" ? "her debut album" : entry.album} in order, from track one to the last. The only way past track nine is to know track nine.`;
       return BONUS[entry.bonus] || blurb;
     case "ruthless": return `The song writes itself out a word at a time, starting from ${OPENS_AT[entry.lens]}. Name it as soon as you know it.`;
     case "daily": return pageNext ? `You left today's open on page ${pageNext}. Pick it up where you stopped.`

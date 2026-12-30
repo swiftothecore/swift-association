@@ -65,12 +65,13 @@ const isAppShellRoute = (url) => routeSlug(url) === "" || isRoute(url);
 // The searcher's spoken addresses. lyric/ and lyrics/ are redirect stubs that nothing precaches,
 // so offline they fell through to the 404 page; the worker sends them where the stubs would.
 const SEARCH_ALIASES = ["lyric", "lyrics"];
-// The links the game copies: a dare, a bonus game, and a Daily. The server has a small page at each for link
+// The links the game copies (js/sentlinks.js, and the Daily's). The server has a small page at each for link
 // cards, whose only script sends a person on to the address the game reads. Sent on from here, one opens
 // offline too. 404.html makes the same hops, for a slash on the end.
+const SENT_AS = { dare: "challenge", play: "bonus", word: "sent", album: "album", guest: "guest" };
 const sentTo = (url) => {
-  const slug = routeSlug(url), [, kind, id] = /^(dare|play)\/([a-z0-9-]+)$/.exec(slug) || [];
-  if (kind) return `/?${kind === "dare" ? "challenge" : "bonus"}=${id}${url.search.replace("?", "&")}`;
+  const slug = routeSlug(url), [, kind, id] = /^(dare|play|word|album|guest)\/([a-z0-9-]+)$/.exec(slug) || [];
+  if (kind || slug === "infinite" || slug === "same") return `/?${kind ? `${SENT_AS[kind]}=${id}` : slug}${url.search.replace("?", "&")}`;
   return slug === "daily" ? "/" + url.search : null;
 };
 const ASSETS = [
@@ -197,6 +198,7 @@ const ASSETS = [
   "js/soundbank.js",
   // Share/copy plumbing: imported by both the game and the searcher.
   "js/share.js",
+  "js/sentlinks.js",
   "js/tradetag.js",
   // The desk calendar draws every date itself; index.html only holds its blank
   // card. Precached so a fresh offline install can't render a dateless pad.

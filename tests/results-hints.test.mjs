@@ -83,7 +83,7 @@ test("the pages an endless Custom run is told by are named, as Infinite's are", 
 });
 
 const card = (env) => {
-  const meta = lift(APP, ["buildCardMeta", "pagesHinted"], { window: {}, document: { body: { dataset: {} }, documentElement: { dataset: {} } }, $: () => ({ innerHTML: "" }), todayKey: () => "2026-12-28", fmtClock: () => "1:00 PM", fmtTime: String, tallyTime: () => 12,
+  const meta = lift(APP, ["buildCardMeta", "pagesHinted"], { window: {}, document: { body: { dataset: {} }, documentElement: { dataset: {} } }, $: () => ({ innerHTML: "" }), sameFriend: () => null, todayKey: () => "2026-12-28", fmtClock: () => "1:00 PM", fmtTime: String, tallyTime: () => 12,
     TOTAL_ROUNDS: 13, GAMETYPE_LABELS: { classic: "Classic" }, gameType: "classic", currentMode: { label: "Relaxed" }, roundResults: Array(13).fill(true), roundHinted: [], hintsUsed: 9, verseBonus: 0,
     runOfferedHints: () => false, perkHints: false, settings: {}, customPreset: null, ...env }).buildCardMeta();
   return { head: meta.headline.map((x) => `${x.v} ${x.l}`), stats: meta.stats.map((x) => `${x.v} ${x.l}`).filter((x) => /hint|named/.test(x)) };

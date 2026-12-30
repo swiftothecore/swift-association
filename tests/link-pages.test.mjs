@@ -12,8 +12,8 @@ test("each link's picture still says what its challenge or bonus game says", () 
 });
 
 test("the pictures are the size and weight an app will draw, and no player ever downloads one", () => {
-  const pictures = ["links/daily.jpg", ...["dare", "play", "word"].flatMap((dir) => readdirSync(new URL(`../links/${dir}`, import.meta.url)).map((name) => `links/${dir}/${name}`))];
-  assert.deepEqual(pictures.slice(1).map((p) => p.slice(6, -4)).sort(), [...Object.keys(printed(C)), ...DAY_WORDS.map((w) => `word/${w}`)].sort(), "one each, and none left over");
+  const pictures = ["links/daily.jpg", "links/infinite.jpg", ...["dare", "play", "album", "guest", "word"].flatMap((dir) => readdirSync(new URL(`../links/${dir}`, import.meta.url)).map((name) => `links/${dir}/${name}`))];
+  assert.deepEqual(pictures.slice(2).map((p) => p.slice(6, -4)).sort(), [...Object.keys(printed(C)), ...DAY_WORDS.map((w) => `word/${w}`)].sort(), "one each, and none left over");
   for (const path of pictures) {
     const jpg = file(path);
     assert.ok(jpg.length < 150 * 1024, `${path} is ${jpg.length} bytes`);

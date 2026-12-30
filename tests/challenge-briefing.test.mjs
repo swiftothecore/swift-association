@@ -36,7 +36,7 @@ test("album briefing text stays readable on every paper and both palettes", () =
 
 const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
 test("a dealt card's night inks are worked out against the paper the card takes at night", () => {
-  const night = [...app.match(/function dealCardHTML\([^]*?\n}/)[0].matchAll(/paperTextInk\(\w+, "(#[0-9a-f]{6})", "#ece5d6"\)/g)];
+  const night = [...(app.match(/const dealUnder = [^]*?;\n/)[0] + app.match(/function dealCardHTML\([^]*?\n}/)[0]).matchAll(/paperTextInk\(\w+, "(#[0-9a-f]{6})", "#ece5d6"\)/g)];
   assert.deepEqual(night.map((m) => m[1]), [nightCard, nightCard]);
 });
 
