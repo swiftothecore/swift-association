@@ -103,7 +103,7 @@ import {
 } from "./bracelet.js";
 import { wordCube, wordInks, wordStrand, wordTurn, wordWidth } from "./wordbeads.js";
 import {
-  exportBraceletCard, copyBraceletCard, renderCardPng, buildCardSVG,
+  exportBraceletCard, copyBraceletCard, renderCardPng, buildCardSVG, missesInked,
 } from "./braceletcard.js";
 import { ADDRESS, fontFaceCss, measureText, inkPast, inkIn, pressedStamp, copyPng, downloadPng } from "./pictureframe.js";
 import { coverPng, readCover } from "./coverpicture.js";
@@ -115,6 +115,10 @@ import { renderClipPng } from "./clipcard.js";
 import { renderPassPng } from "./passcard.js";
 import { renderSealPng } from "./sealcard.js";
 import { renderShelfPng } from "./shelfcard.js";
+import { renderSetlistPng } from "./setlistcard.js";
+import { renderQuiltPng } from "./quiltcard.js";
+import { renderHomePng } from "./homecard.js";
+import { liftDrawing } from "./pictureparts.js";
 import { sfx } from "./sound.js";
 import { faviconBlobUrl, faviconSVG } from "./favicon.js";
 import { settleInkEdges, watchInkEdges, inkStart } from "./inkedge.js";
@@ -3725,6 +3729,7 @@ function renderStats(lastScore, viewMode = "all") {
       open();
     });
   });
+  if ($("homeSaveBtn")) offerPicture("homeCopyBtn", "homeSaveBtn", takeHomeAlbum);
   // The graph counts games, so its door lands on the take sheet, where they are listed.
   el.querySelector("[data-open-records]")?.addEventListener("click", () => {
     openRecords("stats");
@@ -4487,6 +4492,18 @@ function statsFavourites(t) {
   return { album, songs: songs.filter((x) => x.count > 1).slice(0, 5) };
 }
 
+// Songs found, album by album, in the order the catalogue runs (pseudo-albums included).
+function songsFound(t) {
+  const found = {}, total = {}, order = [];
+  for (const s of releasedSongs()) {
+    if (!s.album) continue;
+    if (!order.includes(s.album)) order.push(s.album);
+    total[s.album] = (total[s.album] || 0) + 1;
+    if (t.songs[s.title]) found[s.album] = (found[s.album] || 0) + 1;
+  }
+  return { found, total, order };
+}
+
 // The All view's lifetime pieces: the sleeve, stamps, blotter and the daily's pass. `clip` is the
 // clipping, on the spread, where it sits beside the stamps.
 function statsLifetimeHTML(W, sealedDates = [], clip = "") {
@@ -4519,14 +4536,7 @@ function statsLifetimeHTML(W, sealedDates = [], clip = "") {
   }
   if (m.roundsTotal || Object.keys(t.words).length) out.push(statsStampsHTML(m, t, !!album));
   out.push(clip);
-  // Songs found, album by album, in the order the catalogue runs (pseudo-albums included).
-  const found = {}, total = {}, order = [];
-  for (const s of releasedSongs()) {
-    if (!s.album) continue;
-    if (!order.includes(s.album)) order.push(s.album);
-    total[s.album] = (total[s.album] || 0) + 1;
-    if (t.songs[s.title]) found[s.album] = (found[s.album] || 0) + 1;
-  }
+  const { found, total, order } = songsFound(t);
   const discovered = Object.values(found).reduce((a, b) => a + b, 0);
   if (discovered) {
     const left = releasedSongs().length - discovered;
@@ -4535,6 +4545,8 @@ function statsLifetimeHTML(W, sealedDates = [], clip = "") {
       // the songbook's own words for them, and it opens on just those
       `<button type="button" class="stp-door" data-open-songbook="stats"${left ? " data-sb-hiding" : ""}>${left ? `${left} still hiding` : "open the songbook"} ${CTA_ARROW}</button></div>` +
       statsBlotterHTML(order, found, total, W, phone) + `<p class="stp-aside">tap a drop for its songs</p></div></div>`);
+    if (album && songs.length > 2) out.push(`<div class="stp-item stp-w6 stp-o6 stp-keep"><p>Your home album, top songs, and songs found, in one picture.</p>` +
+      pictureButtons("homeCopyBtn", "homeSaveBtn", "home album") + `</div>`);
   }
   // The daily: its monthly pass, a box a day, punched through for every daily finished.
   out.push(statsDailyPassHTML(d, sealedDates));
@@ -19080,7 +19092,9 @@ function renderAlbumFocusPage() {
       inkPotHTML(earnedTitleInk()) +
     `</div>` +
     `<div class="af-quilt">${quiltSVG(list, quiltWidth, statsTypeStep())}</div>` +
-    `<p class="af-key">Get all ${TOTAL_ROUNDS} to sew a patch in gold.<br>${hints}<br>Inks colour the game's title.</p>`;
+    `<div class="af-foot"><p class="af-key">Get all ${TOTAL_ROUNDS} to sew a patch in gold.<br>${hints}<br>Inks color the game's title.</p>` +
+      // nothing to show anybody until an album has been played
+      (list.some((e) => e.played) ? pictureButtons("quiltCopyBtn", "quiltSaveBtn", "quilt") : "") + `</div>`;
   // a patch is a shape in a drawing, which the keyboard does not press by itself
   el.querySelectorAll(".q-hit").forEach((b) => {
     b.addEventListener("click", () => selectAlbum(b.dataset.album));
@@ -19091,6 +19105,7 @@ function renderAlbumFocusPage() {
     });
   });
   $("afInkPot").addEventListener("click", openInkTray);
+  if ($("quiltSaveBtn")) offerPicture("quiltCopyBtn", "quiltSaveBtn", () => takeQuilt());
   // The labels are laid out from measured lettering, so one drawn before its faces arrived is drawn again, once.
   if (!quiltFacesAsked && document.fonts && !QUILT_FACES.every((face) => document.fonts.check(face))) {
     quiltFacesAsked = true;
@@ -21003,6 +21018,7 @@ function renderBraceletDetails(results, albums, opts) {
       (friend ? `<p class="recap-whose" aria-hidden="true"><span>you</span><span>friend</span></p>` : "") +
       `<ol class="bracelet-recap-list" id="recapPages" start="${last13.first}">${last13.rows}</ol>`;
     recap.classList.toggle("has-friend", !!friend);
+    offerSetlist(recap);
     recapCut = 0;
     turnRecap = (n) => {
       if (cuts < 2) return;
@@ -22091,8 +22107,94 @@ function runWords() {
 // The strand's picture, from the results page's pair and from the Ruthless card's.
 function runPicture() {
   if (dailyResultIsSealed() || !$("resultBracelet").innerHTML.trim()) return null;   // sealed, or nothing strung yet
+  const kept = () => unlock("save-first-bracelet-keepsake");
+  // The run that finished the quilt shows all of it on the page, and that is what it hands over.
+  if (gameType === "album" && quiltDone) return { ...takeQuilt(quiltDone), kept };
   const meta = buildCardMeta();
-  return { noun: "bracelet", filename: meta.filename, words: runWords(), draw: () => renderCardPng(meta), kept: () => unlock("save-first-bracelet-keepsake") };
+  return { noun: "bracelet", filename: meta.filename, words: runWords(), draw: () => renderCardPng(meta), kept };
+}
+
+/* The setlist: the list of pages as a picture (js/setlistcard.js), read off the list as it stands open, so the two cannot
+   disagree. A long run's list is open at thirteen pages at a time, and those are the ones it hands over. */
+function setlistMeta() {
+  const card = buildCardMeta(), results = finishedStrand.results.filter((r) => r === true || r === false), look = pictureLook();
+  const text = (el) => (el ? el.textContent.replace(/\s+/g, " ").trim() : "");
+  const rows = [...$("recapPages").children].map((li) => {
+    const said = li.querySelector(".bracelet-recap-title").cloneNode(true), miss = li.classList.contains("is-miss"), crossed = !!said.querySelector(".vmark");
+    const named = said.querySelectorAll(".recap-song").length;
+    said.querySelectorAll(".sr-only, .vmark").forEach((el) => el.remove());
+    const bead = new XMLSerializer().serializeToString(li.querySelector(".bracelet-recap-bead > svg"));
+    return { word: text(li.querySelector(".bracelet-recap-word")), song: text(said), miss, crossed, plain: !named && !crossed, named, bead: look.night ? bead : missesInked(bead, look.vars.ink) };
+  });
+  // Counted in songs where a page takes one, and in pages where it takes two or three, or an impostor to catch.
+  const several = multiRuleActive(), each = !several && !impostorRuleActive(), right = results.filter(Boolean).length, sung = !!currentMode?.lyricOnly;
+  const level = card.stats.find((s) => s.l === "difficulty")?.v || "", played = [card.title, card.dark && "dark side"].filter(Boolean).join(" \u00b7 "), pages = $("recapPagerLabel")?.textContent || "";
+  return { ...look, shelf: [[played, level].filter(Boolean).join(" \u00b7 "), played], says: cardSays(false), rows, pages, dark: card.dark, cross: verdictMark("bad"),
+    perfect: gameType === "lineup" ? right === results.length : card.perfect,   // a lineup is judged on its hand, and its list on the songs
+    gave: sung ? "the song I sang from" : several ? "the songs I gave" : each ? "the song I gave" : "what I answered",
+    count: { v: right, of: results.length, label: !each ? "pages right" : sung ? "lines sung" : "songs named" },
+    over: card.dailyDate || card.footer, address: card.address, lead: card.lead, filename: card.filename.replace(/^swift-/, "swift-setlist-").replace(/\.png$/, `${pages && " " + pages.replace(/ of.*/, "")}.png`.replaceAll(" ", "-")) };
+}
+// A Daily's words are everybody's until the day is out, so its list is a picture only from the next day.
+const setlistWaits = () => gameType === "daily" && (dailyRunDate || todayKey()) >= todayKey();
+function takeSetlist() {
+  if (setlistWaits() || !$("recapPages")?.querySelector(".recap-song")) return null;
+  const meta = setlistMeta();
+  return { noun: "setlist", filename: meta.filename, words: runWords(), draw: () => renderSetlistPng(meta) };
+}
+// Its buttons, at the foot of the list. Some lists have no songs on them: Common Thread's, or a Daily's from before they were kept.
+function offerSetlist(recap) {
+  if (!recap.querySelector(".recap-song")) return;
+  const waits = setlistWaits();
+  recap.insertAdjacentHTML("beforeend", `<div class="recap-keep"><p>${waits ? "Tomorrow this list can be a picture. Today it would give the words away." : "Take this list as a picture."}</p>` +
+    (waits ? "" : pictureButtons("setlistCopyBtn", "setlistSaveBtn", "list of songs")) + `</div>`);
+  if (!waits) offerPicture("setlistCopyBtn", "setlistSaveBtn", takeSetlist);
+}
+
+/* The Album Focus quilt (js/quiltcard.js): as it hangs on its own page, or as the run that finished it left it. */
+let quiltDone = null;   // that run: { quilt, album, score, level }, or null (endAlbumFocus)
+const lastAlbum = (album) => albumInWords(album).replace(/^her /, "Her ");   // at the head of a sentence
+function takeQuilt(done = null) {
+  const list = done ? done.quilt : STUDIO_ALBUMS.map(quiltEntry), of = list.length, dateKey = pictureDate(done ? postmarkAt : undefined);
+  const begun = list.filter((e) => e.played).length, sewn = list.filter((e) => e.beaten).length, gold = list.filter((e) => e.perfect).length, perfect = gold === of;
+  if (!begun) return null;
+  const meta = { ...pictureLook(), perfect, over: pictureDay(dateKey), quilt: liftDrawing(quiltSVG(list, 638, 4), "af-quilt"),
+    title: perfect ? `All ${countWord(of)} in gold` : sewn === of ? "The quilt is finished" : "My album quilt",
+    says: [`My best score on each album, out of ${TOTAL_ROUNDS} words.`,
+      perfect ? `All ${TOTAL_ROUNDS} right on every one, so every patch is sewn in gold.` : `Sewn in at ${ALBUM_FOCUS_TARGET} right, and in gold at all ${TOTAL_ROUNDS}.${list.some(quiltStarred) ? " * With hints." : ""}`],
+    count: { v: perfect ? gold : sewn || begun, of, label: perfect ? "in gold" : gold ? `sewn in, ${gold} in gold` : sewn ? "sewn in" : "started" },
+    last: done ? `${lastAlbum(done.album)} was the last one: ${done.score}/${TOTAL_ROUNDS} on ${done.level}.` : "" };
+  const how = perfect ? `All ${of} albums are sewn in gold on my quilt` : sewn === of ? `I’ve sewn all ${of} albums into my quilt` : sewn ? `I’ve sewn ${sewn} of ${of} albums into my quilt` : "I’ve started my album quilt";
+  return { noun: "quilt", filename: pictureFile("album quilt", `${sewn} of ${of}`, perfect && "gold", dateKey), draw: () => renderQuiltPng(meta),
+    words: yourTurn(`${how} in Swift to the Song Association.`, `${SITE_URL}/album-focus`) };
+}
+
+/* The home album on Stats (js/homecard.js), with the top songs and the drops of songs found: the page's own sleeve, inks, and
+   blotter, and the drops always as they end up, never part way through landing. */
+function takeHomeAlbum() {
+  const tally = loadSongTally(), { album, songs } = statsFavourites(tally), { found, total, order } = songsFound(tally), dateKey = pictureDate();
+  if (!album || songs.length < 3) return null;
+  const look = pictureLook(), all = releasedSongs().length, got = Object.values(found).reduce((a, b) => a + b, 0);
+  // Each song's ink is asked of the page's own slip, which mixes the album's color into the pen.
+  const slip = document.createElement("div");
+  slip.className = "stp";
+  slip.style.cssText = "position:fixed;left:-9999px;top:0";
+  slip.innerHTML = `<ol class="stp-songs">${songs.map((x, i) => `<li id="homeInk${i}" style="--era:${albumColor(albumOfTitle(x.key)) || "#6f675a"}"></li>`).join("")}</ol>`;
+  document.body.append(slip);
+  const inks = songs.map((_, i) => inkOnPage(`#homeInk${i}`));
+  slip.remove();
+  // The drops without their names, which are too small in a picture and are written again under them.
+  const blot = new DOMParser().parseFromString(liftDrawing(statsBlotterHTML(order, found, total, 682, false), "stp"), "image/svg+xml").documentElement, ser = new XMLSerializer();
+  const drops = [...blot.children].filter((g) => g.tagName === "g").map((g, i) => {
+    const name = g.querySelector("text"), x = +name.getAttribute("x") - 38, y = +name.getAttribute("y") - 77;
+    g.querySelectorAll("text, [data-tip]").forEach((el) => el.remove());
+    return { art: `<svg viewBox="${x} ${y} 76 66">${ser.serializeToString(g)}</svg>`, name: shortAlbum(order[i]), got: `${found[order[i]] || 0}/${total[order[i]]}` };
+  });
+  const meta = { ...look, album: album.key, says: ["The album I’ve answered with the most so far."], count: { v: fmtN(album.count), label: album.count === 1 ? "right answer" : "right answers" },
+    songs: songs.map((x, i) => ({ title: censor(x.key), count: x.count, ink: inks[i] })), sleeve: albumSleeve(album.key, albumColor(album.key) || "#8a7f6b", null),
+    drops, dropDefs: blot.querySelector("defs").innerHTML, found: got, foundSays: got < all ? `of ${all} Taylor Swift songs named so far` : "Taylor Swift songs, every one of them named", over: pictureDay(dateKey) };
+  return { noun: "home album", filename: pictureFile("home album", album.key, dateKey), draw: () => renderHomePng(meta),
+    words: yourTurn(`My home album in Swift to the Song Association is ${albumInWords(album.key)}.`) };
 }
 
 // A bonus run's back cover. Its charm is its own and deliberately not the bracelet's: keeping one must never hand out
@@ -31366,13 +31468,15 @@ function endAlbumFocus() {
     : firstGold ? `<p class="chall-result-meta run-end-gild">${settings.titleInk === ink.slug ? "The title's star has a gold sparkle now." : `Wear ${escapeHtml(ink.name)} ink to put a gold sparkle on the title's star.`}</p>` : "";
   // The run that sews in the twelfth patch, and the one that turns the twelfth gold, are shown the whole quilt. Once each.
   const lastSewn = firstSewn && beatenCount === STUDIO_ALBUMS.length, lastGold = firstGold && perfectedCount === STUDIO_ALBUMS.length;
+  quiltDone = null;
   if (lastSewn || lastGold) {
     // Tall and narrow beside the words on a phone. On the smallest, or with large text, they would not fit beside it and go under.
     const room = paperWidth($("resultPodium")), over = room < (settings.textSize === "large" ? 320 : 305), slim = !over && room < 470;
     const quilt = STUDIO_ALBUMS.map((a) => a === album ? { ...quiltEntry(a), ...patch } : quiltEntry(a));
+    quiltDone = { quilt, album, score, level: diffLabel };   // its picture is the quilt (runPicture)
     told.art = `<span class="run-end-art run-end-quilt af-quilt${slim ? " is-slim" : over ? " is-over" : ""}" aria-hidden="true">${quiltPicture(quilt, slim)}</span>`;
     told.stamp = lastGold ? ["all twelve", "in gold"] : ["the quilt", "is finished"];
-    told.line = [lastGold ? `${album} was the last one.` : `All ${STUDIO_ALBUMS.length} albums sewn in.`];   // the gold stamp has said the number
+    told.line = [lastGold ? `${lastAlbum(album)} was the last one.` : `All ${STUDIO_ALBUMS.length} albums sewn in.`];   // the gold stamp has said the number
     told.under = lastSewn ? endInkHTML(MAST_SHUFFLE, lastGold)
       : `<p class="chall-result-meta run-end-gild">${settings.titleInk === MAST_SHUFFLE ? "The title's star has a gold sparkle now." : `Wear ${MAST_SHUFFLE_NAME} to put a gold sparkle on the title's star.`}</p>`;
   }

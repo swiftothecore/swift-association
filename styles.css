@@ -9452,9 +9452,11 @@
   .af-tally { grid-area: tally; letter-spacing: 0.04em; line-height: 1.35; }
   .af-tally b { font-family: var(--hand); font-size: calc(27px + var(--text-size-adjust)); line-height: 0.8; color: var(--ink); margin-right: 1px; }
   .af-tally span { white-space: nowrap; }
-  .af-key { line-height: 1.55; margin: 14px 0 12px; text-wrap: pretty; }
+  .af-foot { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 14px 20px; margin: 14px 0 12px; }   /* with large text the buttons go under */
+  .af-key { line-height: 1.55; text-wrap: pretty; }
   /* on a phone the tally takes two lines beside the card, and the card goes under it where there isn't the room */
   @media (max-width: 560px) {
+    .af-foot { flex-direction: column-reverse; align-items: stretch; }   /* the buttons right under the quilt they are of */
     .af-head { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 9px 12px; }
     .af-say { flex: 1 0 100%; }
     .af-tally span { display: block; }
@@ -12963,6 +12965,14 @@
   }
   .recap-pager .bg-arrow-svg { width: 17px; height: 17px; }
   @media (pointer: coarse) { .recap-pager { min-height: 44px; } }
+  /* Under the list, the way to take it as a picture, or when that can be (offerSetlist in app.js). */
+  .recap-keep {
+    display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 9px 14px; padding: 13px 3px 14px;
+    border-top: 1px dotted color-mix(in srgb, var(--ink-soft) 32%, transparent);
+  }
+  .recap-keep > p { flex: 1 1 11em; margin: 0; text-wrap: balance; font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); line-height: 1.45; color: var(--ink-soft); }
+  .recap-keep .picture-keys { width: 100%; }
+  .recap-keep .bracelet-action { flex: 1 1 0; }
   /* The list's last strip, folded back up behind it: the crease and the flap of the slip of lines (.va-fold), with
      the opening button's own arrow turned up. */
   .recap-fold {
@@ -17151,6 +17161,10 @@
     /* every song found, in Large text, the heading runs on under the note, so it goes back to the foot */
     body[data-text-size="large"] .stp-blot-hd:not(:has([data-sb-hiding])) ~ .stp-aside { position: static; padding: 2px 0 6px; }
   }
+  /* under the blotter: the album, the songs, and the drops as one picture (takeHomeAlbum in app.js) */
+  .stp-keep { display: flex; align-items: center; justify-content: space-between; gap: 10px 16px; }
+  .stp-keep > p { margin: 0; text-wrap: balance; font-family: var(--type); font-size: calc(11px + var(--text-size-adjust)); line-height: 1.5; color: var(--ink-soft); }
+  @media (max-width: 560px) { .stp-keep { flex-direction: column; align-items: stretch; } }
   .stp-door { border: 0; background: none; padding: 2px 0; cursor: pointer; color: var(--stp-red); font-family: var(--hand); font-size: calc(18px + var(--text-size-adjust)); }
   .stp-door:hover { outline: none; }
   /* the sealed Daily's door is written on the page itself, so it takes the page's own red at night */

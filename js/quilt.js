@@ -669,7 +669,7 @@ function tag(e, c, S) {
     `${e.name}</text><text class="q-sc" x="${f(right - si.w + si.l)}" y="${foot}" style="font-size:${S.sc}px">` +
     `${score}</text>` +
     `${quiltStarred(e)
-        ? `<text class="q-sc" x="${f(right + 0.8)}" y="${foot}" style="font-size:${f(S.sc * 0.86)}px">*</text>`
+        ? `<text class="q-sc" x="${f(right + 0.8)}" y="${foot}" style="font-size:${f(Math.min(S.sc * 0.86, 12.4))}px">*</text>`   // in the label's own margin, and clear of its edge
         : ""}${e.played ? "" : `<path class="q-blank" d="M${f(right - wide.w)} ${foot}H${f(right - si.w - 1.5)}"/>`}</g>`;
 }
 

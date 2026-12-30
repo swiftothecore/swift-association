@@ -30,7 +30,7 @@ function strandOffItsShadow(markup) {
 }
 // By day a missed bead is nearly the paper's own color, and in a small picture it melted into the page. Here its glass is
 // less milky and its line is the ink the other beads wear. At night it already stands clear.
-const missesInked = (markup, ink) => markup.replaceAll('fill="#fff" fill-opacity="0.26"', 'fill="#fff" fill-opacity="0.12"')
+export const missesInked = (markup, ink) => markup.replaceAll('fill="#fff" fill-opacity="0.26"', 'fill="#fff" fill-opacity="0.12"')
   .replaceAll('fill="#7c7870" fill-rule="evenodd"', `fill="${ink}" fill-rule="evenodd"`);
 // The strand in the text column. Its shape is READ OFF its viewBox and never assumed: that has changed once already.
 function strandAt(markup, y) {
