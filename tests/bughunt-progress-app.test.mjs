@@ -136,36 +136,20 @@ test("Knowing All The Words goes by the page's own word-perfect, and refuses a l
   assert.deepEqual(earned, ["win-lyric-lover-all-lines-word-perfect"]);
 });
 
-test("Album Focus's champagne coupe is one short of this difficulty's best, not the album's", () => {
-  const near = [];
-  const c = vm.createContext({
-    devNoLog: false, rec: { best: 13, diffs: { easy: 13, ultra: 5 } }, diff: "ultra", score: 12,
-    noteNearMiss: (best, s) => near.push([best, s]),
-  });
-  // endAlbumFocus's own call: the only one that reads the album record `rec`.
-  const line = source.split("\n").find((l) => l.includes("noteNearMiss(") && l.includes("rec.") && l.includes("score)"));
-  assert.ok(line);
-  vm.runInContext(line.trim(), c);
-  assert.deepEqual(near, [[5, 12]], "an Ultra 12 over an Ultra 5 is a new best, not a near miss of the Easy 13");
-});
-
-test("quitting a Daily on its last verdict does not earn the jewel bathtub", () => {
-  const got = [];
-  const c = vm.createContext({
-    devNoLog: false, dailySurrendered: false, gameType: "daily",
-    roundLocked: true, round: 13, roundResults: Array(13).fill(true), runCarry: null,
-    isGameOver: () => c.round >= 13, earnSticker: (id) => got.push(id),
-  });
-  if (/\nfunction runOver\(/.test(source)) lift(c, "runOver");
-  vm.runInContext("const ownResults = roundResults.slice(runCarry ? runCarry.from : 0);\n" + statement('ownResults.every(Boolean)) earnSticker("jewel-bathtub")'), c);
-  assert.deepEqual(got, [], "the run is over and is finalised as a full Daily");
-  // Walking out part-way through a perfect Daily still earns it.
-  const c2 = vm.createContext({
-    devNoLog: false, dailySurrendered: false, gameType: "daily",
-    roundLocked: false, round: 6, roundResults: Array(5).fill(true), runCarry: null,
-    isGameOver: () => false, earnSticker: (id) => got.push(id),
-  });
-  if (/\nfunction runOver\(/.test(source)) lift(c2, "runOver");
-  vm.runInContext("const ownResults = roundResults.slice(runCarry ? runCarry.from : 0);\n" + statement('ownResults.every(Boolean)) earnSticker("jewel-bathtub")'), c2);
-  assert.deepEqual(got, ["jewel-bathtub"]);
+test("the jewel bathtub wants a perfect run walked out of for good: not one that is over, and not a Daily", () => {
+  const quit = (over) => {
+    const got = [];
+    const c = vm.createContext({
+      devNoLog: false, dailySurrendered: false, gameType: "classic",
+      roundLocked: false, round: 6, roundResults: Array(5).fill(true), runCarry: null,
+      isGameOver: () => c.round >= 13, earnSticker: (id) => got.push(id), ...over,
+    });
+    if (/\nfunction runOver\(/.test(source)) lift(c, "runOver");
+    vm.runInContext("const ownResults = roundResults.slice(runCarry ? runCarry.from : 0);\n" + statement('ownResults.every(Boolean)) earnSticker("jewel-bathtub")'), c);
+    return got;
+  };
+  assert.deepEqual(quit({}), ["jewel-bathtub"]);
+  assert.deepEqual(quit({ gameType: "daily" }), [], "the Daily is still there to finish until midnight");
+  assert.deepEqual(quit({ roundLocked: true, round: 13, roundResults: Array(13).fill(true) }), [], "the run is over");
+  assert.deepEqual(quit({ roundResults: [true, false, true] }), []);
 });

@@ -99,7 +99,7 @@ test('the back cover listing masks a censored word on the page', () => {
     bonusEndless: false, bonusScore: 0, bonusRunStart: 0, bonusLog: [{ n: 1, ok: false, title: 'champagne problems', note: 'fucked' }],
     BONUS_ROUNDS: 10, chainRun: 0, ruthlessLensId: null,
     paintSongEra() {}, renderBonusPageRegister() {}, stopBonusClock() {}, stopBonusCountdown() {}, stopChainBeat() {},
-    playRunFlourish() {}, bonusTimed: () => false, bonusSweeps: () => false,
+    playRunFlourish() {}, foldAnyRunStickers() {}, bonusTimed: () => false, bonusSweeps: () => false,
     bonusMaxScore: () => 10, bonusHasEndless: () => false, roundHundredth: (n) => n,
     bonusNet: () => false, bestOfText: () => '',
     bonusRecord: () => ({ sweep: 0 }), endlessRecord: () => ({ plays: 0, best: 0 }),

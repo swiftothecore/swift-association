@@ -226,7 +226,7 @@ test('the list owns up to guessing, and the narrowest phone has room for what a 
   // A phone's key is called what the hint under the line calls it.
   assert.equal(plain(head({ ask: true }, true)), 'which one? keep typingpress go again');
   assert.match(css, /@media \(max-width: 339px\) \{ \.dd-or \{ display: none; \} \}/);
-  for (const name of ['renderDropdown', 'renderBonusDropdown']) assert.match(fn(name), /near: isSlipList\(/, name);
+  for (const name of ['renderDropdown', 'renderBonusDropdown']) assert.match(fn(name), /near(?::| =) isSlipList\(/, name);
 });
 
 /* ---------- The clock, and what the page says of itself ---------- */

@@ -65,6 +65,7 @@ function openPage({ tab, local, session, navigation = 'navigate', run = {} }) {
   vm.runInContext([
     between('const RUN_CHECKPOINT_KEY', '// Keep what a run left part-way found').replace('let parkedRun = null;', ''),
     ...['stampDailyLiveClock', 'surrenderDailyRun', 'endDailyOwnership', 'interruptRun', 'handleRunVisibility', 'reclaimDailyOnReturn'].map(fn),
+    'function notePageAway() {}',
     between('  document.addEventListener("visibilitychange", handleRunVisibility);', '  // Another tab took today\'s daily.'),
   ].join('\n'), ctx);
   const fire = (where, type, e = {}) => (heard[where][type] || []).forEach((f) => f(e));

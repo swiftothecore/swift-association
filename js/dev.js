@@ -1437,19 +1437,19 @@ export function initDev(api) {
         btn("load error: missing", () => toast(api.loadError("missing"))),
         btn("load error: broken", () => toast(api.loadError("broken")))),
     // The session ledger is memory-only and dies on reload, so these are the only way to see the
-    // three "in one session" stickers without playing until every record has turned up.
-    row("session", btn("name one per album", () => toast("albums: " + api.stickers.fill().length)),
+    // four "in one sitting" stickers without playing until the songs have turned up.
+    row("sitting", btn("chess set", () => toast(api.stickers.fill("chess-queen"))), btn("four vaults", () => toast(api.stickers.fill("vault-door"))),
+        btn("three cats", () => toast(api.stickers.fill("cat-in-a-tiara"))),
         btn("peek ledger", () => { console.log("[dev] session", api.stickers.session()); toast("ledger in console"); }),
         btn("forget", () => { api.stickers.forget(); toast("ledger cleared"); }, "warn")),
     // Band-aid wants a loss already in the log for the kind you are about to win. "wounds" lists
     // every kind currently owing one, which is otherwise invisible.
     row("band-aid", btn("log a loss (this kind)", () => toast(api.stickers.seedLoss())),
         btn("wounds", () => { const w = api.stickers.wounds(); console.log("[dev] wounds", w); toast(w.length + " kind(s) owed"); })),
-    // The three page-shaped ones. "lonely words" is the Solitaire audit (the list is derived, never
-    // written down); "verse for this page" hands back a block that would earn the poet bust.
+    // "lonely words" is the Solitaire audit (the list is derived, never written down).
     row("pages", btn("lonely words", () => { const w = api.stickers.lonely(); console.log("[dev] lonely", w); toast(w.join(" · ") || "none"); }),
         btn("vault tracks", () => { const v = api.stickers.vault(); console.log("[dev] vault", v); toast(v.length + " vault tracks"); }),
-        btn("verse for this page", () => { const v = api.stickers.verse(); console.log("[dev] verse", v); toast(v ? v.song : "no four-line section here"); })),
+        btn("lay a pen on the line", () => toast(api.stickers.pen()))),
     // The guest souvenirs. Their ids are derived from GUESTS, so a guest shipped before its
     // sticker is drawn earns nothing and says nothing; "audit" is what makes that visible.
     row("guest shelf", btn("audit", () => {

@@ -219,17 +219,16 @@ test("every kind of run finished in December, or on the 22nd, earns that day's p
 });
 
 /* ---------- the session ledger ---------- */
-test("the first song named on a two-song page reaches the session ledger and the vault door", () => {
-  const noted = [], stickers = [];
+test("the first song named on a two-song page reaches the session ledger", () => {
+  const noted = [];
   const song = { title: "Enchanted", _family: 1, vault: true, lyrics: "" };
   const from = source.indexOf('  if (song && !isTimeout && currentChallenge && currentChallenge.rule === "multi"');
   const block = source.slice(from, source.indexOf("\n  }\n", from) + 4);
   const env = { song, isTimeout: false, currentChallenge: { rule: "multi", need: 2 }, roundTakesSong: () => true,
     roundNamed: [], currentSongs: [song], renderMultiBanner() {}, softRejectFlash() {}, verdictMark: () => "", countWord: String,
-    catalogueCharmsLive: () => true, noteSessionSong: (s) => noted.push(s.title), earnSticker: (id) => stickers.push(id) };
+    catalogueCharmsLive: () => true, noteSessionSong: (s) => noted.push(s.title) };
   new Function(...Object.keys(env), block)(...Object.values(env));
   assert.deepEqual(noted, ["Enchanted"]);
-  assert.deepEqual(stickers, ["vault-door"]);
 });
 
 /* ---------- the passport ---------- */

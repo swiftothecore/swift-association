@@ -193,7 +193,7 @@ test("an Album Focus run logs how many pages took a hint, not a flat one", () =>
   const ctx = vm.createContext({
     focusAlbum: "Red", focusDifficulty: "relaxed", markRunBreadth() {}, hintsUsed: 5,
     albumFocusRecord: () => ({ best: 0 }), score: 9, ALBUM_FOCUS_TARGET: 9, devNoLog: false,
-    noteNearMiss() {}, currentMode: { seconds: 0 }, gameTimeSum: 0, noteRunOutcome() {},
+    currentMode: { seconds: 0 }, gameTimeSum: 0, noteRunOutcome() {},
     appendHistory: (row) => rows.push(row), roundResults: Array(13).fill(true), verseBonus: 0,
     roundSongs: [], roundAlbums: [], roundWords: [],
     checkGrudgeCharms() {}, checkSongKeepsakes() {}, foldCatalogue() { throw new Error("stop"); },

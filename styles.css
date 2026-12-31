@@ -18520,7 +18520,16 @@
     .input-area[data-pen] ~ .excluded-note { margin-top: 20px; }
     .hint-first > .input-area[data-pen] { margin-bottom: 9px; }
   }
-  .pen-glyph { position: absolute; left: -2px; bottom: 5px; z-index: 1; width: 22px; height: 22px; pointer-events: none; color: var(--ink-soft); }
+  .pen-glyph {
+    position: absolute; left: -2px; bottom: 5px; z-index: 1; width: 22px; height: 22px; color: var(--ink-soft);
+    padding: 0; border: 0; background: none; cursor: pointer; -webkit-tap-highlight-color: transparent;
+  }
+  .pen-glyph::before { content: ""; position: absolute; inset: -11px -4px -11px -12px; }   /* a finger's worth, and none of the writing's */
+  .pen-glyph:focus-visible { outline: 1.5px dashed var(--ink-soft); outline-offset: 3px; }
+  .pen-glyph.is-picked svg { animation: pen-picked 0.42s ease; }
+  @keyframes pen-picked { 35% { transform: translate(1px, -5px) rotate(-14deg); } 70% { transform: translate(0, -1px) rotate(4deg); } }
+  body[data-reduce-motion="on"] .pen-glyph.is-picked svg { animation: none; }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .pen-glyph.is-picked svg { animation: none; } }
   .pen-glyph svg { width: 100%; height: 100%; overflow: visible; }
   .pen-glyph .barrel { fill: var(--paper); stroke: var(--ink-soft); stroke-width: 1.2; stroke-linejoin: round; }
   .pen-glyph .vane { fill: var(--paper); stroke: var(--ink-soft); stroke-width: 1.2; stroke-linejoin: round; }
@@ -23661,6 +23670,10 @@
      Reuses the first-run chips (.fr-era) so the album you pick here looks like the
      album you picked when you opened the game, plus a "no favourite" chip with a
      hollow dot: the one way back out of a choice a dropdown got for free. */
+  /* The sticker that goes with it stands at the end of the words, so a change of era is seen where it is made. */
+  .set-label--era { position: relative; min-height: 66px; padding-right: 84px; justify-content: center; }
+  .set-era-sticker { position: absolute; right: 4px; top: 50%; width: 68px; height: 68px; translate: 0 -50%; }
+  .set-era-sticker .sticker { display: block; width: 100%; height: 100%; }
   .set-era-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px 8px; }
   .set-era-short { display: none; }
   @media (max-width: 520px) { .set-era-long { display: none; } .set-era-short { display: inline; } }

@@ -42,7 +42,7 @@
  * Paths are relative so the worker works at the site root (swiftassociation.com)
  * and under any project subpath, without hardcoding the origin.
  */
-const CACHE = "stta-v1120";
+const CACHE = "stta-v1121";
 const GUEST_CACHE = "stta-guests";
 // Filled by js/sound.js, and only for a player who turns the sound on. Named here so activate keeps it.
 const SOUND_CACHE = "stta-sounds";
@@ -111,6 +111,7 @@ const ASSETS = [
   "js/match.js",
   "js/curious.js",
   "js/charmfeats.js",
+  "js/stickerfeats.js",
   "js/guestsongs.js",   // the Songbook's Guests tab, asked for when the book is opened
   "js/guesttitles.js",   // loaded by js/app.js at the first key on one of Taylor's pages
   // Structured, state-free result-card context selection.
@@ -231,6 +232,7 @@ const ASSETS = [
   "js/snowfall.js",
   "js/crumple.js",
   "js/stickers.js",
+  "js/erastickers.js",
   // The stickers stuck to the closed notebook cover. Pairs with js/stickers.js above,
   // and it is wanted earlier than either:
   // the cover is the first thing drawn on a cold start, so a missing half of this pair

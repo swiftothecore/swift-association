@@ -95,7 +95,7 @@ import { rememberDesk } from "./deskmemory.js";
 import { startSnowfall, stopSnowfall } from "./snowfall.js";
 import { SET_ICONS } from "./seticons.js";
 import { quiltSVG, quiltPicture, quiltScrap, quiltSwatch, quiltStarred, quiltMissing, QUILT_FACES } from "./quilt.js";
-import { STICKERS, STICKER_BY_ID, stickerArt, stickerSetComplete } from "./stickers.js";
+import { STICKERS, STICKER_BY_ID, ERA_STICKER, stickerArt, stickerSetComplete } from "./stickers.js";
 import { showCover, hideCover, placeCoverStickers, sweepStickerHolo } from "./stickercover.js";
 import { coverStickerSlots, toggleCoverSticker } from "./stickerselection.js";
 import {
@@ -138,6 +138,7 @@ import { postmarkSVG, postmarkDate } from "./postmark.js";
 import { zineCover, hasCover } from "./zine.js";
 import { curiousLine, guestTitle, guestNote, runningCount, CURIOUS_TIMES } from "./curious.js";
 import * as feats from "./charmfeats.js";
+import { titlesRhyme, tinyTitle, sittingStickers, singsOfCat, isHiss, closesTheRing, CHESS_SET, MAGIC_PAIR } from "./stickerfeats.js";
 import { metronomeStill, liveMetronome, PENCIL } from "./metronome.js";
 import { pageArt, heartsArt, ticketArt, passArt } from "./drawnote.js";
 import { dealBody, bonusDealTerms, ruthlessDealTerms, dealGoal, dealInk } from "./dealcard.js";
@@ -176,7 +177,7 @@ import {
   loadStats, saveStats, updateStats, noteUnfinished, totalPlayed,
   loadAchievements, saveAchievements, currentAchId,
   loadKeepsakes, saveKeepsakes, resetKeepsakes, loadWoodsRun, saveWoodsRun,
-  loadStickers, saveStickers, resetStickers, loadStickerHolo,
+  loadStickers, loadStickersKept, saveStickers, resetStickers, loadStickerHolo,
   loadKeepsakesSeen, saveKeepsakesSeen, resetKeepsakesSeen,
   loadDeskPrint, saveDeskPrint, resetDeskPrint,
   loadMode,
@@ -3086,6 +3087,7 @@ function openCoverAdmire(back) {
     const tab = $("coverOpenTab");
     if (tab) { tab.hidden = false; tab.focus({ preventScroll: true }); }
     dressCoverPicture();
+    earnSticker("dragon");   // the hoard on the front of the notebook, looked at
     window.scrollTo({ top: 0, behavior: motionReduced() ? "auto" : "smooth" });
     sweepHolo();
   });
@@ -5791,6 +5793,7 @@ function checkCapsEgg(raw) {
 // arrows chose, whose words are not the player's, and never a clock that ran out (the caller's `song`
 // and `isTimeout`).
 function checkCuriousLine(raw) {
+  if (isHiss(raw)) earnSticker("snake");   // not a charm, so a challenge gives it too
   const guest = gameType === "guest" || gameType === "lineup";
   for (const id of curiousLine(raw, { name: getPlayerName(), songs: allSongs, albums: STUDIO_ALBUMS, guest })) unlock(id);
   if (guest || earnedAchievements["submit-guest-artist-song"] || challengeRunActive) return;
@@ -11284,7 +11287,7 @@ function turnHeld() {
   if (!held || held.turning) return;
   const { el } = held, card = el.querySelector(".held-card");
   landDeskFlights();
-  const flip = () => { if (held?.el === el) { held.back = !held.back; drawHeld(); } };
+  const flip = () => { if (held?.el === el) { held.back = !held.back; drawHeld(); if (held.back) earnSticker("instant-camera"); } };
   if (!heldMoves()) return flip();
   held.turning = true;
   card.classList.add("is-turning");
@@ -11615,7 +11618,7 @@ function stickerTilt(id) {
 // nothing else about the markup changes, so the two states share a footprint exactly.
 function stickerMarkup(s, locked) {
   const cls = "sticker" + (locked ? " sticker-locked" : "");
-  return `<span class="${cls}" style="--rot:${stickerTilt(s.id)}deg" aria-hidden="true">${stickerArt(s)}${locked && s.clue ? `<svg class="stick-clue" viewBox="0 0 100 100">${s.clue}</svg>` : ""}</span>`;
+  return `<span class="${cls}" style="--rot:${stickerTilt(s.id)}deg" aria-hidden="true">${stickerArt(s, locked)}${locked && s.clue ? `<svg class="stick-clue" viewBox="0 0 100 100">${s.clue}</svg>` : ""}</span>`;
 }
 // The complete set's foil catching the light once (see sweepStickerHolo). Motion-gated like
 // every other flourish; the finish itself is static and shows regardless.
@@ -11668,8 +11671,8 @@ function earnSticker(id) {
   earned[id] = new Date().toISOString();
   saveStickers(earned);
   newlyFound.push({ kind: "sticker", id });
-  // The champagne coupe is read off the board after the recap has been drawn, so the recap is drawn
-  // again for it, the way unlock() does for a charm.
+  // Some are read after the recap has been drawn (the Band-aid, off a guest's last game), so it is drawn
+  // again for them, the way unlock() does for a charm.
   if (activeScreenName() === "results") renderResultRecap();
   else if (bonusEnded && activeScreenName() === "bonusplay") refreshBonusCharmRow();
   showStickerToast(st);
@@ -11713,9 +11716,8 @@ function devSetSticker(id, on) {
 }
 
 /* ---------- The session ledger ---------- */
-// Every song correctly named since the page was loaded, as title -> album, plus the set of
-// albums those songs came off. Three stickers ask what you have named "in one session" and this
-// is what they read.
+// Every song correctly named since the page was loaded, with what the four stickers that ask for a set
+// "in one sitting" need to know of it: its album, whether it is From The Vault, and whether it sings of a cat.
 //
 // IN MEMORY ONLY, and never persisted. That is the whole design, not an oversight: a stored
 // tally would keep growing until it satisfied itself on its own, at which point the sticker
@@ -11728,8 +11730,7 @@ function devSetSticker(id, on) {
 // artist's catalogue, and its albums have no business in a ledger read against Taylor's records.
 // catalogueCharmsLive() is the same gate the Catalogue charms already use for that reason, and
 // the shelf asks the corpus alone (see noteSessionSong).
-let sessionSongs = new Map();     // title -> album, first correct naming wins
-let sessionAlbums = new Set();    // the albums those songs came off
+let sessionSongs = new Map();     // title -> { album, vault, cat }, first correct naming wins
 
 // Record one correctly named song and take whatever the ledger now owes.
 function noteSessionSong(song) {
@@ -11738,66 +11739,11 @@ function noteSessionSong(song) {
   const live = bonusGame ? activeCorpus === "taylor" : catalogueCharmsLive();
   if (devNoLog || !song || !song.title || !live) return;
   if (sessionSongs.has(song.title)) return;          // already on the ledger this sitting
-  sessionSongs.set(song.title, song.album || null);
-  if (song.album) sessionAlbums.add(song.album);
-  checkSessionStickers();
-}
-
-// The two album-ledger stickers follow the discography; the pegacorn reads a song pair.
-function checkSessionStickers() {
-  const named = new Set([...sessionSongs.keys()].map((title) => normalizeTitle(baseTitleOf(title))));
-  if (named.has("enchanted") && named.has("starlight")) earnSticker("pegacorn");
-  // Junior Jewels tee: a song off every studio record in one sitting. The signed shirt is
-  // covered in names, so this is the one that wants the whole guest list.
-  if (STUDIO_ALBUMS.length && STUDIO_ALBUMS.every((a) => sessionAlbums.has(a))) {
-    earnSticker("junior-jewels-tee");
-  }
-  // Rocking horse: the first record and the newest one, both named in the same sitting. Never
-  // grow up: the two ends of the shelf, as far apart as the catalogue goes.
-  const first = STUDIO_ALBUMS[0], newest = STUDIO_ALBUMS[STUDIO_ALBUMS.length - 1];
-  if (first && newest && sessionAlbums.has(first) && sessionAlbums.has(newest)) {
-    earnSticker("rocking-horse");
-  }
+  sessionSongs.set(song.title, { album: song.album || "", vault: !!song.vault, cat: singsOfCat(song) });
+  sittingStickers(sessionSongs).forEach(earnSticker);
 }
 
 /* ---------- Sticker triggers that read a single answered page ---------- */
-
-// Did the sung line cover WHOLE_VERSE_LINES or more CONSECUTIVE lines of ONE real section?
-//
-// The verse tier already asks for a word-perfect block spanning that many lines, but it counts
-// them on the flat `lyrics` blob, which joins every section end to end. A four-line span
-// measured there can run out of the last line of a chorus into the verse after it and still look
-// contiguous, and that is not a verse anybody sang. songs.json keeps the structured sections, so
-// the honest answer is read from those: the recovered span has to sit inside one of them.
-//
-// It works off `match.line`, the raw lines the matcher recovered with their breaks kept, which
-// normalizes to exactly the shape a section's own lines do. That keeps this away from the matching
-// path entirely: it asks where the line WAS, never whether the line counts.
-function sangWholeSection(song, match) {
-  if (!song || !match || !Array.isArray(song.sections)) return false;
-  const np = normalizeLyric(match.line || "");
-  if (!np) return false;
-  for (const sec of [...song.sections, ...(song._former ? song._former.sections : [])]) {
-    const lines = (sec.lines || []).map((l) => normalizeLyric(l)).filter(Boolean);
-    if (lines.length < WHOLE_VERSE_LINES) continue;
-    // Rebuild each line's character span inside the section's own blob, then map the phrase's
-    // start and end back onto the lines they landed in.
-    let blob = "";
-    const segs = [];
-    for (const l of lines) {
-      const start = blob ? blob.length + 1 : 0;
-      blob = blob ? blob + " " + l : l;
-      segs.push({ start, end: blob.length });    // end exclusive
-    }
-    const at = blob.indexOf(np);
-    if (at < 0) continue;
-    const endAt = at + np.length - 1;
-    const from = segs.findIndex((g) => at >= g.start && at < g.end);
-    const to = segs.findIndex((g) => endAt >= g.start && endAt < g.end);
-    if (from >= 0 && to >= from && to - from + 1 >= WHOLE_VERSE_LINES) return true;
-  }
-  return false;
-}
 
 // How many pages in a row, ending on page `upto`, each answered right off an earlier studio
 // record than the page after it: the koi fish guitar's current. A miss, a timeout or a song off
@@ -11814,63 +11760,97 @@ function upstreamRun(results, albums, upto) {
   return n;
 }
 
-// The six stickers that read one answered page. All of them want Taylor's own catalogue
-// underneath, so they sit behind the gate the Catalogue charms already use: a guest run has
-// swapped the corpus wholesale, and none of these objects means anything against another
-// artist's records.
-function checkAnswerStickers(song, lyricMatch) {
-  if (devNoLog || !catalogueCharmsLive()) return;
+// How many earlier-and-earlier records in a row the koi swims through: three moves against the current.
+const KOI_PAGES = 4;
+// The page an encore opened on, or 0. The fan wants the page straight after the stamp and no later one.
+let encorePage = 0;
 
-  // Vault door: a From The Vault track named. The flag rides on the song object out of
-  // songs.json through installCorpus, so nothing here has to know which twenty-six they are.
-  if (song && song.vault) earnSticker("vault-door");
-
-  // Cat in a tiara: the page for karma, answered with Karma. baseTitleOf lets the remix count:
-  // it is still Karma, and a near miss on the one sticker that names its own answer would read
-  // as the game being awkward rather than as the joke landing.
-  if (song && currentWord && normalizeTitle(currentWord) === "karma"
-      && baseTitleOf(song.title) === "Karma") earnSticker("cat-in-a-tiara");
+// The stickers that read one answered page. All of them want Taylor's own catalogue underneath, so they sit
+// behind the gate the Catalogue charms already use: a guest run has swapped the corpus wholesale, and none of
+// these objects means anything against another artist's records. They read the run's own page logs, which this
+// page has already been written into, so any run can still do every one of them however far the notebook has got.
+function checkAnswerStickers(song) {
+  if (devNoLog || !catalogueCharmsLive() || !song) return;
+  const last = (n) => (round >= n && roundResults.slice(round - n, round).every(Boolean) ? roundSongs.slice(round - n, round) : []);
 
   // Boots: the dancing page answered with the cowboy song, from Taylor's own corpus.
-  if (song && cataloguePageHasWord() && normalizeTitle(currentWord) === "dance"
+  if (cataloguePageHasWord() && normalizeTitle(currentWord) === "dance"
       && normalizeTitle(baseTitleOf(song.title)) === "cowboy like me") earnSticker("boots");
 
   // Solitaire: one stone, one setting: a word only one song in the whole catalogue sings.
   // Measured live off the same call the word buckets are built from rather than kept as a list,
-  // because a list would quietly become a lie the first time a lyric was corrected. Six words
-  // qualify as this is written, which is about one run in ten dealing you the shot at it.
+  // because a list would quietly become a lie the first time a lyric was corrected. Forty-one words
+  // qualify as this is written, most of them Ultra's.
   // Not on The 1, which deals nothing else and would hand it over on the first page.
   if (cataloguePageHasWord() && !oneSongRuleActive() && songCount(songsContainingWord(currentWord, false)) === 1) {
     earnSticker("solitaire");
   }
 
-  // Marble poet bust: four or more consecutive lines of one real section, sung rather than
-  // named. Untypable under any clock, so in practice a Relaxed or Custom feat, which is right:
-  // the bust is about knowing it, not about speed.
-  if (lyricMatch && lyricMatch.tier === "verse" && sangWholeSection(song, lyricMatch)) {
-    earnSticker("poet-bust");
+  // Marble poet bust: a couplet. Two pages running whose titles rhyme (js/stickerfeats.js has the list).
+  const couplet = last(2);
+  if (couplet.length && titlesRhyme(couplet[0], couplet[1])) earnSticker("poet-bust");
+
+  // Rocking horse: the first record and the newest one on pages side by side, either way round. Never
+  // grow up: the two ends of the shelf, as far apart as the catalogue goes.
+  if (couplet.length) {
+    const pair = roundAlbums.slice(round - 2, round);
+    if (pair.includes(STUDIO_ALBUMS[0]) && pair.includes(STUDIO_ALBUMS.at(-1))) earnSticker("rocking-horse");
   }
 
-  // Koi fish guitar: three pages running, each answered off an earlier record than the last,
-  // the way a koi swims upstream. Read off the run's own page log, which this page has already
-  // been written into. Any run can still do it, however far the notebook has got.
-  if (upstreamRun(roundResults, roundAlbums, round) >= 3) earnSticker("koi-fish-guitar");
+  // Toy chihuahua: three pages running, each answered with a title that fits in a handbag.
+  const tiny = last(3);
+  if (tiny.length && tiny.every(tinyTitle)) earnSticker("toy-chihuahua");
+
+  // Koi fish guitar: page after page answered off an earlier record than the last, the way a koi swims upstream.
+  if (upstreamRun(roundResults, roundAlbums, round) >= KOI_PAGES) earnSticker("koi-fish-guitar");
+
+  // Pickup truck: track one, on her first record, on page one.
+  if (round === 1 && normalizeTitle(baseTitleOf(song.title)) === "tim mcgraw") earnSticker("pickup-truck");
+
+  // Showgirl fan: the page straight after the ENCORE stamp.
+  if (encorePage && round === encorePage) earnSticker("showgirl-fan");
+
+  // Champagne coupe: the notebook asked, the player said no, and was right to (see noteNearAsk).
+  if (nearTurnedDown.size && !nearTurnedDown.has(song.title)) earnSticker("champagne-coupe");
+}
+
+/* The coupe's proposal: "did you mean?" up long enough to be read, and then not taken. The list redraws at every
+   letter, so it is the same question for as long as it offers the same titles. */
+const NEAR_READ_MS = 900;
+let nearAsked = null;             // { titles, at }: the question on screen
+let nearTurnedDown = new Set();   // this page's, by title
+function noteNearAsk(titles) {
+  const same = nearAsked && titles && nearAsked.titles.join("\n") === titles.join("\n");
+  if (same) return;
+  if (nearAsked && performance.now() - nearAsked.at >= NEAR_READ_MS) nearAsked.titles.forEach((t) => nearTurnedDown.add(t));
+  nearAsked = titles ? { titles, at: performance.now() } : null;
+}
+function clearNearAsk() {
+  nearAsked = null;
+  nearTurnedDown = new Set();
 }
 
 /* ---------- Sticker triggers that read a finished run ---------- */
 
-// Boombox: a full run played with the sound on. The sound ships OFF, so the whole feat is
-// having found the switch. Armed at resetRunState from the live setting and cleared the moment
-// the sound goes back off, so flipping it on at the results screen does not count.
+// Boombox: a full game played with the sound on. The sound ships OFF, so the whole feat is
+// having found the switch. Armed as the game opens (resetRunState, startBonusGame) from the live setting and
+// cleared the moment the sound goes back off, so flipping it on at the results screen does not count.
 let runSoundOn = false;
 
-// The two run-shaped stickers, folded from every end path that counts as a finished game:
-// classic/infinite/daily, Challenges, Album Focus, Custom and the guest shelf, all of which pass
-// through endGame. Deliberately NOT the bonus shelf or Ruthless: those run their own clocks with
-// no difficulty behind them, so neither question means anything there.
-function foldRunStickers() {
+// The two that ask how any game at all ended, the bonus shelf's and Ruthless's included.
+function foldAnyRunStickers() {
   if (devNoLog) return;
   if (runSoundOn && settings.sound) earnSticker("boombox");
+  // Rose in ice: finished with no connection. Everything the game needs is kept on the device, and nobody could post about it.
+  if (navigator.onLine === false) earnSticker("rose-in-ice");
+}
+// And the paper ring, which reads the pages of every game that passes through endGame: classic, infinite, daily,
+// Challenges, Album Focus, Custom, and the guest shelf. An encore's carried pages were a game of their own.
+function foldRunStickers() {
+  if (devNoLog) return;
+  foldAnyRunStickers();
+  const from = runCarry ? runCarry.from : 0;
+  if (closesTheRing(roundSongs.slice(from), roundResults.slice(from))) earnSticker("paper-ring");
 }
 
 // Lavender sprig: a page answered after sitting on it for STICKER_LINGER_SECONDS or more. A
@@ -11882,16 +11862,18 @@ function foldRunStickers() {
 // This replaced "finish a timed run without hitting the red zone", which asked the identical
 // question to the charm I Kept Calm (`finish-without-timer-red-zone`). Do not put that trigger
 // back.
+//
+// Time with the page out of sight is not sitting with it: `pageAwayMs` is what another tab had of this page.
+let pageAwayMs = 0, pageAwayAt = 0;
+function notePageAway() {
+  // Heard after handleRunVisibility, which on a phone has stopped the stopwatch by now and starts it again on the way back.
+  if (document.hidden) { pageAwayAt = pausedStopwatchAt == null ? performance.now() : 0; return; }
+  if (pageAwayAt) pageAwayMs += Math.max(0, performance.now() - Math.max(pageAwayAt, roundStart));
+  pageAwayAt = 0;
+}
 function checkLingerSticker(spent) {
   if (devNoLog) return;
-  if (spent >= STICKER_LINGER_SECONDS) earnSticker("lavender-sprig");
-}
-
-// Champagne coupe: a run that landed exactly one page short of the best already on that board.
-// Exactly one, not "near": the near miss is the whole joke. Read from the board BEFORE this run
-// folds into it, or a new best would compare against itself.
-function noteNearMiss(bestBefore, thisScore) {
-  if (bestBefore > 0 && thisScore === bestBefore - 1) earnSticker("champagne-coupe");
+  if (spent - pageAwayMs / 1000 >= STICKER_LINGER_SECONDS) earnSticker("lavender-sprig");
 }
 
 // Band-aid: winning a kind of run that beat you the last time you played it. "A kind" is the
@@ -11914,6 +11896,26 @@ function noteRunOutcome(type, token, won, same) {
   const prior = loadHistory().find((h) => h && h.t === type && h.m === token && h.w != null
     && (!same || same(h)));
   if (won && prior && !prior.w) earnSticker("band-aid");
+}
+
+// Junior Jewels tee: everybody signed it. Called wherever a name is written, and once as the notebook opens, for the
+// ones signed before the sticker asked.
+function noteSigned() {
+  if ((settings.playerName || "").trim()) earnSticker("junior-jewels-tee");
+}
+// The sticker that is the player's own era. There is one, and it is whichever album they last picked: changing the era
+// changes the sticker where it is stuck, and it is not earned twice. With no era picked it comes off, and its place is kept.
+function wearEraSticker(was = settings.favouriteAlbum) {
+  if (settings.favouriteAlbum) { if (earnSticker(ERA_STICKER)) return; }
+  if (settings.favouriteAlbum !== was) { updateKeepsakesNav(); refreshStickers(); }
+}
+
+// Half-struck matchbook: the Daily of a fortnight ago to the day, opened again.
+const FORTNIGHT = 14;
+function checkFortnight(dateStr) {
+  const then = new Date(todayKey() + "T00:00:00Z");
+  then.setUTCDate(then.getUTCDate() - FORTNIGHT);
+  if (then.toISOString().slice(0, 10) === dateStr) earnSticker("matchbook");
 }
 
 /* The player's own shut notebook at the foot of the shelf: the cover's markup copied at its real size, dressed by
@@ -12031,7 +12033,7 @@ function stickerShelfHTML() {
     `<span class="keep-counter-l">found</span></div>`;
 
   // The sheet's rows are fives, with as many fours among them as it takes for the last row to be full:
-  // 5, 4, 5, 4, 5, 4 for twenty-seven, and it works itself out again when a sticker is added. A row of
+  // fives and fours in turn, and it works itself out again when a sticker is added. A row of
   // four starts half a space in (`is-in`). Where the sheet is narrower or wider, styles.css has the rows.
   const rows = Math.ceil(STICKERS.length / 5), fours = rows * 5 - STICKERS.length, inset = new Set();
   for (let r = 0, at = 0; r < rows; r++) {
@@ -12059,7 +12061,7 @@ function stickerShelfHTML() {
   // The shelf is where the set is catalogued; the cover is where it LIVES. That surface is
   // otherwise only up while the data loads, so this is the door to it. Offered whatever the
   // count is: a bare cover is a fair thing to look at, and it is the before picture.
-  const onCover = coverStickerSlots(earned, settings.coverStickerSlots).filter((s) => s.id).length;
+  const onCover = coverStickerSlots(loadStickersKept(), settings.coverStickerSlots).filter((s) => earned[s.id]).length;
   const share = onCover < found ? `${onCover || "None"} of your ${found} stickers ${onCover === 1 ? "is" : "are"}`
     : found > 2 ? `All ${found} of your stickers are`
     : found === 2 ? "Both of your stickers are"
@@ -12213,7 +12215,7 @@ function renderRecordsPage(keepShown = 0) {
   const saveBtn = $("recSignSave");
   if (saveBtn) saveBtn.addEventListener("click", () => {
     const v = ($("recSignInput").value || "").trim().slice(0, 20);
-    if (v) { settings.playerName = setPlayerName(v); paintCoverName(); checkPianoEgg(v); checkTitleCharm(); signedElsewhere(); refreshStartBoard(); renderRecordsPage(takesShown); if ($("masteryBody")) renderMasteryPage(); }
+    if (v) { settings.playerName = setPlayerName(v); paintCoverName(); checkPianoEgg(v); checkTitleCharm(); noteSigned(); signedElsewhere(); refreshStartBoard(); renderRecordsPage(takesShown); if ($("masteryBody")) renderMasteryPage(); }
   });
   const signInput = $("recSignInput");
   if (signInput) signInput.addEventListener("keydown", (e) => { if (e.key === "Enter") saveBtn.click(); });
@@ -13676,6 +13678,7 @@ function startBonusGame(g, lensId = null, opts = {}) {
   if (lensId) gameType = "ruthless";
   else if (gameType === "ruthless") gameType = "classic";
   bonusGame = g;
+  runSoundOn = settings.sound;   // the boombox asks this of a shelf game too
   // A lens run is the Ruthless MODE, and the randomiser deals it per lens, so that is the token
   // it marks. Marking the shelf's own id instead would leave every lens permanently unplayed in
   // the ledger's eyes and the whole category leaning at full strength for ever.
@@ -17473,6 +17476,7 @@ function endBonusRun() {
      runs, most of all before recordBonusRun, which would bank a mode run on the retired card's
      shelf board. The lens-less run below it is the dev-only whole-song game, and that one still
      ends on its back cover. */
+  foldAnyRunStickers();
   if (ruthlessLensId) { endRuthlessRun(); return; }
   const timed = bonusTimed(bonusGame);
   const endless = bonusEndless;
@@ -19998,6 +20002,7 @@ function endTrackRun() {
   // reads how much of it is left to decide the chime's lead. Fold the charms ahead of it and
   // the two land on top of each other.
   playRunFlourish();
+  foldAnyRunStickers();
   trackSpent = ruthlessStart ? (performance.now() - ruthlessStart) / 1000 : 0;
   const snapped = roundHundredth(trackSpent);
   const rec = recordTrackRun(trackSheet.album, snapped, todayKey());
@@ -27504,6 +27509,8 @@ function resetRunState() {
   gameTimeSum = 0;
   gameHitRedZone = false;
   runSoundOn = settings.sound;    // the boombox: was the sound already on when this run began
+  encorePage = 0;
+  dailyWalkedOut = false;
   rareStreak = 0;
   eraMatchRun = 0;
   gameWordPerfect = 0;
@@ -29390,6 +29397,7 @@ function dailyProgressSnapshot(dateStr) {
     // The boombox asks whether the WHOLE run had sound on. resetRunState re-arms it from the
     // live setting, so without this a run played silent and resumed with sound on earned it.
     runSoundOn,
+    walkedOut: dailyWalkedOut,
     ...runFindsSnapshot(),
   };
 }
@@ -29459,6 +29467,7 @@ function restoreDailyProgress(p) {
   roundSung = Array.isArray(p.roundSung) ? p.roundSung.slice() : [];
   // A record from before the field was saved can't vouch for its pages, so it counts as off.
   runSoundOn = p.runSoundOn === true && !!settings.sound;
+  dailyWalkedOut = p.walkedOut === true;
 }
 
 // The live page's clock, pinned into today's resume record. The snapshot above is only written
@@ -29491,6 +29500,16 @@ function stampDailyLiveClock() {
       // The page's first keystroke, so a reload can't wipe it and let Holding My Breath be
       // earned on a page that was typed into early.
       firstKeyLeft: typeof roundFirstKeyLeft[round - 1] === "number" ? roundFirstKeyLeft[round - 1] : null } });
+}
+// The UFO's half of a Daily: somebody closed the notebook on it part-way. Kept with the day's own record, so it is
+// there however long they are gone. A tab that was shut, reloaded, or dropped by a phone never comes through here,
+// and neither has walked out of anything.
+let dailyWalkedOut = false;
+function noteDailyWalkedOut() {
+  if (gameType !== "daily" || dailySurrendered || devNoLog || !roundResults.length || runOver()) return;
+  dailyWalkedOut = true;
+  const dateStr = dailyRunDate || todayKey(), saved = loadDailyProgress(dateStr);
+  if (saved && saved.startDate === dateStr && claimDailyRun(dateStr, TAB_ID)) saveDailyProgress(dateStr, { ...saved, walkedOut: true });
 }
 // The pinned clock for the page now being dealt, or null for an untouched page.
 function dailyPinnedClock() {
@@ -32712,26 +32731,10 @@ function endChallenge() {
     hunt: c.rule === "newsong" && challengeTargetSong ? { song: challengeTargetSong.title, color: albumColor(challengeTargetSong.album), page: won ? newSongFoundPage : 0,
       was: challengeForcedRound, left: newSongLives, all: newSongLivesMax } : null,
   };
-  // The two challenge stickers, both read off THIS run rather than off the board, which is what
-  // keeps them repeatable: a dark side beaten a second time still earns the queen.
-  if (!devNoLog) {
-    if (won && challengeDark) earnSticker("chess-queen");
-    // Blood moonlit: a dark side beaten after midnight, before five. The eclipse is the dark
-    // side's own mark, and the small hours are Glitch's. Read off THIS run, so any dark side,
-    // won again, still earns it.
-    if (won && challengeDark && activeClock().hour < 5) earnPolaroid("blood-moon");
-    // Champagne coupe: one page short of this card's own best. The dark side keeps its own.
-    // Long Story Long sits this out: its record is a character count, so "one short" would be
-    // one CHARACTER short of a stored 400-odd, which is neither a near miss anybody would feel
-    // nor the same quantity as the page score being handed in here.
-    // One Of A Kind sits it out for the mirror reason: its best is a page number where low
-    // wins, so "one short" would mean one page EARLIER than the record, which is not a near
-    // miss at all, it is a new record.
-    // Held against the figure the best is kept in, so Impostor's one short is one real word.
-    const cbest = challengeRecord(c.id);
-    if (c.rule !== "ink" && c.rule !== "newsong")
-      noteNearMiss((challengeDark ? cbest.darkBest : cbest.best) || 0, challengeJudgedFigure(c));
-  }
+  // Blood moonlit: a dark side beaten after midnight, before five. The eclipse is the dark
+  // side's own mark, and the small hours are Glitch's. Read off THIS run, so any dark side,
+  // won again, still earns it.
+  if (!devNoLog && won && challengeDark && activeClock().hour < 5) earnPolaroid("blood-moon");
 
   // Challenges count toward the GLOBAL/catalogue stores only: the chronological
   // history log, the lifetime catalogue tally (Songs/Words Discovered, Favourite,
@@ -33234,9 +33237,6 @@ function endAlbumFocus() {
   // A record is won by clearing its target. The board only marks it BEATEN on a hint-free run,
   // which is a purity rule about the mark rather than about the run, so it is left out here.
   const won = score >= ALBUM_FOCUS_TARGET;
-  // Champagne coupe, off the pre-fold board, and off THIS difficulty's line of it, as the
-  // results line quotes it: an Ultra 12 under an Easy 13 is a new Ultra best, not a near miss.
-  if (!devNoLog) noteNearMiss((rec.diffs && rec.diffs[diff]) || 0, score);
   if (!devNoLog) {
     const runTime = currentMode.seconds > 0 ? gameTimeSum : null;
     noteRunOutcome("album", "af-" + album, won);   // before the append, or it reads this run
@@ -33403,7 +33403,9 @@ function endGuest() {
     // Admission only counts a hint-free run (mirrors "a hinted run can't set a personal
     // best"); the best score still updates either way.
     runBeatBest = !!rec.diffs?.[diff] && score > rec.diffs[diff];
+    const lostLast = rec.won === false;
     rec = recordGuestRun(id, score, diff, hintFree);
+    if (lostLast && rec.won) earnSticker("band-aid");   // a guest's games are not in the run log, so their own record says how the last one went
     // Range is albums-covered, measured here over a three-record guest rather than sixteen,
     // so it would read as breadth it isn't. Album Focus omits it for the same reason.
     // Endurance earns: a streak held on a catalogue you know less well is still a streak.
@@ -33881,6 +33883,7 @@ function openArchivedDaily(dateStr, offBook = false) {
   if (offBook && masteryBackTarget === "results") masteryBackTarget = "start";
   archivedOverRun = !overPage("stats", "stats", dateStr) && !!history.state?.spent;
   showDailyResult(data, dateStr);
+  checkFortnight(dateStr);
   setResultStamps(false, false);   // a look back, whose one way on is back to the calendar
   archivedDailyDate = dateStr;
   startPassCountdown(dateStr);
@@ -35582,6 +35585,7 @@ function beginRoundClock(stood = false) {
     // stopwatch is backdated to match so the page's time still counts what was spent before.
     const pinned = dailyPinnedClock();
     roundStart = performance.now() - (pinned ? (pinned.total - pinned.remaining) * 1000 : 0);
+    pageAwayMs = 0;
     if (pinned) startTimer(pinned.remaining, pinned.total);
     else startTimer();
     stampDailyLiveClock();
@@ -37123,6 +37127,7 @@ function advanceRound(options = {}) {
   if (revolveId) { clearTimeout(revolveId); revolveId = null; revolveDeadline = 0; }   // stop the prior round's rotation
   revolveIndex = 0;                            // Revolving Door: this round's word is slot 0
   roundNamed = [];                             // Double Trouble: no songs named on the fresh page yet
+  clearNearAsk();
   // Suggestions belong to the page that produced them, so the backing array goes with the
   // list rather than being left behind it. Tidiness now, not a correctness guard: submitAnswer
   // re-ranks the line it is judging instead of trusting this array, so a leftover here can no
@@ -37191,6 +37196,7 @@ function advanceRound(options = {}) {
   // left reading the previous page's stamp; the paths that go through beginRoundClock re-stamp
   // it in startPlay so a curtain or a wager isn't billed to the player's answer.
   roundStart = performance.now();
+  pageAwayMs = 0;
   // Note: the timer is started by the caller (nextRound); for a page turn it
   // only starts once the flip finishes, so no time is lost during the animation.
 }
@@ -38246,9 +38252,10 @@ function renderDropdown(ask = false) {
   const dd = $("dropdown");
   const input = $("songInput");
   if (!dropdownItems.length) { hideDropdown(); return; }
+  const near = isSlipList(dropdownItems, typedTitleKey(input.value));
+  noteNearAsk(near ? dropdownItems.map((s) => s.title) : null);
   fillSuggestionCard(dd, dropdownItems, {
-    total: dropdownTotal, active: activeIndex, idPrefix: "dd-opt-", late: dropdownLate(), ask,
-    near: isSlipList(dropdownItems, typedTitleKey(input.value)),
+    total: dropdownTotal, active: activeIndex, idPrefix: "dd-opt-", late: dropdownLate(), ask, near,
     offLimits: (song) => barredTag(song) || triedTag(song),
     named: alreadyNamed,
     // On a lineup page the artist IS the decision (Closed Shelf, One And Done, Two Of Us), so
@@ -38277,6 +38284,7 @@ function renderDropdown(ask = false) {
   refitCoachmark();   // the card opens right where the how-to-play note sits on a phone
 }
 function hideDropdown() {
+  noteNearAsk(null);
   $("dropdown").classList.remove("show");
   const input = $("songInput");
   input.setAttribute("aria-expanded", "false");
@@ -38301,6 +38309,8 @@ function noteWrongSubmission(song, { burned = false } = {}) {
   if (!key) return;   // an empty line is not an answer; Enter on a blank box costs nothing
   const list = roundRejects[round - 1] || (roundRejects[round - 1] = []);
   list.push({ key, title: song ? song.title : null, word: currentWord });
+  // One of the titles it offered, taken and turned away, is a "yes" to "did you mean?".
+  if (song && (nearAsked?.titles.includes(song.title) || nearTurnedDown.has(song.title))) clearNearAsk();
   if (burned) return;
   if (list.filter((r) => r.key === key).length >= 5) unlock("submit-same-wrong-answer-5-times-one-round");
 }
@@ -41131,10 +41141,9 @@ function submitAnswer(song, isTimeout) {
       return;
     }
     roundNamed.push(song.title);
-    // Named right, whichever way the page ends, so the session ledger and the vault door hear of it
-    // here: the page's own stickers below only ever see the song that closed it.
+    // Named right, whichever way the page ends, so the session ledger hears of it here: the page's own
+    // stickers below only ever see the song that closed it.
     noteSessionSong(song);
-    if (song.vault && catalogueCharmsLive()) earnSticker("vault-door");
     slotNamedAt = performance.now();
     renderMultiBanner();
     if (roundNamed.length < need) {
@@ -41293,11 +41302,12 @@ function submitAnswer(song, isTimeout) {
   if (correct) checkCatalogueCharms(song);
   if (correct && !lyricMatch) checkTypedTitleCharms(song);
   claimFound();   // "play this word" comes from the searcher straight to a page, past the front page's own look
-  // The session ledger, which the three "in one session" stickers read. Sits beside the Catalogue
+  // The session ledger, which the four "in one sitting" stickers read. Sits beside the Catalogue
   // charms because it asks the same kind of question, and takes every mode's correct answers.
   if (correct) noteSessionSong(song);
-  // The six stickers about THIS page: the vault track, lonely word, sung verse, cat, boots and koi guitar. Fed lyricMatch, since one of them is about how the page was answered rather than what.
-  if (correct) checkAnswerStickers(song, lyricMatch);
+  // The stickers about THIS page and the ones just before it.
+  noteNearAsk(null);
+  if (correct) checkAnswerStickers(song);
   // Two challenge charms about one page, whether the run is won or lost, on either side of the card. All Of You, All Of
   // Me: the line was typed with every word in it too, since half a line is shown (and matched) as the whole of it.
   if (correct && lyricMatch && bothRuleActive() && bothWords.length > 1
@@ -43465,9 +43475,8 @@ function endGame() {
     else if (score === TOTAL_ROUNDS && !devNoLog) { noteRunFeat("perfect-daily"); checkRunFeats(); }   // the charm waits for the tear, and Three Times with it
     if (streak.current >= 7) unlock("daily-streak-7");
     if (streak.current >= 30) unlock("daily-streak-30");
-    // Half-struck matchbook: a fortnight of dailies, because a fortnight is fourteen. It sits
-    // between the two charm rungs rather than on either, so it is its own beat.
-    if (streak.current >= 14) earnSticker("matchbook");
+    // UFO: the Daily somebody walked out of, came back to, and finished. Gone in the middle, and returned.
+    if (dailyWalkedOut) earnSticker("ufo");
     renderResultRecap();
     renderSkillsRecap();   // (hidden by renderSkillsRecap itself when the daily score is held back)
     dailyRng = null;   // back to Math.random() for any subsequent Classic game
@@ -43502,9 +43511,6 @@ function endGame() {
   // say how it was set rather than pretend it never happened. What stays hint-free is the
   // narrower claim of having BEATEN something: the I Come Back Stronger charm below, Album Focus's
   // beaten/perfected stamps and the guest shelf's admission (see endAlbumFocus / endGuest).
-  // Champagne coupe: one page short of the best on this board. Read before the insert below,
-  // so it compares against the board this run walked in on rather than the one it just joined.
-  if (!devNoLog) noteNearMiss((loadRecords(mode)[0] || {}).score || 0, boardScore);
   if (boardScore > 0 && (score > 0 || !isInfinite) && !devNoLog) {   // Infinite ranks by pages and counts the missed ones, so it asks for a song as well
     const recTime = isInfinite ? null : runTime;   // infinite ranks by rounds, not speed
     const prevBest = loadRecords(mode)[0];
@@ -43548,7 +43554,7 @@ function promptSignOnce() {
   nameDiv.style.display = "";
   const save = () => {
     const v = ($("nameInput").value || "").trim().slice(0, 20);
-    if (v) { settings.playerName = setPlayerName(v); paintCoverName(); checkPianoEgg(v); checkTitleCharm(); }   // keep the in-memory settings in sync (Settings panel reads it)
+    if (v) { settings.playerName = setPlayerName(v); paintCoverName(); checkPianoEgg(v); checkTitleCharm(); noteSigned(); }   // keep the in-memory settings in sync (Settings panel reads it)
     const held = nameDiv.contains(document.activeElement);
     if (v) signLine(v); else nameDiv.style.display = "none";
     // The line goes with the focus on it, so the page takes it back rather than losing it.
@@ -43749,10 +43755,12 @@ function quitGame() {
   // Not off a Daily whose last verdict is up: that run is over, not walked out of, and it is
   // finalised from its settled snapshot as a full run (runDecided leaves the Daily to do that).
   // Earning it there also stuck a perfect-only sticker beside a result still sealed.
-  if (!devNoLog && !dailySurrendered && !runOver() && ownResults.length > 0 && ownResults.every(Boolean)) earnSticker("jewel-bathtub");
+  // Nor off a Daily at all: it waits at the page it was left on until midnight.
+  if (!devNoLog && gameType !== "daily" && !runOver() && ownResults.length > 0 && ownResults.every(Boolean)) earnSticker("jewel-bathtub");
 
   // Pin a daily page's clock before the teardown below stops it (see stampDailyLiveClock).
   stampDailyLiveClock();
+  noteDailyWalkedOut();
 
   // Save the progress made before quitting, so a partial run still credits the
   // lifetime stats (see foldRunProgress).
@@ -44311,9 +44319,15 @@ function setPen(pen) {
   area.querySelectorAll(".pen-glyph, .pen-label").forEach((e) => e.remove());
   if (!pen) { area.removeAttribute("data-pen"); return; }
   area.setAttribute("data-pen", pen);
-  const g = document.createElement("span");
-  g.className = "pen-glyph"; g.setAttribute("aria-hidden", "true");
+  // A key of its own: picked up, it is only ever the pen that was lying there. The line keeps the writing, and a phone its keyboard.
+  const g = document.createElement("button");
+  g.type = "button"; g.className = "pen-glyph"; g.setAttribute("aria-label", `Pick up the ${PEN_LABELS[pen]}`);
   g.innerHTML = PEN_SVG[pen];
+  g.addEventListener("pointerdown", (e) => e.preventDefault());
+  g.addEventListener("click", () => {
+    earnSticker("three-pens");
+    g.classList.remove("is-picked"); void g.offsetWidth; g.classList.add("is-picked");
+  });
   const l = document.createElement("span");
   l.className = "pen-label"; l.textContent = PEN_LABELS[pen];
   area.appendChild(g); area.appendChild(l);
@@ -44650,7 +44664,6 @@ function surfaceBottle(side) {
         `<span class="bottle-note-cite">${escapeHtml(censor(s.song))} · ${escapeHtml(s.album)}</span>`;
     });
     earnPolaroid("message-in-a-bottle");             // idempotent: the first catch develops it
-    earnSticker("ufo");                              // "like I was abducted": caught the bottle
     bottleTimers.forEach(clearTimeout);
     // Hold the open note on screen a good while before it drifts away.
     bottleTimers = [setTimeout(stopBottle, 7000)];
@@ -45201,9 +45214,11 @@ function setEraGridHTML() {
   const heart = fav
     ? setIco("favouriteAlbum").replace('class="set-ico"', `class="set-ico set-ico--era" style="--era-c:${fav}"`)
     : setIco("favouriteAlbum");
-  return `<div class="set-row set-row--stack"><div class="set-label">` +
+  const st = fav && loadStickers()[ERA_STICKER] && STICKER_BY_ID[ERA_STICKER];
+  return `<div class="set-row set-row--stack"><div class="set-label${st ? " set-label--era" : ""}">` +
     `<span class="set-name">${heart}<span>Your era</span></span>` +
-    `<span class="set-desc">the album closest to your heart. It colours the ribbon on the cover</span></div>` +
+    `<span class="set-desc">the album closest to your heart. It colors the ribbon on the cover${st ? `, and your sticker is the ${escapeHtml(st.name.toLowerCase())}` : ""}</span>` +
+    (st ? `<span class="set-era-sticker" data-sticker="${st.id}">${stickerMarkup(st, false)}</span>` : "") + `</div>` +
     `<div class="set-control set-era-grid" role="group" aria-label="Your era">${chips}</div></div>`;
 }
 // What the front page opens on, in one question. Both of these on "last" is the page as it was left. Anything
@@ -45876,8 +45891,8 @@ function fillSettingsKeepsakes() {
 function coverStickerSettingsHTML() {
   const earned = loadStickers();
   if (stickerCount(earned) <= COVER_STICKER_LIMIT) return "";
-  const slots = coverStickerSlots(earned, settings.coverStickerSlots);
-  const selected = new Set(slots.map((s) => s.id).filter(Boolean));
+  const slots = coverStickerSlots(loadStickersKept(), settings.coverStickerSlots);
+  const selected = new Set(slots.map((s) => s.id).filter((id) => earned[id]));
   const full = selected.size >= COVER_STICKER_LIMIT;
   const cards = STICKERS.filter((s) => earned[s.id]).map((s) => {
     const on = selected.has(s.id);
@@ -46258,7 +46273,7 @@ function wireSettingsBody() {
       sayCoverFull(button);
       return;
     }
-    settings.coverStickerSlots = toggleCoverSticker(earned, settings.coverStickerSlots, button.dataset.coverSticker);
+    settings.coverStickerSlots = toggleCoverSticker(loadStickersKept(), settings.coverStickerSlots, button.dataset.coverSticker);
     saveSettings(settings);
     placeCoverStickers();
     renderSettingsBody();
@@ -46374,6 +46389,7 @@ function wireSettingsBody() {
     paintCoverName();
     checkPianoEgg(settings.playerName);
     checkTitleCharm();
+    noteSigned();
     signBookplatePhoto();
     signedElsewhere();
     refreshStartBoard();   // re-sign the start-screen records live
@@ -48965,8 +48981,10 @@ let firstRunInerted = [];
 
 // The album closest to the player's heart, saved once and reused later. "" = not chosen.
 function setFavouriteAlbum(album) {
+  const was = settings.favouriteAlbum;
   settings.favouriteAlbum = (album && STUDIO_ALBUMS.includes(album)) ? album : "";
   saveSettings(settings);
+  wearEraSticker(was);
   paintCoverRibbon();   // the cover is behind the player right now, but it will be back
 }
 
@@ -49802,7 +49820,7 @@ function firstRunEraHTML() {
   }).join("");
   return `<p class="fr-kicker">a few games in</p>` +
     `<h2 id="firstRunTitle" class="fr-title" tabindex="-1">Which era is yours?</h2>` +
-    `<p class="fr-sub">Now you've settled in, pick the album closest to your heart. We'll keep it on your notebook, and you can change it any time in settings.</p>` +
+    `<p class="fr-sub">Now you've settled in, pick the album closest to your heart. It colors the ribbon on your notebook and comes with its own sticker. You can change it any time in settings.</p>` +
     `<div class="fr-era-grid" role="group" aria-label="Choose your era">${chips}</div>` +
     `<div class="fr-actions">` +
       `<button type="button" class="btn-primary fr-confirm" data-fr="confirm"${firstRunEra ? "" : " disabled"}>` +
@@ -53305,13 +53323,13 @@ function buildDevApi() {
     stickers: {
       coverSelection: () => ({
         available: stickerCount() > COVER_STICKER_LIMIT,
-        slots: coverStickerSlots(loadStickers(), settings.coverStickerSlots),
+        slots: coverStickerSlots(loadStickersKept(), settings.coverStickerSlots),
       }),
       coincidences: () => ({
         boots: { word: "dance", song: "cowboy like me" },
         pegacornMissing: ["Enchanted", "Starlight"].filter((title) =>
           ![...sessionSongs.keys()].some((s) => normalizeTitle(baseTitleOf(s)) === normalizeTitle(title))),
-        // How far the koi has swum this run (it wants 3) and the records it swam through.
+        // How far the koi has swum this run (it wants KOI_PAGES) and the records it swam through.
         upstream: (() => {
           const n = upstreamRun(roundResults, roundAlbums, round);
           return { run: n, albums: roundAlbums.slice(Math.max(0, round - n), round) };
@@ -53357,24 +53375,21 @@ function buildDevApi() {
         return { guest: g.id, sticker: id, drawn: !!STICKER_BY_ID[id], earned: stickerEarned(id),
                  best: rec.best, target: GUEST_TARGET };
       }),
-      // The session ledger the three "in one session" stickers read. It is memory-only and
+      // The session ledger the four "in one sitting" stickers read. It is memory-only and
       // cleared by a reload, which makes it the one sticker input a test session cannot inspect
-      // any other way. `fill` names a song off every studio record at once, which is the only
-      // sane way to test the tee without playing until every album has turned up.
-      session: () => ({
-        songs: [...sessionSongs.keys()],
-        albums: [...sessionAlbums],
-        missing: STUDIO_ALBUMS.filter((a) => !sessionAlbums.has(a)),
-      }),
-      fill: (albums) => {
-        const want = albums || STUDIO_ALBUMS;
-        for (const a of want) {
-          const song = allSongs.find((x) => x.album === a);
-          if (song) noteSessionSong(song);
-        }
-        return [...sessionAlbums];
+      // any other way. `fill` names the songs one of them wants.
+      session: () => Object.fromEntries(sessionSongs),
+      fill: (id) => {
+        const titled = (list) => list.map((t) => allSongs.find((s) => s.title === t));
+        const want = id === "chess-queen" ? titled(CHESS_SET) : id === "pegacorn" ? titled(MAGIC_PAIR)
+          : id === "cat-in-a-tiara" ? allSongs.filter((s) => singsOfCat(s) && !baseVersionOf(s)).slice(0, 3)
+          : VAULT_ALBUMS.map((album) => allSongs.find((s) => s.vault && s.album === album));
+        want.forEach(noteSessionSong);
+        return want.map((s) => s?.title).join(", ");
       },
-      forget: () => { sessionSongs = new Map(); sessionAlbums = new Set(); return "session ledger cleared"; },
+      forget: () => { sessionSongs = new Map(); return "session ledger cleared"; },
+      // One of the three pens, laid on the line of the page in play: about one page in eight has one.
+      pen: () => { if (!screens.game.classList.contains("active")) return "no page to lay it on"; setPen("quill"); return "a quill on the line"; },
       // Band-aid needs a LOSING run of the same kind already in the log, and losing one on
       // purpose to test winning the next is two runs of grinding. This writes that row directly.
       // Defaults to the kind you are about to play: classic on the picked difficulty.
@@ -53405,22 +53420,6 @@ function buildDevApi() {
       },
       // Every From The Vault track the live corpus is carrying, for the vault door.
       vault: () => allSongs.filter((x) => x.vault).map((x) => x.title),
-      // The bust wants four consecutive lines of one real section, sung. Finding a page where
-      // that is even possible by hand is most of the work, so this hands back a block off the
-      // CURRENT page that would qualify: four lines of one section of a valid song, carrying the
-      // page's word. Paste it into the answer box and the sticker is the verdict.
-      verse: () => {
-        for (const song of currentSongs) {
-          for (const sec of song.sections || []) {
-            const lines = (sec.lines || []).filter(Boolean);
-            for (let i = 0; i + WHOLE_VERSE_LINES <= lines.length; i++) {
-              const block = lines.slice(i, i + WHOLE_VERSE_LINES).join(" ");
-              if (phraseSingsPromptWord(normalizeSungPhrase(block), block)) return { song: song.title, block };
-            }
-          }
-        }
-        return null;
-      },
       // Which kind the band-aid is currently owed on: every token whose most recent settled row
       // is a loss. Winning one of these is the whole trigger.
       wounds: () => {
@@ -55107,7 +55106,11 @@ async function init() {
     openRecapSong(e.target);
   });
   // Roll a finished classic run straight into endless play, carrying the score and the lives its misses cost.
-  $("keepGoingBtn").addEventListener("click", () => startInfinite("3lives", { carry: encoreLives > 0 }));
+  $("keepGoingBtn").addEventListener("click", () => {
+    const carry = encoreLives > 0, page = carry ? roundResults.length + 1 : 1;
+    startInfinite("3lives", { carry });
+    encorePage = page;   // after the start, which puts it away with everything else of the last run
+  });
   // Replay the run just finished, same mode (and the same Infinite rules), from page one.
   $("replayBtn").addEventListener("click", () => {
     if (!replayRun) return;
@@ -55186,6 +55189,7 @@ async function init() {
   });
 
   document.addEventListener("visibilitychange", handleRunVisibility);
+  document.addEventListener("visibilitychange", notePageAway);
   window.addEventListener("pageshow", (e) => {
     pageLeft = false;
     if (e.persisted) unparkRun();
@@ -55340,6 +55344,8 @@ async function init() {
     if (startedFromWord) welcomeSkipped = true;
     revealNotebook(startedFromWord ? null : () => {
       claimFound();
+      noteSigned();       // a name and an era from before there was a sticker for either
+      wearEraSticker();
       // Reloaded with a sheet up, or in the middle of a run: neither comes back, so its step goes.
       // Three at the most: a print in the hand, over the drawer, over the shut book.
       const offSheets = (most) => { if (most && history.state?.sheet) leaveSheetStep(() => offSheets(most - 1)); else giveRunStep(); };

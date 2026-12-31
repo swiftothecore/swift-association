@@ -37,8 +37,8 @@ test('an encore opened with the sound on can finish with the sound on', () => {
     const earned = [];
     const env = { settings: { sound }, runSoundOn: false, devNoLog: false, roundResults: [true], TAB_ID: 't',
       currentMode: { id: 'medium' }, earnSticker: (id) => { earned.push(id); }, startingLives: () => 3,
-      $: () => ({ style: {} }) };
-    const { startInfinite, foldRunStickers } = lift(APP, ['startInfinite', 'foldRunStickers'], env);
+      navigator: { onLine: true }, runCarry: null, roundSongs: ['Karma'], closesTheRing: () => false, $: () => ({ style: {} }) };
+    const { startInfinite, foldRunStickers } = lift(APP, ['startInfinite', 'foldRunStickers', 'foldAnyRunStickers'], env);
     startInfinite('3lives', { carry: true });   // the finished run had been silent
     foldRunStickers();
     assert.deepEqual(earned, stuck);

@@ -27,7 +27,7 @@
 import { STICKERS, STICKER_BY_ID, stickerArt, stickerSetComplete } from "./stickers.js";
 import { coverStickerSlots } from "./stickerselection.js";
 import { COVER_STICKER_LIMIT } from "./config.js";
-import { loadStickers, loadSettings, loadStickerHolo, saveStickerHolo } from "./storage.js";
+import { loadStickers, loadStickersKept, loadSettings, loadStickerHolo, saveStickerHolo } from "./storage.js";
 import { mulberry32, fnv1a } from "./util.js";
 
 /* ---------- The numbers ---------- */
@@ -415,10 +415,11 @@ export function syncStickerFinish() {
 // drawn once per sticker as an image and kept.
 const holoMasks = new Map();
 function holoMask(id) {
-  let m = holoMasks.get(id);
-  if (m) return m;
   const st = STICKER_BY_ID[id];
   if (!st) return null;
+  const key = `${id} ${st.name}`;   // the era sticker is a different drawing under the same id
+  let m = holoMasks.get(key);
+  if (m) return m;
   // Its own document, so the .ln strokes are restated (the stylesheet cannot reach an image)
   // and the art's ids cannot collide with anything. The viewBox is the filter region's.
   const art = st.art.replace("<svg ", '<svg width="100" height="100" ');
@@ -427,7 +428,7 @@ function holoMask(id) {
     `<style>.ln{stroke:#000;stroke-width:2.3}</style>` +
     `<filter id="d" x="-30%" y="-30%" width="160%" height="160%"><feMorphology in="SourceAlpha" operator="dilate" radius="3.1"/></filter>` +
     `<g filter="url(#d)">${art}</g></svg>`)}")`;
-  holoMasks.set(id, m);
+  holoMasks.set(key, m);
   return m;
 }
 // Which sticker a host is showing: the cover tags its cells; the shelf, toast and Settings
@@ -489,7 +490,8 @@ export function placeCoverStickers(cov, opts) {
 
   // Dev density boards still show their requested roster, independent of player choices.
   const preference = devPick || (opts && opts.earned) ? null : loadSettings().coverStickerSlots;
-  const worn = coverStickerSlots((opts && opts.earned) || earnedMap(), preference, max).filter((slot) => slot.id);
+  const shown = (opts && opts.earned) || earnedMap();
+  const worn = coverStickerSlots((opts && opts.earned) || devPick || loadStickersKept(), preference, max).filter((slot) => shown[slot.id]);
   const spots = worn.length ? layout(geo) : {};   // a new notebook has none to find room for
   const set = worn.filter((slot) => spots[slot.anchor]);
 

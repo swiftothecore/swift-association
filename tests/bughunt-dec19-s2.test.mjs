@@ -79,11 +79,11 @@ test("Enter on a new page's empty line never hands in the last run's suggestion"
 });
 
 test("a shelf game opened off a guest run's results still writes to the session ledger", () => {
-  const env = { devNoLog: false, sessionSongs: new Map(), sessionAlbums: new Set(), checkSessionStickers() {},
+  const env = { devNoLog: false, sessionSongs: new Map(), sittingStickers: () => [], singsOfCat: () => false, earnSticker() {},
     gameType: "guest", activeCorpus: "taylor", bonusGame: { id: "name-that-song" } };
   const { noteSessionSong } = lift(APP, ["noteSessionSong", "catalogueCharmsLive"], env);
   noteSessionSong({ title: "Enchanted", album: "Speak Now" });
-  assert.deepEqual([...env.sessionSongs], [["Enchanted", "Speak Now"]]);
+  assert.deepEqual([...env.sessionSongs], [["Enchanted", { album: "Speak Now", vault: false, cat: false }]]);
   // the guest's own run stays off it
   env.bonusGame = null; env.activeCorpus = "ariana-grande";
   noteSessionSong({ title: "thank u, next", album: "thank u, next" });

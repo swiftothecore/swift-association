@@ -15,7 +15,7 @@ import {
   BONUS_KEY, RUTHLESS_KEY, TRACKS_KEY,
   CUSTOM_KEY, CUSTOM_DEFAULT_MODE, CUSTOM_STOCKS,
   KEEPSAKES_KEY, WOODS_KEY,
-  STICKERS_KEY, STICKER_HOLO_KEY,
+  STICKERS_KEY, STICKER_HOLO_KEY, ERA_STICKER,
   KEEPSAKES_SEEN_KEY, DESK_PRINT_KEY,
   MASTERY_KEY, SKILL_IDS, MASTERY_REWARDS, MASTERY_GATE,
   skillLevelFromXp, masteryLevelFromXp,
@@ -170,11 +170,22 @@ export function saveWoodsRun(n) {
 /* ---------- Stickers (the die-cut vinyl set) ---------- */
 // Same shape as the keepsakes store: { [stickerId]: isoDate }. Stickers have no develop
 // clock, so the date is kept only as the earn record, for ordering and for the drawer.
+//
+// One of them is whichever era the player has picked, so with no era picked there is nothing to show: it reads as not
+// earned, and the store keeps the day it was first put on. The cover asks for what is kept, so the place it was stuck
+// is left empty for it and nothing earned after it moves up.
 export function loadStickers() {
+  const kept = loadStickersKept();
+  if (!kept[ERA_STICKER] || loadSettings().favouriteAlbum) return kept;
+  const { [ERA_STICKER]: resting, ...rest } = kept;
+  return rest;
+}
+export function loadStickersKept() {
   return readBoard(STICKERS_KEY);
 }
 export function saveStickers(earned) {
-  writeJSON(STICKERS_KEY, earned);
+  const resting = !earned[ERA_STICKER] && !loadSettings().favouriteAlbum && loadStickersKept()[ERA_STICKER];
+  writeJSON(STICKERS_KEY, resting ? { ...earned, [ERA_STICKER]: resting } : earned);
 }
 // The date the full set was first completed, or null. The finish it unlocks outlives a set
 // that later grows, so this is written once and only cleared alongside the stickers themselves.
@@ -407,6 +418,7 @@ function guestEntry(e) {
     best: e.best || 0, bestDiff: e.bestDiff || null,
     admitted: !!e.admitted, admittedDiff: e.admittedDiff || null,
     diffs: perDiffBests(e),
+    ...(typeof e.won === "boolean" ? { won: e.won } : {}),
   };
 }
 // Fold a finished guest run into the board. `score` is 0..TOTAL_ROUNDS, `diff` a MODES id.
@@ -415,6 +427,7 @@ export function recordGuestRun(id, score, diff, countBest = true) {
   const all = loadGuests();
   const e = all[id] || {};
   bankBest(e, score, diff);
+  e.won = score >= Math.ceil(TOTAL_ROUNDS / 2);   // how the last game went, for the Band-aid
   if (countBest && score >= GUEST_TARGET) { e.admitted = true; e.admittedDiff = harderDiff(e.admittedDiff, diff); }
   all[id] = e;
   saveGuests(all);

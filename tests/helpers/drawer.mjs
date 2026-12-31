@@ -28,6 +28,7 @@ export function drawer(has = {}, over = {}) {
   let now = Date.parse(over.now || "2026-12-30T12:00:00Z"), timers = [];
   globalThis.localStorage = { get length() { return values.size; }, key: (i) => [...values.keys()][i], getItem: (k) => values.get(k) ?? null, setItem: (k, v) => values.set(k, String(v)), removeItem: (k) => values.delete(k) };
   storage.saveKeepsakes(has.polaroids || {});
+  storage.saveSettings({ favouriteAlbum: "Red" });   // or the era's sticker, in a full set, would be put away
   storage.saveStickers(has.stickers || {});
   const doc = standInPage(`<button id="keepsakesGear"><span class="js-keepsakes-count"></span></button><button id="settingsGear"></button><div id="settingsModal"><div class="card settings-card"><div class="settings-nav"></div><div id="setKeepsakesBody"></div></div></div>` +
     `<div id="loading"><button id="coverOpenTab"></button></div><div id="deskPrint"></div><p id="keptSr"></p>${SHEET}`), $ = (id) => doc.document.getElementById(id);

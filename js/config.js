@@ -243,7 +243,8 @@ export const POLAROID_TOTAL = 24;
 // are printed and arrive finished. STICKER_TOTAL is the drawer's counter denominator and sits
 // at the true count of the drawn set, for the same reason POLAROID_TOTAL does: a denominator
 // running ahead of what exists would report "every sticker found" over a short count.
-export const STICKER_TOTAL = 27;
+export const STICKER_TOTAL = 37;
+export const ERA_STICKER = "your-era";   // the one sticker that is twelve: it is drawn for whichever era the player has picked
 export const COVER_STICKER_LIMIT = 15;
 
 // Every persisted key shares this namespace; export/import and "clear everything"
