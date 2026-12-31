@@ -15,6 +15,8 @@
 //   /infinite, /same         to /?infinite and /?same
 //   /daily?16...             to /?16..., a friend's strand and all
 //
+// The searcher's, /search/<word>, come from searchcards.mjs.
+//
 // js/sentlinks.js makes these addresses and reads them, and says what each may carry after the ?.
 //
 // The page a person lands on is always the real one. A copy of the game at each address would save the hop, but
@@ -180,7 +182,9 @@ export function linkPages(C, indexHTML, dealt) {
    The script comes last, for the readers that do run one: Apple's opens the page, and has the tags in hand first.
    What shows for the moment in between is the desk's own wood color, or its night. */
 export function pageHTML(p) {
-  const on = p.to.includes("?")
+  // A search goes on after a #, where a link's own say on how to search comes before the usual way (searchcards.mjs).
+  const on = p.to.includes("#") ? `${JSON.stringify(p.to)} + location.search.replace("?", "&") + "&mode=stem&view=grouped"`
+    : p.to.includes("?")
     ? `${JSON.stringify(p.to)} + location.search.replace("?", "&") + location.hash`
     : `${JSON.stringify(p.to)} + location.search + location.hash`;
   return `<!DOCTYPE html>
@@ -193,7 +197,7 @@ export function pageHTML(p) {
 ${p.carries ? `<meta name="robots" content="noindex">` : `<link rel="canonical" href="${HOME}/">
 <meta property="og:url" content="${HOME}/${p.path}">`}
 <meta property="og:type" content="website">
-<meta property="og:site_name" content="${NAME}">
+<meta property="og:site_name" content="${p.site || NAME}">
 <meta property="og:title" content="${esc(p.title)}">
 <meta property="og:description" content="${esc(p.desc)}">
 <meta property="og:image" content="${HOME}${p.image}">
@@ -204,7 +208,7 @@ ${p.carries ? `<meta name="robots" content="noindex">` : `<link rel="canonical" 
 <meta name="twitter:title" content="${esc(p.title)}">
 <meta name="twitter:description" content="${esc(p.desc)}">
 <meta name="twitter:image" content="${HOME}${p.image}">
-<link rel="icon" type="image/svg+xml" href="/icons/favicon.svg">
+<link rel="icon" type="image/svg+xml" href="${p.icon || "/icons/favicon.svg"}">
 <style>html { background: #cdb389 }</style>
 <script>
 try {
@@ -214,7 +218,7 @@ try {
 location.replace(${on});
 </script>
 </head>
-<body><noscript><p><a href="${esc(p.to)}">Open ${NAME}</a></p></noscript></body>
+<body><noscript><p><a href="${esc(p.to)}">Open ${p.site || NAME}</a></p></noscript></body>
 </html>
 `;
 }

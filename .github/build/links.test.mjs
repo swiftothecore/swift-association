@@ -6,6 +6,8 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { DAY_WORDS, build, dayWord, linkPages, pageHTML, wearWord } from "./links.mjs";
+import { searchPage } from "./searchcards.mjs";
+import { cardSlug, cardTerm, cardWords } from "../../search/cards.js";
 import * as sent from "../../js/sentlinks.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -140,4 +142,31 @@ test("search engines are told each one is the front page, and one that carries s
     else assert.ok(html.includes(`<link rel="canonical" href="https://swiftassociation.com/">`) && !html.includes("noindex"), p.path);
   }
   assert.ok(!pageHTML({ ...at("credits"), title: `"<b>&` }).includes("<b>"));
+});
+
+const SONGS = JSON.parse(read("data/songs.json")).flatMap(({ songs }) => songs.map((s) => ({ ...s, sections: s.sections || [] })));
+test("every word the game deals, and every way she spells one, has an address that reads back to it", () => {
+  const cards = cardWords(SONGS, WORDS);
+  for (const word of WORDS) assert.ok(cards.has(cardSlug(word)), word);
+  for (const [slug] of cards) assert.equal(cardSlug(cardTerm(slug)), slug);
+  for (const [term, slug, shown] of [["Gold", "gold", "gold"], ["don’t", "don_t", "don't"], ["i'm", "i_m", "I'm"], ["t-shirt", "t--shirt", "T-shirt"], ["new york", "new-york", "New York"], ["L.A.", "l~a", "L.A."], ["café", "cafe", "café"], ["blank space", "blank-space", "Blank Space"], ["well", "well", "well"], ["we'll", "we_ll", "we'll"]]) {
+    assert.equal(cardSlug(term), slug);
+    assert.equal(cards.get(slug), shown);
+  }
+  assert.ok(!cards.has(cardSlug("a line nobody sang")));
+  assert.equal(cardSlug("2:30"), "");
+});
+
+test("a search sent to somebody goes to the same place from its page, the worker, and the 404 page", async () => {
+  const lost = read("404.html");
+  for (const [slug, term] of [["gold", "gold"], ["don_t", "don't"], ["t--shirt", "t-shirt"], ["new-york", "new york"], ["l~a", "l.a"]]) for (const extra of ["", "?mode=exact&section=Bridge"]) {
+    const page = searchPage(slug, term, 3), html = pageHTML(page), to = sentBy(html, `/search/${slug}${extra}`), said = new URLSearchParams(to.split("#")[1]);
+    assert.ok(to.startsWith("/search/#"));
+    assert.deepEqual([said.getAll("term"), said.get("mode"), said.get("view"), said.get("section")], [[term], extra ? "exact" : "stem", "grouped", extra ? "Bridge" : null]);
+    assert.equal(sentBy(lost, `/search/${slug}/${extra}`), to);
+    for (const slash of ["", "/"]) assert.equal(await workerSends(`/search/${slug}${slash}${extra}`), to);
+    assert.ok(html.includes("noindex") && !html.includes("og:url") && html.includes(`/links/search/${slug}.jpg`) && html.includes('site_name" content="Swift to the Lyric"'));
+  }
+  for (const own of ["/search/", "/search/index.html"]) assert.equal(await workerSends(own), "search/index.html");
+  assert.equal(sentBy(lost, "/search/a/b"), null);
 });

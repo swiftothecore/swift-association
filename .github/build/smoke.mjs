@@ -99,6 +99,18 @@ visits.push(visit("the searcher finds a lyric", async (page) => {
   await page.locator("mark", { hasText: /cardigan/i }).first().waitFor();
 }));
 
+// A shared search: its page has the word on its card, and sends a person to the lines, searched as the link says.
+visits.push(visit("a word sent from the searcher shows itself and opens its search", async (page) => {
+  const html = await (await page.request.get(`${HOME}/search/don_t`)).text(), image = /property="og:image" content="https:\/\/swiftassociation\.com([^"]+)"/.exec(html)[1];
+  assert.match(html, /property="og:title" content="“don’t” is in \d+ Taylor Swift songs"/);
+  assert.equal((await page.request.get(HOME + image)).headers()["content-type"], "image/jpeg");
+  await page.goto(`${HOME}/search/don_t?mode=exact`);
+  await page.locator("mark", { hasText: /don[’']t/i }).first().waitFor();
+  assert.equal(await page.locator("#q").inputValue(), "don't");
+  assert.equal(await page.locator('[data-mode="exact"]').getAttribute("aria-pressed"), "true");
+  assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), "https://swiftassociation.com/search/don_t?mode=exact");
+}));
+
 visits.push(visit("a dead link gets the 404 page", async (page) => {
   await page.goto(`${HOME}/no-such-page`);
   assert.match(await page.title(), /not found/i);

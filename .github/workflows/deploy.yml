@@ -39,6 +39,8 @@ jobs:
         run: node .github/build/strip.mjs _site
       - name: Write a page for every link
         run: node .github/build/links.mjs _site
+      - name: Draw a picture for every word the searcher can be sent with
+        run: node .github/build/searchcards.mjs _site
       - name: Open the stripped site and play a page
         run: node .github/build/smoke.mjs _site
       - uses: actions/upload-pages-artifact@v5

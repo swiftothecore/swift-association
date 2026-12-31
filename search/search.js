@@ -18,6 +18,7 @@ import { canShare, canSharePictures, shareOrCopy, sharePicture, SITE_URL } from 
 import { HEART_HANDS_SVG } from "../js/hearthands.js";
 import { copyPng, downloadPng, fontFaceCss } from "../js/pictureframe.js";
 import { mayPrint, wordPng, wordRows, wordSays } from "./wordpicture.js";
+import { cardSlug, cardWords } from "./cards.js";
 import { dealDay, dayKeyIn, tagSVG } from "../js/lyricday.js";
 import { initSnow } from "./snow.js";
 
@@ -75,6 +76,7 @@ let SONGS = [];                  // flat: { title, album, sections:[{label, line
 let FAMILY = new Map();          // song -> the song its other cuts belong to (versionFamilies)
 const ALBUM_INDEX = new Map();   // album name -> release order (from songs.json order)
 const PROMPT_WORDS = new Set();  // words.json (lowercased): only these can "play in the game"
+let dealtWords = [];             // and as they are spelled
 
 // Section TYPES present in the data (for the structural filter), in a sensible order.
 const SECTION_ORDER = ["(intro)", "Intro", "Verse", "Pre-Chorus", "Chorus", "Post-Chorus",
@@ -174,7 +176,8 @@ async function loadData() {
   // The prompt-word list the game plays from: gates the "play this word" link so it
   // only appears for words a round can actually start on. A miss is non-fatal: the game
   // re-validates and silently ignores an unknown ?word=, so a stale list never breaks play.
-  for (const w of await wordList) PROMPT_WORDS.add(String(w).toLowerCase());
+  dealtWords = await wordList;
+  for (const w of dealtWords) PROMPT_WORDS.add(String(w).toLowerCase());
   SONGS = grouped.flatMap(({ album, songs }) =>
     songs.map((s) => ({ title: s.title, album, sections: Array.isArray(s.sections) ? s.sections : [], former: formerReading(s) }))
   );
@@ -953,20 +956,29 @@ function readHash() {
 // Build a shareable deep-link URL for the current search. We deliberately do NOT write this
 // to the address bar as you type; the URL stays clean during normal use, and a link is only
 // minted on demand by the "copy link" button. Incoming deep links are still read on load.
+// One word she sings, or a title, has an address and a picture of its own (cards.js): /search/gold. It says how it was
+// searched only where that is not the usual way, since the small page there fills the rest in.
+let carded = null;
+function cardAddress(terms) {
+  if (terms.length !== 1 || !SONGS.length) return "";
+  if (carded?.songs !== SONGS) carded = { songs: SONGS, words: cardWords(SONGS, dealtWords) };
+  const slug = cardSlug(terms[0]);
+  return carded.words.has(slug) ? slug : "";
+}
 function buildShareURL() {
   const p = new URLSearchParams();
-  const terms = activeTerms();
+  const terms = activeTerms(), card = cardAddress(terms);
   if (terms.length) {
-    for (const term of terms) p.append("term", term);
+    if (!card) for (const term of terms) p.append("term", term);
     // A shared link encodes mode + layout explicitly so it reproduces faithfully regardless
     // of the recipient's saved prefs.
-    p.set("mode", state.mode);
-    p.set("view", state.grouped ? "grouped" : "flat");
+    if (!card || state.mode !== "stem") p.set("mode", state.mode);
+    if (!card || !state.grouped) p.set("view", state.grouped ? "grouped" : "flat");
   }
   if (state.section !== "any") p.set("section", state.section);
   if (state.pos !== "any") p.set("pos", state.pos);
-  const hash = p.toString();
-  return SITE_URL + "/search/" + (hash ? "#" + hash : "");
+  const said = p.toString();
+  return SITE_URL + "/search/" + card + (said ? (card ? "?" : "#") + said : "");
 }
 
 // A one-line description of the current search, for the share sheet's `text`. The link
@@ -1365,3 +1377,19 @@ function open() {
     });
 }
 open();
+
+/* What the picture under a link to one word says (.github/build/searchcards.mjs, which opens this page to ask): the songs and
+   lines a plain search finds, so the picture and the page it opens cannot count differently. Null until the songs are in. */
+export const cardList = () => SONGS.length ? [...cardWords(SONGS, dealtWords)] : null;
+export function cardCount(term) {
+  const query = prepareSearch([term], "stem"), albums = new Map();
+  let songs = 0, title = "";
+  for (const song of SONGS) {
+    const n = searchSong(song, [term], "stem", query).length;
+    if (!n) continue;
+    songs += 1;
+    title = song.title;
+    albums.set(song.album, (albums.get(song.album) || 0) + n);
+  }
+  return { songs, title, albums: [...albums].sort((a, b) => ALBUM_INDEX.get(a[0]) - ALBUM_INDEX.get(b[0])).map(([name, n]) => ({ name, n, color: ALBUM_COLORS[name] || "#999" })) };
+}

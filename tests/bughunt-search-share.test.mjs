@@ -13,7 +13,7 @@ test('search links from localhost and Pages previews use the public search route
     { origin: 'https://example.github.io', pathname: '/swift-association/search/' },
     { origin: SITE_URL, pathname: '/search' },
   ]) {
-    const context = vm.createContext({ SITE_URL, URLSearchParams, location,
+    const context = vm.createContext({ cardAddress: () => '', SITE_URL, URLSearchParams, location,
       state: { mode: 'fuzzy', grouped: false, section: 'Bridge', pos: 'end' },
       activeTerms: () => ['love story', 'moon'],
     });
@@ -28,4 +28,15 @@ test('search links from localhost and Pages previews use the public search route
     assert.equal(params.get('section'), 'Bridge');
     assert.equal(params.get('pos'), 'end');
   }
+});
+
+test('a search for one word links to the page that has its picture, and says only what is unusual about it', () => {
+  const link = (state) => {
+    const context = vm.createContext({ SITE_URL, URLSearchParams, cardAddress: (terms) => (terms.length === 1 ? 'gold' : ''),
+      state: { mode: 'stem', grouped: true, section: 'any', pos: 'any', ...state }, activeTerms: () => ['gold'] });
+    vm.runInContext(source, context);
+    return context.buildShareURL();
+  };
+  assert.equal(link({}), `${SITE_URL}/search/gold`);
+  assert.equal(link({ mode: 'exact', grouped: false, section: 'Bridge', pos: 'end' }), `${SITE_URL}/search/gold?mode=exact&view=flat&section=Bridge&pos=end`);
 });

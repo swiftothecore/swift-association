@@ -26,6 +26,12 @@
     : sent ? '/?' + SENT_AS[sent[1]] + '=' + sent[2]
     : slug === 'infinite' || slug === 'same' ? '/?' + slug
     : slug === 'daily' ? '/' : null;
+  // The searcher's, /search/gold, as searchedFor in sw.js has them.
+  var word = /^search\/([a-z0-9][a-z0-9_~-]*)$/.exec(slug), READ = { '-': ' ', '--': '-', '_': "'", '~': '.' };
+  if (word) {
+    location.replace('/search/#term=' + encodeURIComponent(word[1].replace(/--|[-_~]/g, function (c) { return READ[c]; })) + location.search.replace('?', '&') + '&mode=stem&view=grouped');
+    return;
+  }
   if (!to) {
     // Every Dead-End Street, a charm in the game, which hands it over when it is next open. The key is
     // FOUND_KEY in js/config.js. The file opened by its own name is not a wrong turn.

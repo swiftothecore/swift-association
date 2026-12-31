@@ -42,7 +42,7 @@
  * Paths are relative so the worker works at the site root (swiftassociation.com)
  * and under any project subpath, without hardcoding the origin.
  */
-const CACHE = "stta-v1123";
+const CACHE = "stta-v1124";
 const GUEST_CACHE = "stta-guests";
 // Filled by js/sound.js, and only for a player who turns the sound on. Named here so activate keeps it.
 const SOUND_CACHE = "stta-sounds";
@@ -73,6 +73,13 @@ const sentTo = (url) => {
   const slug = routeSlug(url), [, kind, id] = /^(dare|play|word|album|guest)\/([a-z0-9-]+)$/.exec(slug) || [];
   if (kind || slug === "infinite" || slug === "same") return `/?${kind ? `${SENT_AS[kind]}=${id}` : slug}${url.search.replace("?", "&")}`;
   return slug === "daily" ? "/" + url.search : null;
+};
+// And the searcher's, /search/gold, one for each word she sings. search/cards.js spells them, and this reads one back by its
+// rule. The usual way to search goes last: what the link says is read first.
+const READ = { "-": " ", "--": "-", _: "'", "~": "." };
+const searchedFor = (url) => {
+  const [, slug] = /^search\/([a-z0-9][a-z0-9_~-]*)$/.exec(routeSlug(url)) || [];
+  return slug ? `/search/#term=${encodeURIComponent(slug.replace(/--|[-_~]/g, (c) => READ[c]))}${url.search.replace("?", "&")}&mode=stem&view=grouped` : null;
 };
 const ASSETS = [
   "./",
@@ -258,6 +265,7 @@ const ASSETS = [
   "search/search.css",
   "search/search.js",
   "search/wordpicture.js",
+  "search/cards.js",
   "search/snow.js",
   "search/snowlines.js",
   "search/manifest.webmanifest",
@@ -414,8 +422,8 @@ self.addEventListener("fetch", (e) => {
     // index.html rather than a file, so there is nothing at that path to ask for: the precached
     // shell is the answer, and the route only decides which panel app.js opens.
     e.respondWith(cacheFirst("index.html", new Request("index.html")));
-  } else if (url.origin === location.origin && req.mode === "navigate" && sentTo(url)) {
-    e.respondWith(Response.redirect(new URL(sentTo(url), url.origin).href, 301));
+  } else if (url.origin === location.origin && req.mode === "navigate" && (sentTo(url) || searchedFor(url))) {
+    e.respondWith(Response.redirect(new URL(sentTo(url) || searchedFor(url), url.origin).href, 301));
   } else if (url.origin === location.origin && req.mode === "navigate" &&
       (url.pathname === "/search" || SEARCH_ALIASES.includes(routeSlug(url)))) {
     // The bare path has to become /search/ before the shell answers it: the searcher's assets

@@ -45,7 +45,7 @@ export function wordRows(groups, order) {
    Its own masthead (.sx-title in search.css: keep the two in step), at the size the game's name is on every other picture:
    the magnifying glass for the dot of the i, the highlighter over the last word, and the pen's underline. */
 const SWASH = "M2 13 C 40 5, 78 6, 120 11 C 150 14.5, 168 8, 200 13 C 232 16.5, 262 16, 298 14", SIZE = 65;
-function lyricMark({ mark, highlighter }, x, y) {
+export function lyricMark({ mark, highlighter }, x, y) {
   const font = handFont(SIZE), left = x - inkIn("S", SIZE), wide = (s) => measureText(s, font), W = wide("Sw\u0131ft to the Lyric"), e = (n) => (n * SIZE).toFixed(1);
   const hl = left + wide("Sw\u0131ft to the "), hw = wide("Lyric"), k = W * 0.88 / 300, i = left + wide("Sw") + 0.21 * SIZE;
   const mid = [hl + hw / 2, y - 0.3 * SIZE].map((n) => n.toFixed(1)).join(" ");
