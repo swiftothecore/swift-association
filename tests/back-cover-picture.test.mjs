@@ -36,7 +36,7 @@ test("every game that ends on a back cover says what stands beside each song, an
 });
 
 test("a title is whole on its row whatever stands beside it, and so is the note", () => {
-  for (const title of LONG) for (const over of [{ note: "" }, { note: "dragonflies", slip: "butterflies" }, { note: "waitress", pts: 1, of: 5 }, { pics: Array(4).fill("<path/>"), pts: 2 }, { note: "Carrie Underwood" }]) {
+  for (const title of LONG) for (const over of [{ note: "" }, { note: "dragonflies", slip: "butterflies" }, { note: "waitress", pts: 1, of: 5 }, { pics: Array(4).fill({ svg: "<path/>" }), pts: 2 }, { note: "Carrie Underwood" }]) {
     const t = setTrack({ n: 1, title, ...over });
     assert.equal(t.lines.join(" "), title);
     assert.ok(t.lines.length <= 2 && [30, 27].includes(t.size), `${title} beside ${over.note}`);
@@ -131,7 +131,7 @@ test("Only Here's best is the same number on the shelf, on the card, and in the 
 /* ---------- A clue on its own ---------- */
 
 test("a clue asks and does not tell", () => {
-  const { buildClueSVG: draw } = { buildClueSVG }, meta = { vars: DAY, pics: ['<path class="tint"/>', "<path/>", "<path/>"], address: "swiftassociation.com/play/so-many-signs", signature: "Betty", footer: "November 17, 2026" };
+  const { buildClueSVG: draw } = { buildClueSVG }, meta = { vars: DAY, pics: ['<path class="tint"/>', "<path/>", "<path/>"].map((svg) => ({ svg })), address: "swiftassociation.com/play/so-many-signs", signature: "Betty", footer: "November 17, 2026" };
   const svg = draw(meta, "");
   for (const signature of ["Betty", ""]) assert.ok(texts(draw({ ...meta, signature }, "")).some((m) => m.t === "play it at"), "the way to play is said as the bonus card says it");
   assert.equal((svg.match(/class="sign-mark"/g) || []).length, 3);

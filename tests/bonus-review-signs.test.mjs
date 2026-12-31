@@ -5,7 +5,7 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { buildSignsPuzzle, signsPair } from "../js/bonus.js";
 import { BONUS_GAMES, SIGNS_EASY_PAGES } from "../js/config.js";
-import { SIGN_PALETTE } from "../js/signs.js";
+import { SIGN_PALETTE, signMark, signRow, signRowWidth } from "../js/signs.js";
 import { lift } from "./helpers/lift.mjs";
 
 // A ruler for the card builder, which measures with a canvas.
@@ -28,7 +28,7 @@ const data = JSON.parse(read("data/signs.json"));
 const rows = (title) => data.songs[title].map(([kind, ids, note = ""]) => ({ kind, note, pics: ids.map((i) => data.names[i]) }));
 const all = Object.keys(data.songs).flatMap((title) => rows(title).map((r) => ({ title, ...r })));
 const openers = all.filter((r) => "LS".includes(r.kind));
-const mark = (name) => data.marks[data.names.indexOf(name)];
+const at = (name) => data.names.indexOf(name), mark = (name) => data.marks[at(name)], pic = (name) => ({ svg: mark(name), edge: data.edges[at(name)] });
 
 /* ---------- the rows ---------- */
 
@@ -225,7 +225,7 @@ function listHead({ first, second = null, list, seen = 400, has = false, follow 
   const els = { bonusDropdown: dd, bonusInput: {}, bonusSignFirst: { getBoundingClientRect: () => box(first) }, bonusSignSecond: second && { getBoundingClientRect: () => box(second) } };
   let fits = 0; const rooms = [];
   lift(APP, "signsListHead", { $: (id) => els[id], window: { innerHeight: seen, visualViewport: null }, bonusGame: { id: "so-many-signs" },
-    bonusPuzzle: { first: { ids: ["a", "b"] }, second: { ids: ["c"] } }, signsMarks: (ids) => ids.join(""), fitAnswerDropdown() { fits++; },
+    bonusPuzzle: { first: { ids: ["a", "b"] }, second: { ids: ["c"] } }, signsMarks: (ids) => ids.join(""), signsPic: (i) => i, signWidth: () => 0.6, fitAnswerDropdown() { fits++; },
     CARD_ROOM: 144, getComputedStyle: () => ({ paddingTop: "57px" }), bringPageUp: (opening, room) => rooms.push([opening, room]) }).signsListHead(follow);
   return { rows: strip?.dataset.rows || "", html: strip?.html || "", has, fits, rooms };
 }
@@ -235,7 +235,7 @@ test("a list prints the pictures it covers, and only those", () => {
   const over = listHead({ first: [40, 90], list: [30, 200] });
   assert.deepEqual([over.rows, over.has, over.fits], ["bonusSignFirst", true, 1]);
   assert.equal(listHead({ first: [40, 90], second: [130, 180], list: [120, 240] }).rows, "bonusSignSecond", "the first card is still showing");
-  assert.match(listHead({ first: [40, 90], second: [130, 180], list: [20, 240] }).html, /style="--n:2">ab<\/span><i class="dd-signs-fold"><\/i><span class="dd-signs-card" style="--n:1">c</);
+  assert.match(listHead({ first: [40, 90], second: [130, 180], list: [20, 240] }).html, /style="--n:2;--sum:1.2">ab<\/span><i class="dd-signs-fold"><\/i><span class="dd-signs-card" style="--n:1;--sum:0.6">c</);
   assert.equal(listHead({ first: [-60, -10], list: [260, 390] }).rows, "bonusSignFirst", "carried off the top of the screen");
 });
 test("a list with no room left for a title gives the pictures up", () => {
@@ -257,8 +257,23 @@ test("the taller heading still leaves a phone two titles under it", () => {
 test("a row of pictures is one line at every width", () => {
   const css = readFileSync(new URL("../styles.css", import.meta.url), "utf8");
   assert.doesNotMatch(/\.bg-sign-row \{[^}]*\}/.exec(css)[0], /wrap/);
-  assert.match(css, /\.bg-sign \{ flex: 0 1 64px; min-width: 0; \}/);
-  assert.equal(css.match(/\.bg-sign \{ flex-basis: 50px; \}/g).length, 2, "an upright phone, and one on its side");
+  assert.match(css, /\.bg-sign \{ flex: 0 1 calc\(var\(--pic\) \* var\(--w, 1\)\); min-width: 0; \}/);
+  assert.equal(css.match(/\.bg-sign-row \{ --pic: 50px; \}/g).length, 2, "an upright phone, and one on its side");
+});
+
+test("pictures are spaced by what is drawn, not by the square it was drawn in", () => {
+  assert.equal(data.edges.length, data.marks.length, "every picture has been measured");
+  data.edges.forEach(([l, r], i) => assert.ok(l > -3 && r < 27 && r - l > 4, data.names[i]));
+  const row = ["a skull and crossbones", "an arrow pointing right", "a daisy", "an exclamation mark"].map(pic), size = 100;
+  const boxes = [...signRow(row, 10, 0, size).matchAll(/x="([\d.]+)" y="0\.0" width="([\d.]+)" height="100" viewBox="([-\d.]+) 0 ([\d.]+) 24"/g)].map((m) => m.slice(1).map(Number));
+  assert.equal(boxes.length, 4);
+  boxes.forEach(([x, w, from, wide], i) => {
+    assert.ok(Math.abs(from - row[i].edge[0]) < 0.01 && Math.abs(w / wide - size / 24) < 0.05, "cut at the sides, and drawn to the one scale");
+    if (i) assert.ok(Math.abs(x - boxes[i - 1][0] - boxes[i - 1][1] - 25) < 0.2, "a quarter of the height between any two");
+  });
+  assert.ok(Math.abs(signRowWidth(row, size) - (boxes[3][0] + boxes[3][1] - 10)) < 0.2);
+  assert.match(signMark(pic("a daisy")), /style="--w:0\.\d+" viewBox="[\d.]+ 0 [\d.]+ 24"/);
+  assert.match(signMark({ svg: "" }), /style="--w:1" viewBox="0 0 24 24"/, "one with no measure keeps its square");
 });
 
 test("on a phone the list stops at four titles, on this game alone", () => {
@@ -289,7 +304,7 @@ test("a page leaves its first row and what it paid, and a miss leaves the row al
 
 test("the saved picture draws the same rows, with the points in one column", () => {
   const DAY = { ink: "#2b2722", inkSoft: "#6f675a", paper: "#f5efe1", margin: "#b55", rule: "#ddd" };
-  const pics = [mark("an ocean wave"), mark("a white heart"), mark("a lit match")];
+  const pics = ["an ocean wave", "a white heart", "a lit match"].map(pic);
   const back = (tracks, over = {}) => buildBackSVG({ vars: DAY, name: "So Many Signs", kicker: "pictures in, title out", remark: "a clean copy",
     score: "3", scoreSub: "/20", foot: "best 3 / 20", footer: "swiftassociation.com", tracks, ...over }, "");
   const tracks = [{ n: 1, ok: true, title: "Mine", pics, pts: 2 }, { n: 2, ok: true, title: "Red", pics: pics.slice(1), pts: 1 }, { n: 3, ok: false, title: "Lover", pics, pts: "" }];

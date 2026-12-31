@@ -17,7 +17,7 @@ import {
   washiTape, pageFoot, framePage, pictureBlob,
 } from "./pictureframe.js";
 import { TAPE_PRINTS } from "./tapeprints.js";
-import { signSheet } from "./signs.js";
+import { signSheet, signRow, signRowWidth } from "./signs.js";
 
 /* What stands beside each song in the listing, game by game: over the list on the page and in the picture. A second one is the
    endless side's, where that is something else. */
@@ -54,7 +54,7 @@ const COVER_H = 240, COVER_W = COVER_H * 0.75, HEAD = 270;     // the cover, and
 const TX = SL + COVER_W + 26, TW = SR - TX;                    // the column beside the cover
 const ROW = 42, TITLE = 30, SMALLER = 27, LINE = 25;           // a row of the list, a title, a size down, and from one line of a long one to the next
 const TITLE_X = SL + 42, MARK_X = SR - 24, SAID_X = MARK_X - 13; // where titles start, where a tick does, and where the word beside it ends
-const TRACK = 0.6, PIC = 34, PIC_GAP = 5;                      // the letter-spacing of the small capitals, and So Many Signs' pictures
+const TRACK = 0.6, PIC = 34;                      // the letter-spacing of the small capitals, and So Many Signs' pictures
 
 const caps = (s) => String(s || "").toUpperCase();
 const typedW = (s, track = TRACK) => measureText(s, typeFont(TYPE)) + Math.max(0, Array.from(s).length - 1) * track;
@@ -85,8 +85,7 @@ function mark(kind, x, mid, size, c) {
   return `<svg x="${x.toFixed(1)}" y="${(mid - size / 2).toFixed(1)}" width="${size}" height="${size}" viewBox="0 0 16 16"><path d="${MARKS[kind]}" fill="none" stroke="${kind === "dash" ? c.soft : c[kind]}" stroke-width="${c.strong ? 2.6 : 2}" stroke-linecap="round" stroke-linejoin="round"/></svg>`;
 }
 const markOf = (t) => t.ok ? "tick" : t.passed ? "dash" : "cross";
-const pictures = (pics, x, mid, size, gap, c, lost) => `<g color="${c.ink}"${lost ? ' opacity="0.7"' : ""}>` + pics.map((art, i) =>
-  `<svg class="sign-mark" x="${(x + i * (size + gap)).toFixed(1)}" y="${(mid - size / 2).toFixed(1)}" width="${size}" height="${size}" viewBox="0 0 24 24" overflow="visible">${art}</svg>`).join("") + `</g>`;
+const pictures = (pics, x, mid, size, c, lost) => `<g color="${c.ink}"${lost ? ' opacity="0.7"' : ""}>${signRow(pics, x, mid - size / 2, size)}</g>`;
 
 /* ---------- The head ---------- */
 function coverArt(meta, c) {
@@ -174,7 +173,7 @@ function slipMark(slip, x, y, c) {
 export function setTrack(t, room = SAID_X - TITLE_X) {
   const pays = t.pts == null ? 0 : typedW(t.of ? "5/5" : "2") + 16;   // its column is there on every row of a run that has one, empty or not
   const note = /^\d+\.\d\ds$/.test(t.note) ? t.note : caps(t.note);   // a time keeps its small s: "0.50S" reads as 0.505
-  const slip = caps(t.slip), beside = (note ? typedW(note) : 0) + (slip ? typedW(slip) + 13 : 0) + (t.pics ? t.pics.length * (PIC + PIC_GAP) - PIC_GAP : 0);
+  const slip = caps(t.slip), beside = (note ? typedW(note) : 0) + (slip ? typedW(slip) + 13 : 0) + (t.pics ? signRowWidth(t.pics, PIC) : 0);
   const free = Math.max(120, room - pays - (beside ? beside + 18 : 0)), wide = (px) => measureText(t.title, handFont(px, 400));
   const size = wide(TITLE) <= free ? TITLE : SMALLER, lines = wide(size) <= free ? [t.title] : balance(t.title, handFont(size, 400), free);
   // What the page asked is a sentence on some, and has lines of its own under the title.
@@ -189,7 +188,7 @@ function row(t, top, c) {
     lines.map((s, i) => hand(s, TITLE_X, mid + 0.27 * size + i * LINE, size, { fill: !missed ? c.ink : t.named ? c.red : c.soft, weight: 400 })).join("") +
     (note ? type(note, end, y, TYPE, { ...soft, fill: missed && !t.named && !t.plain ? c.red : c.soft }) : "") +
     (slip ? slipMark(slip, end - typedW(note) - 13 - typedW(slip), y, c) : "") +
-    (t.pics ? pictures(t.pics, end - t.pics.length * (PIC + PIC_GAP) + PIC_GAP, deep, PIC, PIC_GAP, c, missed) : "") +
+    (t.pics ? pictures(t.pics, end - signRowWidth(t.pics, PIC), deep, PIC, c, missed) : "") +
     (paid(t) ? type(paid(t), SAID_X, deep + typeMid(TYPE), TYPE, { ...soft, track: 0 }) : "") +
     mark(markOf(t), MARK_X, deep, 26, c) +
     asked.map((s, i) => type(s, TITLE_X, mid + (lines.length - 1) * LINE + 29 + i * 21, TYPE, { fill: c.soft, track: TRACK })).join("") +
@@ -201,7 +200,7 @@ const lostAtOnce = (meta) => meta.streak?.n === 0 && meta.streak.out && (meta.tr
 function beatenBy(meta, top, c) {
   const t = meta.tracks[0], by = "beaten by", size = fitSize(t.title, COL - 46, 64, 30), y = Math.round(top + 47 + size * 0.78), { note, slip, asked } = setTrack(t);
   let svg = hand(by, SL, top + 36, 32, { fill: c.soft, weight: 400 }) + hand(t.title, SL, y, size, { fill: c.ink }) + mark("cross", SR - 34, y - size * 0.27, 38, c), at = y + 12;
-  if (t.pics) { svg += pictures(t.pics, SL, at + 38, 56, 14, c); at += 72; }
+  if (t.pics) { svg += pictures(t.pics, SL, at + 38, 56, c); at += 72; }
   asked.forEach((s) => { at += 23; svg += type(s, SL, at, TYPE, { fill: c.soft, track: TRACK }); });
   // What the word is, in the words that head the list, since there is no list.
   if (note) {

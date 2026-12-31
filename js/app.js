@@ -142,7 +142,7 @@ import { titlesRhyme, tinyTitle, sittingStickers, singsOfCat, isHiss, closesTheR
 import { metronomeStill, liveMetronome, PENCIL } from "./metronome.js";
 import { pageArt, heartsArt, ticketArt, passArt } from "./drawnote.js";
 import { dealBody, bonusDealTerms, ruthlessDealTerms, dealGoal, dealInk } from "./dealcard.js";
-import { ensureSignDefs, signMark } from "./signs.js";
+import { ensureSignDefs, signMark, signWidth } from "./signs.js";
 // Track by Track's twelve album sleeves (pure; see js/sleeves.js).
 import { albumSleeve, commonNameSize, hasMotif, motifOf, sleeveName } from "./sleeves.js";
 import { cloudMarkup, cloudFontReady } from "./cloud.js";
@@ -15649,7 +15649,7 @@ function signsListHead(follow = true, again = true) {
   was?.remove();
   dd.classList.toggle("has-signs", !!rows);
   if (rows) head.insertAdjacentHTML("afterbegin", `<span class="dd-signs" data-rows="${rows}">` +
-    lost.map(([, row]) => `<span class="dd-signs-card" style="--n:${row.ids.length}">${signsMarks(row.ids)}</span>`).join(`<i class="dd-signs-fold"></i>`) + `</span>`);
+    lost.map(([, row]) => `<span class="dd-signs-card" style="--n:${row.ids.length};--sum:${+row.ids.reduce((sum, i) => sum + signWidth(signsPic(i)), 0).toFixed(3)}">${signsMarks(row.ids)}</span>`).join(`<i class="dd-signs-fold"></i>`) + `</span>`);
   // The heading is taller for them, and a phone's list still wants its two titles under it.
   if (rows && follow) bringPageUp("again", CARD_ROOM - 30 + parseFloat(getComputedStyle(dd).paddingTop));
   fitAnswerDropdown(dd, $("bonusInput"), follow);
@@ -17457,7 +17457,7 @@ function wireClueRow() {
     const { n, pics, story } = pages[clueAt], link = `${SITE_URL}/play/so-many-signs`, look = pictureLook();
     return { noun: "clue", filename: pictureFile("so many signs", `clue ${n}`, pictureDate(bonusBackRun?.at)),
       words: `Which Taylor Swift song is this? Play So Many Signs: ${link}`,
-      draw: () => renderCluePng({ ...look, pics: pics.map((i) => signsData.marks[i] || ""), story, footer: pictureDay(pictureDate(bonusBackRun?.at)), address: link.replace(/^https?:\/\//, "") }) };
+      draw: () => renderCluePng({ ...look, pics: pics.map(signsPic), story, footer: pictureDay(pictureDate(bonusBackRun?.at)), address: link.replace(/^https?:\/\//, "") }) };
   });
 }
 
@@ -23417,7 +23417,7 @@ function buildBackMeta() {
     streak: r.endless ? { n: +r.score, out: !!r.out } : null,   // the whole run, for the tallies: the listing is ten pages of it
     tracks: r.tracks.map((t) => ({ n: t.n, ok: t.ok, passed: !!t.passed, plain: !!t.plain, named: r.named, title: censor(t.title), note: censor(t.note || ""),
       slip: censor(t.slip || ""), asked: censor(t.asked || ""), pts: t.pts ?? null, of: t.of || 0,
-      ...(t.pics ? { pics: t.pics.map((i) => signsData.marks[i] || "") } : {}) })),
+      ...(t.pics ? { pics: t.pics.map(signsPic) } : {}) })),
     footer: pictureDay(dateKey), address: `${SITE_URL.replace(/^https?:\/\//, "")}/play/${r.game.id}`,
     filename: pictureFile(r.game.id, r.endless && "endless", timeInFile(r.score).replace("-", "minus ") + (r.endless ? "" : r.scoreSub.replace("/", " of ")), dateKey),
   };
@@ -24481,7 +24481,7 @@ function installSecretMessages(byAlbum, grouped) {
    songs: { title: [[kind, markIds, note, easy]] } }, built by scripts/bonus/signs/build.py from the clue list and the approved marks. Titles are
    checked against songs.json the way the credits are, and a miss is named once, loudly: a
    title spelled differently in one file is a page that silently stops existing. */
-let signsData = { marks: [], names: [], songs: new Map(), orphans: [] };
+let signsData = { marks: [], edges: [], names: [], songs: new Map(), orphans: [] };
 /* FETCHED WHEN THE ZINE IS WANTED, NOT AT BOOT. The file is 780KB of drawings, the biggest
    thing the notebook loads after songs.json, and one zine uses it, so every visit used to pay
    to download and parse it for a game most visits never open. Opening the bonus shelf starts
@@ -24517,19 +24517,20 @@ function installSigns(doc, grouped) {
     if (known.has(title)) songs.set(title, clues); else orphans.push(title);
   });
   if (orphans.length) console.warn(`signs.json: ${orphans.length} title(s) do not match songs.json and were dropped`, orphans);
-  signsData = { marks: doc.marks || [], names: doc.names || [], songs, orphans };
+  signsData = { marks: doc.marks || [], edges: doc.edges || [], names: doc.names || [], songs, orphans };
 }
 
 let signsTurned = false;   // the page's second row is face up
 
-const signsMarks = (ids) => ids.map((i) => signMark(signsData.marks[i] || "")).join("");
+const signsPic = (i) => ({ svg: signsData.marks[i] || "", edge: signsData.edges[i] });
+const signsMarks = (ids) => ids.map((i) => signMark(signsPic(i))).join("");
 // One row of pictures, as a strip of marks. Read out by name, since a row is a sentence.
 function signsSaid(row) {
   return "Pictures: " + row.ids.map((i) => signsData.names[i] || "a picture").join(", ");
 }
 function signsRowHTML(row, id) {
   return `<div class="bg-sign-row" id="${id}" role="img" aria-label="${escapeHtml(signsSaid(row))}">` +
-    row.ids.map((i) => `<span class="bg-sign">${signMark(signsData.marks[i] || "")}</span>`).join("") + `</div>`;
+    row.ids.map(signsPic).map((pic) => `<span class="bg-sign" style="--w:${signWidth(pic)}">${signMark(pic)}</span>`).join("") + `</div>`;
 }
 // What the back cover keeps of a page: the row it opened on, and what it paid. A miss paid nothing and
 // says nothing. An endless page is worth one page either way, so there the pictures stand alone (null).

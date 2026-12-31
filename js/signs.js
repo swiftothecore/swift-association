@@ -49,7 +49,26 @@ export function signSheet(paper) {
     `.sign-mark .tint-line{fill:none;stroke-width:2.4;stroke-linecap:round;stroke-linejoin:round;opacity:.85}${pencils()}</style>`;
 }
 
+/* A picture is { svg, edge }, and `edge` is where its drawing starts and stops across the square (data/signs.json, measured
+   by scripts/bonus/signs/edges.mjs). Each is cut to that and stands a quarter of its height from the next: in whole squares,
+   a daisy or an exclamation mark stood in a hole twice as wide as the space beside a skull. The height is never cut, so every
+   picture in a row is drawn to one scale. */
+const SIGN_GAP = 0.25;   // the page's rows say the same in styles.css
+const edgeOf = (pic) => pic.edge || [0, 24];
+export const signWidth = (pic) => +((edgeOf(pic)[1] - edgeOf(pic)[0]) / 24).toFixed(4);   // beside a height of 1
+const signBox = (pic) => `viewBox="${edgeOf(pic)[0]} 0 ${+(edgeOf(pic)[1] - edgeOf(pic)[0]).toFixed(1)} 24"`;
+
 // One mark, as markup. The wobble is the charms' own filter (#charmWobble in index.html).
-export function signMark(svg) {
-  return `<svg class="sign-mark" viewBox="0 0 24 24" aria-hidden="true"><g>${svg}</g></svg>`;
+export function signMark(pic) {
+  return `<svg class="sign-mark" style="--w:${signWidth(pic)}" ${signBox(pic)} aria-hidden="true"><g>${pic.svg}</g></svg>`;
+}
+
+// A row of them inside a picture drawn on its own, `size` tall, and how long that row is.
+export const signRowWidth = (pics, size) => size * (pics.reduce((sum, pic) => sum + signWidth(pic), 0) + (pics.length - 1) * SIGN_GAP);
+export function signRow(pics, x, y, size) {
+  return pics.map((pic) => {
+    const w = size * signWidth(pic), at = x;
+    x += w + size * SIGN_GAP;
+    return `<svg class="sign-mark" x="${at.toFixed(1)}" y="${y.toFixed(1)}" width="${w.toFixed(1)}" height="${size}" ${signBox(pic)} overflow="visible">${pic.svg}</svg>`;
+  }).join("");
 }
