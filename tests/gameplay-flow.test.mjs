@@ -95,17 +95,17 @@ test('the count stands still in a hidden tab, and never starts under a note that
 
 /* ---------- The way on ---------- */
 
-test('a plain run has its way on under the verdict on a computer, and says which key it is', () => {
-  const env = { gameType: 'classic', screens: { game: on(true) }, matchMedia: () => ({ matches: false }), touchFirst: () => false, settings: { enterOnMiss: true }, keycap: (k) => `[${k}]`, CTA_ARROW: '' };
+test('a plain run has its way on under the verdict on a computer, as a key that says when Enter turns the page', () => {
+  const env = { gameType: 'classic', screens: { game: on(true) }, matchMedia: () => ({ matches: false }), touchFirst: () => false, settings: { enterOnMiss: true }, RETURN_MARK: '[return]', CTA_ARROW: '[arrow]' };
   const f = lift(APP, ['plainRun', 'verdictMarkup', 'turnSlip'], env);
-  for (const gameType of ['classic', 'infinite', 'daily']) { env.gameType = gameType; assert.match(f.verdictMarkup('HEAD', 'CARDS', 'NEXT'), /^HEAD.*is-high.*NEXT.*CARDS$/, gameType); }
-  assert.match(f.turnSlip('continueBtn'), /\[Enter\]/);
-  assert.doesNotMatch(f.turnSlip('footNextBtn') + f.turnSlip('bonusNextBtn'), /\[Enter\]/);
-  env.settings.enterOnMiss = false; assert.doesNotMatch(f.turnSlip('continueBtn'), /\[Enter\]/);
-  env.settings.enterOnMiss = true; env.touchFirst = () => true; assert.doesNotMatch(f.turnSlip('continueBtn'), /\[Enter\]/);
+  const key = /class="turn-key".*\[return\]/, arrow = /class="turn-key".*\[arrow\]/;
+  for (const gameType of ['classic', 'infinite', 'daily']) { env.gameType = gameType; assert.match(f.verdictMarkup('HEAD', 'CARDS', 'NEXT'), /^HEAD.*is-high.*NEXT.*CARDS$/, gameType);
+    assert.match(f.turnSlip('continueBtn'), key); assert.match(f.turnSlip('footNextBtn'), key); }
+  env.settings.enterOnMiss = false; assert.match(f.turnSlip('continueBtn'), arrow);
+  env.settings.enterOnMiss = true; env.touchFirst = () => true; assert.match(f.turnSlip('continueBtn'), arrow);
   env.touchFirst = () => false;
   for (const gameType of ['challenge', 'album', 'guest', 'lineup', 'custom']) { env.gameType = gameType;
-    assert.match(f.verdictMarkup('HEAD', 'CARDS', 'NEXT'), /^HEADCARDS.*NEXT/, gameType); assert.doesNotMatch(f.turnSlip('continueBtn'), /\[Enter\]/); }
+    assert.match(f.verdictMarkup('HEAD', 'CARDS', 'NEXT'), /^HEADCARDS.*NEXT/, gameType); assert.match(f.turnSlip('continueBtn'), /class="turn-slip"/); assert.doesNotMatch(f.turnSlip('continueBtn'), /\[return\]/); }
   env.gameType = 'classic'; env.screens.game = on(false);   // the shelf leaves gameType on whatever was played last
   assert.equal(f.plainRun(), false);
 });

@@ -16256,13 +16256,21 @@ function bonusBannerText(correct, isTimeout) {
   return correct ? "that's the one" : isTimeout ? "the page ran out" : `not ${bonusWrote || "this one"}`;
 }
 
-// The "next page" button every verdict ends on, when auto-advance is off: a ruled slip with
-// its corner turned down (styles.css, "next page" slip). One builder so the game, the bonus
-// shelf and the impostor page can never draw it three different ways.
+// The "next page" button every verdict ends on, when auto-advance is off. One builder so the game,
+// the bonus shelf and the impostor page can never draw it three different ways.
+// Where it closes the page it is a ruled slip with its corner turned down (styles.css, "next page"
+// slip). In a plain run it stands right under the verdict instead, in the middle of the writing, and
+// there a little page lying on the page looked like a mistake: so it is a typewriter's key
+// (styles.css, "next page" key). It wears the return mark where Enter turns the page and the arrow
+// where it does not, on a phone or with "Enter turns a missed page" off.
+const RETURN_MARK = `<svg class="turn-return" viewBox="0 0 22 16" aria-hidden="true">` +
+  `<path d="M19.4 1.8 Q19.8 5.6 19.3 9.3 Q11 9.9 3 9.5 M7.4 4.9 Q5.2 7.6 2.6 9.5 Q5.4 11.3 7.8 14.2"/></svg>`;
 function turnSlip(id, label = "next page") {
-  // In a plain run the slip says that Enter turns the page, where there is an Enter and it does.
-  const cap = id === "continueBtn" && plainRun() && !touchFirst() && settings.enterOnMiss ? `<span class="turn-key" aria-hidden="true">${keycap("Enter")}</span>` : "";
-  return `<button type="button" id="${id}" class="turn-slip"><span class="turn-sheet"><span class="cta-run">${label}${CTA_ARROW}</span>${cap}` +
+  if (plainRun()) {
+    const mark = !touchFirst() && settings.enterOnMiss ? RETURN_MARK : CTA_ARROW;
+    return `<button type="button" id="${id}" class="turn-key"><span>${label}</span>${mark}</button>`;
+  }
+  return `<button type="button" id="${id}" class="turn-slip"><span class="turn-sheet"><span class="cta-run">${label}${CTA_ARROW}</span>` +
     `<span class="turn-ear" aria-hidden="true"><svg viewBox="0 0 20 20" preserveAspectRatio="none">` +
     `<path class="flap" d="M0 0L20 20H0Z"/><path class="fold" d="M1 0V19H20"/><path class="fold crease" d="M0 0L20 20"/>` +
     `</svg></span></span></button>`;

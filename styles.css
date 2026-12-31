@@ -3526,12 +3526,38 @@
   .turn-ear .flap { fill: var(--turn-paper); }
   .turn-ear .fold { fill: none; stroke: var(--ink); stroke-width: 2; vector-effect: non-scaling-stroke; }
   .turn-ear .crease { stroke-width: 4; }
-  .turn-key { margin-left: 8px; }
-  .turn-key .keycap { transform: translateY(1px); }
-  body[data-contrast="high"] .turn-key .keycap { border-color: var(--ink); }
   body[data-reduce-motion="on"] .turn-slip { transition: none; }
   @media (prefers-reduced-motion: reduce) {
     body:not([data-reduce-motion="off"]) .turn-slip { transition: none; }
+  }
+
+  /* ---------- The "next page" key ----------
+     The same button where a plain run has it, straight under the verdict with the songs below. The
+     slip was drawn to close a page, and in the middle of one it was a boxed page on a page that
+     outweighed the verdict. So this is .keycap at the size of a button: the key that turns the
+     page is the button, with no second key drawn inside it. It takes the paper's color and never the
+     era's, which on a Red page would read as part of the miss. Pressing it sends it down its own
+     lip, and the lip is a shadow, so the 4px is given back underneath as a margin.
+     Built by turnSlip() in app.js. */
+  .turn-key {
+    --lip: color-mix(in srgb, var(--ink) 38%, var(--paper-edge));
+    display: inline-flex; align-items: center; justify-content: center; gap: 16px;
+    min-height: 44px; margin: 0 0 4px; padding: 6px 18px;
+    font-family: var(--type); font-weight: 700; font-size: calc(14px + var(--text-size-adjust)); line-height: 1.1; letter-spacing: 0.8px;
+    color: var(--ink); background: var(--paper-edge);
+    border: 1.5px solid var(--lip); border-radius: 6px; box-shadow: 0 4px 0 var(--lip);
+    cursor: pointer; transition: transform 0.08s, box-shadow 0.08s;
+  }
+  .turn-key > span { translate: 0 1px; }   /* Courier rides high in its line, and the mark beside it does not */
+  .turn-key svg { flex: none; overflow: visible; }
+  .turn-key .cta-arrow { width: 24px; height: 12px; margin: 0; }
+  .turn-return { width: 22px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+  body[data-contrast="high"] .turn-key { --lip: var(--ink); }
+  @media (hover: hover) { .turn-key:hover { transform: translateY(1.5px); box-shadow: 0 2.5px 0 var(--lip); } }
+  .turn-key:active { transform: translateY(4px); box-shadow: 0 0 0 var(--lip); }
+  body[data-reduce-motion="on"] .turn-key { transition: none; }
+  @media (prefers-reduced-motion: reduce) {
+    body:not([data-reduce-motion="off"]) .turn-key { transition: none; }
   }
 
   /* ---------- The result stamps: PLAY AGAIN (replay) and ENCORE (keep going) ----------
@@ -16053,17 +16079,17 @@
   .feedback-advance .countdown { margin-top: 0; }
   .feedback-advance .countdown-skip, .feedback-advance .countdown-hold { margin-top: 2px; }
   .feedback-advance > .turn-slip { margin-top: 0; }
-  .feedback-advance :is(.turn-slip, .countdown-skip) { scroll-margin-bottom: 14px; }   /* where a verdict scrolls to it */
+  .feedback-advance :is(.turn-slip, .turn-key, .countdown-skip) { scroll-margin-bottom: 14px; }   /* where a verdict scrolls to it */
   /* The way on again, at the foot of a phone's answer (layFootSlip). */
   .feedback-foot { margin-top: 18px; }
   .feedback-foot.is-away { visibility: hidden; }
   .feedback-foot > .turn-slip { margin: 0; }
+  .feedback-foot > .turn-key { width: 100%; min-height: 46px; }
   @media (max-width: 339px) { .feedback-advance { padding-right: 16px; } }   /* clear of the gear, which is level with it at the foot of the screen */
   /* A plain run on a computer: one row, starting under the title and not under the tick. A phone's row is further down. */
   @media (min-width: 561px) and (min-height: 561px), (min-width: 561px) and (pointer: fine) {
     .feedback-advance.is-high { flex-direction: row; gap: 22px; margin: 16px 0 22px 42px; }
     .vw-bad ~ .feedback-advance.is-high { margin-left: 38px; }
-    .is-high > .turn-slip { width: 272px; }
     .is-high .countdown { display: flex; align-items: center; gap: 10px; }
     .is-high .countdown b { display: inline; font-size: calc(34px + var(--text-size-adjust)); line-height: 1; transform: none; }
     .is-high .cd-held { display: inline-flex; height: calc(34px + var(--text-size-adjust)); }
@@ -24767,6 +24793,7 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   .tap-tile { min-width: 0; }
   .tap-tile-title { overflow-wrap: anywhere; }
   .feedback-advance > .turn-slip { width: 100%; margin: 0; min-height: 46px; }
+  .feedback-advance > .turn-key { width: 100%; min-height: 46px; }
 
   /* The passport folds to four stamps a row with the capstone on its own. */
   .mpp { padding: 14px 12px 10px; }
@@ -24940,9 +24967,10 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
      mark is drawn some other way, for forced colours, as above. */
 
   /* Keys and tickets are stitched round, as the keys at the end of a run are. */
-  :is(.btn-primary:not(.play-cta, .chance-cta), .chall-go, .chall-dark, .dark-invite, .light-invite, .token-tk, .word-key, .custom-change-btn, .af-pot, .cover-strip, .bg-sign-card.is-down, .env-btn, .turn-slip, button.friend-tag):focus-visible { outline: 1.5px dashed var(--ink-soft); outline-offset: 5px; }
+  :is(.btn-primary:not(.play-cta, .chance-cta), .chall-go, .chall-dark, .dark-invite, .light-invite, .token-tk, .word-key, .custom-change-btn, .af-pot, .cover-strip, .bg-sign-card.is-down, .env-btn, .turn-slip, .turn-key, button.friend-tag):focus-visible { outline: 1.5px dashed var(--ink-soft); outline-offset: 5px; }
   :root[data-theme="dark"] :is(.bg-sign-card.is-down, .env-btn, button.friend-tag):focus-visible { outline-color: #ece4d3; }   /* the light that dims them dims their stitches, and the card's own ink is dark */
   .btn-primary:not(.play-cta, .chance-cta):focus-visible { transform: rotate(-0.6deg) translate(-1px, -2px); box-shadow: 4px 5px 0 rgba(43, 39, 34, 0.2); }
+  .turn-key.turn-key:focus-visible { outline-offset: 7px; }   /* clear of the lip under it as well */
   /* The slip and the envelopes cast their shadow with a filter, which gave the stitches one too, so theirs is laid by hand. */
   .turn-slip:focus-visible { --turn-ear: 34px; position: relative; isolation: isolate; filter: none; }
   .turn-slip:focus-visible::before {
