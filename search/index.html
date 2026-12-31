@@ -367,6 +367,14 @@
   // offline even when opened directly, not only after visiting the game first.
   if ("serviceWorker" in navigator) {
     addEventListener("load", () => navigator.serviceWorker.register("../sw.js").catch(() => {}));
+    // The wood this screen's desk is wearing, asked for once a worker is there to keep it, and again
+    // when a new version takes over with an empty cache. One already kept costs nothing (WOODS in sw.js).
+    const keepWood = () => {
+      const wood = /url\("?([^")]*\/textures\/oak-[^")]*)/.exec(getComputedStyle(document.body).backgroundImage);
+      if (wood && navigator.serviceWorker.controller) fetch(wood[1]).then((res) => res.blob()).catch(() => {});
+    };
+    addEventListener("load", keepWood);
+    navigator.serviceWorker.addEventListener("controllerchange", keepWood);
   }
 </script>
 </body>

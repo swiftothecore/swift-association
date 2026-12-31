@@ -42,7 +42,7 @@
  * Paths are relative so the worker works at the site root (swiftassociation.com)
  * and under any project subpath, without hardcoding the origin.
  */
-const CACHE = "stta-v1121";
+const CACHE = "stta-v1122";
 const GUEST_CACHE = "stta-guests";
 // Filled by js/sound.js, and only for a player who turns the sound on. Named here so activate keeps it.
 const SOUND_CACHE = "stta-sounds";
@@ -82,9 +82,6 @@ const ASSETS = [
   // Keep the revision query exact: Cache.match() includes the query string, and
   // index.html deliberately requests this URL to break the browser HTTP cache.
   "styles.css?v=86",
-  "textures/oak-figure.svg",
-  "textures/oak-phone.webp",   // the same desk, pre-drawn for phones (styles.css)
-  "textures/oak-tablet.webp",  // and for tablets and phones on their side
   // Self-hosted fonts (latin subset). Precached so first offline load has the
   // real faces; declared via @font-face in styles.css / search.css.
   "fonts/caveat-latin.woff2",
@@ -277,7 +274,8 @@ const ASSETS = [
   "icons/icon-search-512.png",
   "icons/icon-search-512-maskable.png",
   "icons/apple-touch-icon-search.png",
-  "icons/og-image-search.png",
+  // NOT precached, deliberately: icons/og-image-search.png. Only an app drawing a link's card asks for it.
+  //
   // NOT precached, deliberately: sounds/*.mp3. The sound ships off, and the set weighs more than
   // the page's own code; js/sound.js saves it on the device when a player turns the sound on.
   //
@@ -290,11 +288,17 @@ const ASSETS = [
   // so it works offline from then on. Keep new guests out of this list.
 ];
 
-/* The same list as absolute URLs, for the cache-first branch below to test a request against.
+/* The desk's wood, drawn three ways (styles.css). A screen wears one of them, so none is on the list
+   above: the page asks for its own once this worker has it (the foot of index.html and of
+   search/index.html), and it is kept from then on like any file on the list. Another one, for a phone
+   turned on its side or a shared picture's desk, is kept the first time it is wanted. */
+const WOODS = ["textures/oak-figure.svg", "textures/oak-phone.webp", "textures/oak-tablet.webp"];
+
+/* Both lists as absolute URLs, for the cache-first branch below to test a request against.
    Resolved against the worker's own location so the relative paths keep working under a project
    subpath. The href includes the query string, which is what makes "styles.css?v=86" match the
    exact URL index.html asks for and nothing else. */
-const PRECACHED = new Set(ASSETS.map((path) => new URL(path, self.location).href));
+const PRECACHED = new Set([...ASSETS, ...WOODS].map((path) => new URL(path, self.location).href));
 
 /* Precache every asset, bypassing the HTTP cache on the way.
    cache.addAll() would be shorter, but it fetches through the browser's HTTP cache, and GitHub
