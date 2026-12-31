@@ -7,7 +7,8 @@
 
    Pure drawing, no game state. It is handed entries ({ id, name, i, best, played, beaten, perfect }) and gives back
    markup; app.js owns the page round it, the words, and the taps. The styles are under "The quilt" in styles.css. Every
-   cloth is an album by colour, material, and mood. None is drawn from a cover, and none should be.
+   cloth is an album by colour, material, and mood. None is drawn from a cover, and none should be. The Songbook's headings wear
+   the same cloths cut small (quiltSwatch), and four more that are only there.
 
    The rules that keep it clean. Every one is here because an earlier drawing broke it.
     - A cloth runs to its seams. No frame, no mount, no line round it: framed, it read as twelve swatches on a card.
@@ -455,6 +456,97 @@ const CLOTH = {
       return base(w, h, c[1]) + s;
     },
   },
+
+  /* The four collections, which are not albums. Only the Songbook's headings wear these: a patch on the quilt is an album
+     that can be played and beaten, and none of the four can. */
+  // a tree farm in the snow: the quilter's pine tree, half in each of two greens, planted in rows
+  "Holiday Collection": {
+    ink: ["#c3dfec", "#24513f", "#3f7f60", "#fffaf0", "#b43a42", "#6b4526"],
+    draw(w, h, c, o) {
+      const half = (d) => {   // a tree is two cloths, one either side of its trunk
+        let s = "";
+        for (const [y, a, b, t] of [[-14, 0, 7.5, 9.5], [-6.5, 3, 11, 9.5], [1, 5.5, 14.5, 10.5]]) s += `M0 ${y}L${d * a} ${y}L${d * b} ${y + t}H0Z`;
+        return s;
+      };
+      const tree = `<path d="M-2.2 11H2.2V17H-2.2Z" fill="${c[5]}"/><path d="${half(-1)}" fill="${c[1]}"/><path d="${half(1)}" fill="${c[2]}"/>` +
+        `<path d="M0-20.2L1.6-16.3 5.8-16 2.6-13.3 3.6-9.2 0-11.4-3.6-9.2-2.6-13.3-5.8-16-1.6-16.3Z" fill="${c[4]}"/>`;
+      // set out whole, clear of the thread, each row standing in its own snow and in the gaps of the last
+      const low = (o.lb ? o.lb[1] : h - KEEP) - 1, rows = Math.max(1, Math.round((low - KEEP) / 30)), py = (low - KEEP) / rows, k = Math.min(1, py / 37),
+        x0 = KEEP + 14.5 * k, n = Math.max(2, Math.floor((w - x0 * 2) / (30 * k)) + 1), px = (w - x0 * 2) / (n - 1), waves = fit(w, 28), q = w / waves / 2;
+      let s = "";
+      for (let j = 0; j < rows; j++) {
+        const y = KEEP + (j + 1) * py, odd = j % 2;
+        let drift = `M0 ${f(y - 3.4)}`;
+        for (let i = 0; i < waves * 2; i++) drift += `q${f(q / 2)} ${(i + j) % 2 ? 2.2 : -2.2} ${f(q)} 0`;
+        for (let i = 0; i < n - odd; i++) s += `<g class="qm" transform="translate(${f(x0 + (i + odd / 2) * px)} ${f(y - 17.4 * k)}) scale(${f(k)})">${tree}</g>`;
+        s += `<path d="${drift}V${f(j === rows - 1 ? h : y + 1.4)}H0Z" fill="${c[3]}"/>`;
+      }
+      return base(w, h, c[0]) + s;
+    },
+  },
+  // strips of film: the moon comes up over the hills one frame at a time, and goes down again
+  "Songs From Movies": {
+    ink: ["#2f6b4f", "#122c21", "#8cc0a2", "#f6dc92", "#e9ead2", "#1f4d38"],
+    draw(w, h, c) {
+      // the strips run through from seam to seam, with cloth enough either side for the thread
+      const n = fit(w - 27, 43), sp = (w - 27 + 6) / n, sw = sp - 6, m = fit(h, 28), fh = h / m, hole = fh / 4, side = sw * 0.17, fw = sw - side * 2, all = n * (m - 1);
+      let film = "", holes = "", sky = "", moon = "", hill = "";
+      for (let i = 0; i < n; i++) {
+        const x = 13.5 + i * sp;
+        film += `M${f(x)} 0h${f(sw)}V${h}h${f(-sw)}Z`;
+        for (let k = 0; k < m * 4; k++) for (const X of [x + side / 2 - 1.5, x + sw - side / 2 - 1.5]) holes += `M${f(X)} ${f((k + 0.5) * hole - 2)}h3v4h-3Z`;
+        for (let j = 0; j <= m; j++) {
+          const X = x + side, y = (j - 0.5) * fh + 1.5, H = fh - 3, t = (i * (m - 1) + j - 0.5) / all, b = y + H;
+          sky += `M${f(X)} ${f(y)}h${f(fw)}v${f(H - 0.6)}h${f(-fw)}Z`;
+          if (j && j < m) moon += disc(X + fw * (0.2 + t * 0.6), b - H * 0.3 - Math.sin(t * Math.PI) * H * 0.42, 4);
+          hill += `M${f(X)} ${f(b)}v${f(-H * 0.26)}C${f(X + fw * 0.16)} ${f(b - H * 0.5)} ${f(X + fw * 0.32)} ${f(b - H * 0.46)} ${f(X + fw * 0.52)} ${f(b - H * 0.2)}C${f(X + fw * 0.68)} ${f(b - H * 0.36)} ${f(X + fw * 0.84)} ${f(b - H * 0.4)} ${f(X + fw)} ${f(b - H * 0.3)}V${f(b)}Z`;
+        }
+      }
+      return base(w, h, c[0]) + `<path d="${film}" fill="${c[1]}"/><path d="${sky}" fill="${c[2]}"/><path d="${moon}" fill="${c[3]}"/>` +
+        `<path d="${hill}" fill="${c[5]}"/><path d="${holes}" fill="${c[4]}"/>`;
+    },
+  },
+  // letters in the post, back and front by turns, every one addressed to somebody else
+  "Written for Others": {
+    ink: ["#7e7634", "#fdf4df", "#e6d5a6", "#3d3916", "#b43a42", "#35557f"],
+    draw(w, h, c, o) {
+      const X = 20, Y = 12.6, low = o.lb ? o.lb[1] - 1 : h - KEEP;
+      // pen gestures, not letters, so a name can never be read as a word: a tall loop, arches, a small loop, a wave
+      const G = ["c5-3 8.5-13.5 6-16.5c-2.5-2-5.5 7-3 16.5", "c1.5-5 3.5-7 4-4.5c.4 2-.6 4.5.4 4.5c1.5-5 3.5-7 4-4.5c.4 2-.4 4.5 1.6 4.5", "c4 0 6.5-6.5 3.8-7.5c-3-.5-4.8 7.5 2.2 7.5",
+        "c1.5 0 2-5 3-5c1 0 .5 5 2 5c1.5 0 2-5 3-5c1 0 .5 5 2 5"], sign = (l) => [...l].map((k) => G[k]).join("");
+      const TO = ["01323", "32013", "20310"];
+      const card = `<path d="M${-X} ${-Y}H${X}V${Y}H${-X}Z" fill="${c[1]}" stroke="${c[3]}" stroke-width="1.3" stroke-linejoin="round"/>`;
+      const back = card + `<path d="M${-X} ${Y}L-3 .5H3L${X} ${Y}Z" fill="${c[2]}" stroke="${c[3]}" stroke-width="1.1" stroke-linejoin="round"/>` +
+        `<path d="M${-X} ${-Y}L-2 3.2Q0 4.6 2 3.2L${X} ${-Y}Z" fill="${c[1]}" stroke="${c[3]}" stroke-width="1.3" stroke-linejoin="round"/>` +
+        `<path d="${disc(0, 2.4, 4.6)}" fill="${c[4]}" stroke="${c[3]}" stroke-width="1"/>`;
+      const front = (name) => card + `<path d="M9.4-9.6H16.6V-1H9.4Z" fill="${c[4]}"/><path d="M11-8H15V-2.6H11Z" fill="${c[2]}"/>` +
+        `<g fill="none" stroke="${c[5]}" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round"><path transform="translate(-15.5 1) scale(.56)" d="M0 0${sign(name)}"/>` +
+        `<path transform="translate(-15.5 7.8) scale(.56)" d="M0 0${sign("313")}"/></g>`;
+      // whole, clear of the thread, and laid not quite straight
+      const n = Math.max(1, Math.floor((w - KEEP * 2 + 4) / 45)), m = Math.max(1, Math.floor((low - KEEP + 3) / 29)), gx = (w - KEEP * 2) / n, gy = (low - KEEP) / m;
+      let s = "";
+      for (let j = 0; j < m; j++) for (let i = 0; i < n; i++)
+        s += at(KEEP + (i + 0.5) * gx, KEEP + (j + 0.5) * gy, [-1.6, 1.4, 1.8, -1.2, -1, 1.6][(j * 2 + i) % 6], 1, (i + j) % 2 ? front(TO[j % 3]) : back, 1, "qm");
+      return base(w, h, c[0]) + s;
+    },
+  },
+  // two ribbons woven together, hers one way and theirs the other, over and under
+  Collaborations: {
+    ink: ["#33111e", "#8d3a57", "#d58a98", "#f6ddd2", "#c0798a"],
+    draw(w, h, c) {
+      // Both run corner to corner on one square net, a whole number to each side, so the seams meet at crossings. Each piece is
+      // the part of a ribbon that lies on top: from the edge of the one before to the edge of the next.
+      const n = fit(w, 37.4), m = fit(h, 37.4), px = w / n, py = h / m, z = 0.175, L = 0.5 - z - 0.012;
+      const A = ["", ""], B = ["", ""];
+      for (let j = 0; j <= m * 2; j++) for (let i = j % 2; i <= n * 2; i += 2) {
+        const x = i * px / 2, y = j * py / 2, d = i % 2 ? -1 : 1, T = i % 2 ? B : A,
+          p = (a, b) => `${f(x + (a + b) * px)} ${f(y + d * (a - b) * py)}`, bar = (b, e) => `M${p(-L, b)}L${p(L, b)}L${p(L, e)}L${p(-L, e)}Z`;
+        T[0] += bar(-z, z);
+        T[1] += bar(-z + 0.045, -z + 0.08) + bar(z - 0.08, z - 0.045);
+      }
+      return base(w, h, c[0]) + `<path d="${A[0]}" fill="${c[1]}"/><path d="${A[1]}" fill="${c[2]}"/><path d="${B[0]}" fill="${c[3]}"/><path d="${B[1]}" fill="${c[4]}"/>`;
+    },
+  },
 };
 
 // thirteen lit, none of them where the thread or the label would cover it whole
@@ -516,7 +608,7 @@ const BACK = {
 };
 
 // where the marks for the stitches still to come have to be dark
-const PALE = new Set(["1989", "Lover", "folklore", "The Tortured Poets Department"]);
+const PALE = new Set(["Holiday Collection", "1989", "Lover", "folklore", "The Tortured Poets Department"]);
 
 /* ---------- sewing ---------- */
 // The four sides, clockwise from the top right corner, so a patch part sewn has a place it has got to.
@@ -876,14 +968,15 @@ export function quiltScrap(e) {
     `</svg>`;
 }
 
-// A swatch of an album's cloth, cut out with pinking shears, for the card the dice deal.
-export function quiltSwatch(id) {
+// A swatch of an album's cloth, cut out with pinking shears, for the card the dice deal and the Songbook's headings.
+// `plain` is the ink of an album that has no cloth yet, which gets plain cotton in it.
+export function quiltSwatch(id, plain) {
   const s = 112, c = { x0: 0, y0: 0, x1: s, y1: s }, k = "qs" + ++uid, a = 4, z = s - a,
     cut = pinked([[a, a, -1, -1, 0, -1], [z, a, 1, -1, 1, 0], [z, z, 1, 1, 0, 1], [a, z, -1, 1, -1, 0]]);
   return `<svg aria-hidden="true" viewBox="0 0 ${s + 2} ${s + 4}">` +
     `<path d="${cut}" fill="#140c04" opacity=".28" transform="translate(1.2 2.6)"/><clipPath id="${k}">` +
     `<path d="${cut}"/></clipPath><g clip-path="url(#${k})">` +
-    `${CLOTH[id].draw(s, s, CLOTH[id].ink, { r: rng(hash(id) + 5), id: k })}</g>` +
+    `${CLOTH[id] ? CLOTH[id].draw(s, s, CLOTH[id].ink, { r: rng(hash(id) + 5), id: k }) : `<rect width="${s}" height="${s}" fill="${plain}"/>`}</g>` +
     `<path d="${cut}" fill="none" stroke="${INK}" stroke-width="1.3" stroke-linejoin="round"/>` +
     `${thread(running(c, 10, null).join(""), CREAM, 1.9, edgeOf(id))}</svg>`;
 }

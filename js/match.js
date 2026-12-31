@@ -229,6 +229,16 @@ export function wordRegex(word, strict) {
   return rx;
 }
 
+// The same lenient match over a text put through plainLetters, for a caller with a hundred words to find on one sheet. With no
+// accented letter left to look out for, the boundary is plain ASCII, and compiles in a sixtieth of the time (the note below).
+// plainLetters keeps every place in the text where it was. The word has to be plain itself, as every one the game deals is.
+export function plainLetters(text) {
+  return text.replace(/[^\x00-\x7f]/gu, (c) => (/[\p{L}\p{M}\p{N}]/u.test(c) ? "_".repeat(c.length) : c));
+}
+export function plainWordRegex(word) {
+  return new RegExp(boundedWordBody(variantBody(canonicalMatchText(word))).replaceAll(WORD_CHAR, "\\w"), "i");
+}
+
 // A word index over a catalogue's texts (lyric sheets, or titles), so the catalogue scans can
 // ask "which of these does wordRegex(word, strict) match?" WITHOUT compiling wordRegex.
 //

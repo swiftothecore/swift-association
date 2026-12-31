@@ -14,7 +14,7 @@ const APP = "../../js/app.js";
 const app = read("js/app.js"), css = read("styles.css").replace(/\/\*[\s\S]*?\*\//g, "");
 
 // A small book of hers: two albums, a shelf that isn't one, and two songs never released.
-const songs = (album, n, more = {}) => Array.from({ length: n }, (_, i) => ({ title: `${album} ${i + 1}`, album, ...more }));
+const songs = (album, n, more = {}) => Array.from({ length: n }, (_, i) => ({ title: `${album} ${i + 1}`, album, track: i + 1, ...more }));
 const HERS = [...songs("Red", 4), ...songs("Lover", 5), ...songs("Holiday", 2)];
 const UNRELEASED = songs("Unreleased", 2, { _unreleased: true });
 function book(named, { hiding = false, day = "2026-11-17" } = {}) {
@@ -22,8 +22,8 @@ function book(named, { hiding = false, day = "2026-11-17" } = {}) {
   const env = { songbookTab: "songs", statsSealedDailyDates: () => [], releasedSongs: () => HERS, allSongs: [...HERS, ...UNRELEASED], UNRELEASED_ALBUM: "Unreleased",
     STUDIO_ALBUMS: ["Red", "Lover"], loadSongTally: () => ({ songs: Object.fromEntries(named.map((t) => [t, 1])) }), sbHideFound: () => hiding, songbookTabs: () => "",
     earnedAchievements: day ? { "answer-every-catalogue-song": day } : {}, albumColor: () => "#123456", albumRainbowSegs: () => "", shortAlbum: String, escapeHtml, censor: String,
-    CTA_ARROW: "", SB_RETURN: "", $: (id) => (id === "songbookBody" ? body : null) };
-  lift(APP, ["renderSongbook", "sbHeadCount", "sbStampHTML", "sbShelve", "sbHideKey", "sbCountHTML", "sbBox", "recordDateLabel", "storedDayKey"], env);
+    CTA_ARROW: "", SB_RETURN: "", ALBUM_TRACKS: { Red: 3, Lover: 5 }, sbCloth: {}, quiltSwatch: (a) => `[${a}]`, fmtN: String, layAlbumDoors: () => { env.doors = true; }, $: (id) => (id === "songbookBody" ? body : null) };
+  lift(APP, ["renderSongbook", "sbHeadHTML", "sbNoBox", "SB_NO_BOX", "sbStampHTML", "sbShelve", "sbHideKey", "sbCountHTML", "sbBox", "recordDateLabel", "storedDayKey"], env);
   env.renderSongbook();
   return body.innerHTML;
 }
@@ -43,7 +43,7 @@ test("only her albums are counted as albums, and till one is finished the line n
 test("an empty book has no key and no line under its bar, and says what fills it", () => {
   const html = book([], { hiding: true });
   assert.doesNotMatch(html, /songbookHide|sb-meter-foot|sb-shelf-count/);
-  assert.equal([...html.matchAll(/class="sb-song"/g)].length, 13, "a saved switch puts nothing away here");
+  assert.equal([...html.matchAll(/class="sb-song sb-track"/g)].length, 13, "a saved switch puts nothing away here");
   assert.match(html, /Name a song in Classic, Infinite, Daily, Album Focus, or a challenge to tick it\./);
   assert.match(app, /const CATALOGUE_FOLD_TYPES = \["classic", "infinite", "daily", "challenge", "album"\];/, "the line says these five");
 });
@@ -87,7 +87,7 @@ test("the unreleased songs count like the rest, and take the book past 100% only
   assert.match(book(["Unreleased 1"]), /<b>1<\/b> of 2[\s\S]*Once you have all 11, these take you past 100%/);
   assert.match(book([...all, "Unreleased 1"]), /<b>1<\/b> of 2[\s\S]*Each one takes you past 100%/);
   const early = book(names(UNRELEASED));
-  assert.match(early, /all 2 found/);
+  assert.match(early, /all <\/span>2<\/span><span class="sb-done-word"> found/);
   assert.doesNotMatch(early, /sb-past-pct/, "not true yet");
   const full = book([...all, ...names(UNRELEASED)]);
   assert.match(full, /sb-past-pct">118\.2%<\/span><span class="sb-done-tag">/);
@@ -96,10 +96,63 @@ test("the unreleased songs count like the rest, and take the book past 100% only
 
 test("a finished book is stamped, with the day where it is known", () => {
   const full = book(names(HERS));
-  assert.match(full, /<div class="sb-counted">.*songs<\/span><\/div><span class="ach-plate-stamp sb-stamp"><b>complete<\/b><i>Nov 17, 2026<\/i><\/span><\/div>/);
+  assert.match(full, /<div class="sb-head">.*<b>11<\/b> \/ 11 songs.*<\/div><span class="ach-plate-stamp sb-stamp"><b>complete<\/b><i>Nov 17, 2026<\/i><\/span><span class="sb-head-note"><b>100%<\/b><\/span><\/div>/);
   assert.doesNotMatch(full, /songbookHide|sb-meter-foot|songbookGlance/, "nothing is left to say under the bar");
   assert.match(book(names(HERS), { day: null }), /<b>complete<\/b><\/span>/);
   assert.doesNotMatch(book(names(HERS).slice(1)), /sb-stamp/);
+});
+
+test("a song's box holds its track number, and one with no true number is ticked instead", () => {
+  const html = book(["Red 1", "Red 4"]), box = (title) => html.match(new RegExp(`data-sb-song="${title}">(.*?)</span>`))[1];
+  assert.match(box("Red 1"), />1<\/text>/);
+  assert.match(box("Red 2"), />2<\/text>/, "found or not");
+  assert.match(box("Red 4"), /sb-no-tick/, "a remix is filed after the last of the three tracks");
+  assert.doesNotMatch(box("Red 4"), /<text/);
+  assert.doesNotMatch(box("Holiday 1"), /<text|sb-no-tick/, "and a collection has no running order");
+  assert.match(html, /data-album="Red"[^>]*>\s*<h3 class="sb-band sb-patched"><span class="sb-patch" aria-hidden="true">\[Red\]/);
+  assert.doesNotMatch(html, /\[Unreleased\]/, "which keeps its warning stripes");
+});
+
+test("a found song's number can be read on every album's ink, day and night", () => {
+  const [, dark, turn, pale, tint] = css.match(/--on-ink: oklch\(from var\(--inked\) clamp\((0\.\d+), \((0\.\d+) - l\) \* 1000, (0\.\d+)\) (0\.\d+) 85\)/).map(Number), token = (n) => +css.match(new RegExp(`${n}: (0?\\.\\d+);`))[1];
+  const on = (l) => toRgb([l > turn ? dark : pale, tint * Math.cos(85 * Math.PI / 180), tint * Math.sin(85 * Math.PI / 180)]);
+  for (const [name, ink] of Object.entries(ALBUM_COLORS)) {
+    if (!/^#[0-9a-f]{6}$/i.test(ink)) continue;
+    const [l, a, b] = toLab(rgb(ink)), d = Math.min(l, token("--hold-fill")), g = (l / d) ** 2, n = Math.max(l, token("--lift-fill"));
+    assert.ok(contrast(toRgb([d, a * g, b * g]), on(d)) > 3.9, `${name} by day`);
+    assert.ok(contrast(toRgb([n, a, b]), on(n)) > 3.9, `${name} at night`);
+  }
+});
+
+test("an empty box is drawn darker in high contrast, and a found one keeps its album's ink", () => {
+  assert.match(css, /body\[data-contrast="high"\] \.sb-no-edge \{ stroke: [^\n]*60%[^\n]*\n  \.sb-song\.got \.sb-no-edge\.sb-no-edge \{ fill: var\(--inked\); stroke: var\(--inked\)/);
+});
+
+test("a nearly found album has a line that plays it, and the line counts in the two columns", () => {
+  const made = [], went = [];
+  const el = () => { const e = { kids: [], set: {}, style: { setProperty: (k, v) => { e.set[k] = v; } }, setAttribute: (k, v) => { e[k] = v; }, append: (x) => e.kids.push(x), addEventListener: (_, f) => { e.press = f; } }; made.push(e); return e; };
+  const sec = (album, left) => { const list = { ...el(), children: { length: left } }; list.append = (row) => { list.row = row; list.children.length++; }; list.style = { setProperty: (_, v) => { list.half = v; } }; return { dataset: { album }, list, querySelector: () => list }; };
+  const secs = [sec("Red", 1), sec("Taylor Swift", 4), sec("Lover", 6), sec("Holiday", 1)];
+  const env = { document: { querySelectorAll: () => secs, createElement: el }, ALBUM_DOOR_LEFT: +app.match(/const ALBUM_DOOR_LEFT = (\d+);/)[1], STUDIO_ALBUMS: ["Red", "Taylor Swift", "Lover"], albumInWords: (a) => (a === "Taylor Swift" ? "her debut album" : a), shortAlbum: String, escapeHtml, CTA_ARROW: "",
+    albumFocusBackTarget: "start", albumFocusScrollY: 9, routeTo: (...a) => went.push(a), selectAlbum: (a) => went.push(a), keepStep: (a) => went.push(a) };
+  lift(APP, ["layAlbumDoors"], env).layAlbumDoors();
+  assert.deepEqual(secs.map((s) => s.list.row?.kids[0].innerHTML.replace(/<[^>]*>/g, "")), ["Play Red to find it in Album Focus", "Play her debut to find them in Album Focus", undefined, undefined], "never under a long list or a collection");
+  assert.deepEqual(secs.map((s) => s.list.half), [1, 3, undefined, undefined]);
+  secs[0].list.row.kids[0].press();
+  assert.deepEqual([went, env.albumFocusBackTarget], [[["album-focus", "songbook"], "Red", "albumdetail"], "songbook"]);
+});
+
+test("the quilt opened from that line turns back to it, on a book drawn again with its own way back", () => {
+  const went = [], line = { focus: () => went.push("line") };
+  const env = { albumFocusBackTarget: "songbook", songbookBackTarget: "achievements", bookUnderQuilt: { back: "stats", y: 900, album: "Red" }, CSS: { escape: String }, renderSongbook: () => went.push("drawn"),
+    backToScreen: (to) => went.push(to), backToPlace: (to, y, done) => { went.push(to, y); done(); }, document: { querySelector: (q) => (q.includes('data-album="Red"') && q.endsWith(".sb-play-line") ? line : null) } };
+  const { closeAlbumFocus } = lift(APP, ["closeAlbumFocus"], env);
+  closeAlbumFocus();
+  assert.deepEqual([went, env.songbookBackTarget], [["drawn", "songbook", 900, "line"], "stats"]);
+  went.length = 0;
+  env.albumFocusBackTarget = "start";
+  closeAlbumFocus();
+  assert.deepEqual(went, ["start"]);
 });
 
 test("the last thirteen are written out, and above that they are dots", () => {
@@ -167,4 +220,13 @@ test("high contrast leaves the key's square on its red, and an orange tick orang
 
 test("the unreleased band can take a second line on any phone, since its name can't break and it ends with two figures", () => {
   assert.match(css, /@media \(max-width: 560px\) \{ \.sb-unreleased \.sb-band \{ flex-wrap: wrap;/);
+});
+
+test("what a small screen drops, so that a count and what stands beside it never meet", () => {
+  const full = book(names(HERS));
+  assert.match(full, /<span><span class="sb-done-all">all <\/span>\d+<\/span>/, "the tick's own word can be put away");
+  assert.match(css, /@media \(max-width: 374px\) \{ \.sb-patched \.sb-done-all \{ position: absolute;/, "Collaborations ran under it");
+  assert.match(css, /@media \(max-width: 640px\) \{ \.sb-head \.sb-noun \{ display: none; \} \}/, "a guests' strip ran past its end from 561px");
+  assert.match(css, /@media \(max-width: 409px\) \{\s*body\[data-text-size="large"\] \.sb-head \{/, "and in large text the note fell to a line of its own");
+  assert.match(css, /@media \(max-width: 389px\), \(min-width: 561px\) and \(max-width: 640px\) \{ body\[data-text-size="large"\] \.stp-ps-see \{ letter-spacing: 0;/, "the arrow on the stamp left its foot");
 });

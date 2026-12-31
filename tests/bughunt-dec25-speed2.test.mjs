@@ -38,7 +38,7 @@ test("the ink edge leaves everything asleep alone, the tile itself included", ()
 });
 
 test("the Songbook's albums stand at their height until they are reached", () => {
-  assert.match(app, /<ul class="sb-list" style="--songs:\$\{shown\.length\}">/);
+  assert.match(app, /<ul class="sb-list" style="--songs:\$\{shown\.length\};--half:/);
   const sizes = [...css.matchAll(/\.sb-list \{[^}]*contain-intrinsic-size: auto calc\(var\(--songs, 20\) \* (\d+)px\)/g)].map((m) => +m[1]);
   assert.deepEqual(sizes, [15, 37], "two songs to a row, and one on a phone");
   assert.doesNotMatch(css.match(/@keyframes sbArrive \{.*\}/)[0], /box-shadow|width|height/, "the arrival is a fade, which repaints nothing");

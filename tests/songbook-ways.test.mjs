@@ -100,11 +100,12 @@ test("a phone turned on its side with lyrics open goes on turning through the li
   const row = (title) => ({ dataset: { sbSong: title }, closest: (q) => (q === ".sb-album" ? "album" : null) }), was = row("Daylight"), body = { childElementCount: 1, rows: [was] };
   body.contains = (b) => body.rows.includes(b);
   body.querySelectorAll = (q) => (q === ".sb-list [data-sb-song]" ? body.rows : []);
-  const laid = [], opened = [], env = { songbookTab: "songs", lastFocusedBeforeSong: was, document: { activeElement: null }, openSbAlbum: (sec) => opened.push(sec), layTurnLine: (b) => laid.push(b),
-    renderSongbook: () => { body.rows = [row("Cruel Summer"), row("Daylight")]; }, $: (id) => (id === "songbookBody" ? body : { classList: { contains: () => true }, querySelector: () => null }) };
+  const laid = [], marked = [], opened = [], env = { songbookTab: "songs", lastFocusedBeforeSong: was, document: { activeElement: null }, openSbAlbum: (sec) => opened.push(sec), layTurnLine: (b) => laid.push(b), layBookMarks: (b) => marked.push(b),
+    renderSongbook: () => { body.rows = [row("Cruel Summer"), row("Daylight")]; }, $: (id) => (id === "songbookBody" ? body : { classList: { contains: () => true }, querySelectorAll: () => [] }) };
   const { redrawSbForWidth } = lift(APP, "redrawSbForWidth", env);
   redrawSbForWidth();
   assert.deepEqual([laid[0] === body.rows[1], opened], [true, ["album"]], "the row on the new list, with its album open to shut back to");
+  assert.deepEqual(marked, laid, "and the key for its words with it");
   env.lastFocusedBeforeSong = { dataset: {} };   // lyrics opened from some other page
   redrawSbForWidth();
   assert.equal(laid.length, 1);

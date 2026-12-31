@@ -17811,6 +17811,26 @@
     .stp-ps-cap { letter-spacing: .5px; }
   }
   @media (max-width: 339px) { .stp-ps { grid-template-columns: minmax(0, 1fr); } }
+  /* The stamp that is a door: into the Songbook at Words. The whole stamp is pressed. Pointed at, it comes up off
+     the page, and pressed it is flat on it again. */
+  .stp-ps-door { position: relative; display: grid; width: 100%; min-width: 0; margin: 0; padding: 0; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+  .stp-ps-door:active { transform: none; }
+  /* The foot of the stamp is cut solid, as the value of a real one is, with the words left in paper. */
+  .stp-ps-see { position: absolute; left: 11.5px; right: 11.5px; bottom: 11.5px; display: flex; align-items: center; justify-content: space-between; gap: 6px; box-sizing: border-box; height: 18px; padding: 1px 6px 0 5px; color: #fcfaf3; background: var(--k); font-family: var(--type); font-weight: 700; font-size: calc(9.5px + var(--text-size-adjust)); letter-spacing: 1.1px; line-height: 1; text-transform: uppercase; white-space: nowrap; }
+  .stp-ps-see .cta-arrow { flex: none; width: 19px; height: 9.5px; margin-top: -1px; transition: transform .18s ease-out; }
+  .stp-ps-lift:has(> .stp-ps-door) { transition: transform .18s ease-out, filter .18s ease-out; }
+  .stp-ps-door:focus-visible { outline: 1.5px dashed var(--red-pen); outline-offset: 3px; border-radius: 2px; }   /* drawn on the page, so it lightens at night with it: --stp-red is for paper */
+  @media (hover: hover) {
+    .stp-ps-lift:has(> .stp-ps-door:hover) { transform: translateY(-3px) rotate(var(--r, 0deg)); filter: drop-shadow(0 0.6px 0 rgba(43, 39, 34, 0.2)) drop-shadow(2.4px 6px 4px rgba(43, 39, 34, 0.2)); }
+    :root[data-theme="dark"] .stp-ps-lift:has(> .stp-ps-door:hover) { filter: drop-shadow(0 0.6px 0 rgba(0, 0, 0, 0.5)) drop-shadow(2px 5px 3px rgba(0, 0, 0, 0.5)); }
+    .stp-ps-door:hover .stp-ps-see .cta-arrow { transform: translateX(3px); }
+  }
+  :root[data-theme="dark"] .stp-ps-see { filter: var(--sheet-lamp); }   /* it is the stamp's own paper and ink, so it dims with it */
+  @media (max-width: 389px), (min-width: 561px) and (max-width: 610px) { .stp-ps-see { font-size: calc(8.5px + var(--text-size-adjust)); letter-spacing: .6px; } .stp-ps-see .cta-arrow { width: 17px; height: 8.5px; } }
+  @media (max-width: 389px), (min-width: 561px) and (max-width: 640px) { body[data-text-size="large"] .stp-ps-see { letter-spacing: 0; } }   /* the arrow ran out of the end of the foot */
+  :root .stp-ps-lift.stp-ps-lift.stp-ps-lift:has(> .stp-ps-door:active) { transform: rotate(var(--r, 0deg)); filter: drop-shadow(0 0.6px 0 rgba(43, 39, 34, 0.3)); }
+  body[data-reduce-motion="on"] .stp-ps-lift, body[data-reduce-motion="on"] .stp-ps-see .cta-arrow { transition: none; }
+  .stp-ps-door .stp-ps-foot { flex-flow: row wrap; align-items: baseline; justify-content: space-between; gap: 0 6px; padding-bottom: 21px; }
 
   /* songs found: a sheet of blotting paper, an album a drop of ink bled out as far as you've
      found (statsBlotterHTML in app.js). The paper is unsized and shows its fibres, and has no
@@ -17872,7 +17892,7 @@
      round the pencil one was one circle too many. */
   .stp-bl-d:focus-visible .stp-bl-nm { fill: var(--stp-red); font-weight: 700; text-decoration: underline; text-underline-offset: 3px; }
   @media (hover: hover) { .stp-bl-d:hover .stp-bl-nm { fill: var(--stp-red); font-weight: 700; } }
-  .stp-ps-st:focus-visible { outline: 2px solid var(--stp-red); outline-offset: 3px; }
+  .stp-ps-st:focus-visible { outline: 2px solid var(--red-pen); outline-offset: 3px; }
   .stp-bl-nm { font-family: var(--type); font-size: calc(8.5px + var(--text-size-adjust)); letter-spacing: .4px; fill: var(--stp-soft); }
   .stp-bl-ct { font-family: var(--hand); font-weight: 700; font-size: calc(15px + var(--text-size-adjust)); fill: var(--stp-pen); }
 
@@ -19926,12 +19946,11 @@
     border: 1.5px solid rgba(var(--line-rgb), 0.12); border-radius: 3px;
     padding: 14px 16px 16px; margin-bottom: 18px; background: var(--page-wash);
   }
-  .sb-meter.done { border-color: var(--bead); }
-  /* On the smallest phones the big count is a fifth smaller here and on the scarf, or "songs" fell to a line of its own. */
+  .sb-guest.done { border-color: var(--bead); }
+  /* On the smallest phones the big count is a fifth smaller here, or "songs" fell to a line of its own. */
   @media (max-width: 340px) {
-    :is(.sb-meter, .sb-scarf-head) .cat-meter-num { font-size: calc(21px + var(--text-size-adjust)); }
-    :is(.sb-meter, .sb-scarf-head) .cat-meter-num b { font-size: calc(35px + var(--text-size-adjust)); }
-    body[data-text-size="large"] .sb-meter .cat-meter-head { letter-spacing: .3px; }   /* "correctly" ran into 103.1% */
+    .sb-meter .cat-meter-num { font-size: calc(21px + var(--text-size-adjust)); }
+    .sb-meter .cat-meter-num b { font-size: calc(35px + var(--text-size-adjust)); }
   }
   /* and beside a guest's pass there is no room for the word at all. The pass says it. */
   @media (max-width: 374px) { .sb-guest .sb-counted-of { display: none; } }
@@ -20020,8 +20039,8 @@
   .sb-hide:focus-visible { outline: 1.5px solid var(--ink-accent); outline-offset: 3px; }
 
   .sb-album { margin-bottom: 20px; scroll-margin-top: 14px; }
-  /* The album's band runs the full width of the page and is its progress bar: the album's
-     colour is laid in up to --fill, the share of its songs found, and the rest is a faint
+  /* The band over a guest's record, and over the unreleased songs, runs the full width of the page and is its progress bar: its
+     color is laid in up to --fill, the share of its songs found, and the rest is a faint
      wash of the same colour. Flat fills only, ink on paper. */
   .sb-band {
     --lit: var(--alb-fill, var(--alb));
@@ -20046,7 +20065,7 @@
   @media (max-width: 350px) { .sb-band { flex-wrap: wrap; row-gap: 3px; } }
   @media (max-width: 560px) { .sb-unreleased .sb-band { flex-wrap: wrap; row-gap: 3px; } }   /* finished, it holds the figure past 100% as well */
   @media (max-width: 379px) { body[data-text-size="large"] .sb-band { flex-wrap: wrap; row-gap: 3px; } }
-  /* The unreleased page: the same band and checklist as every album, marked off by a hazard
+  /* The unreleased page: the same checklist as every album, under a band marked off by a hazard
      stripe because these are the songs nobody is expected to know. Kept to two places so it
      reads as a warning label rather than a theme: a short yellow-and-black edge where the album
      ink would be, and the band's own progress fill laid as faint amber stripes. Flat colour,
@@ -20113,12 +20132,58 @@
   body[data-reduce-motion="on"] .sb-album.sb-arrive .sb-band::after { animation: sbArriveStill 1.2s steps(1); }
   @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .sb-album.sb-arrive .sb-band::after { animation: sbArriveStill 1.2s steps(1); } }
 
+  /* An album's heading: its cloth, its name in the pen, its count, and how much of it is found, set out as a guest's row is. */
+  .sb-band.sb-patched {
+    display: grid; grid-template-columns: 44px minmax(0, 1fr) auto; align-items: center; gap: 5px 13px;
+    margin: 0 0 9px; padding: 0; border: 0; background: none;
+  }
+  .sb-patched .sb-patch { grid-row: 1 / span 2; width: 44px; height: 45px; transform: rotate(var(--tilt, -2.2deg)); transform-origin: 50% 0; content-visibility: auto; }   /* no cloth is worked out until it is nearly on screen */
+  .sb-patch svg { display: block; width: 100%; height: 100%; overflow: visible; }
+  .sb-album:nth-of-type(5n + 2) .sb-patch { --tilt: 1.6deg; }
+  .sb-album:nth-of-type(5n + 3) .sb-patch { --tilt: -1deg; }
+  .sb-album:nth-of-type(5n + 4) .sb-patch { --tilt: 2.4deg; }
+  .sb-album:nth-of-type(5n) .sb-patch { --tilt: -1.7deg; }
+  .sb-patched .sb-album-name { align-self: end; font-family: var(--hand); font-size: calc(28px + var(--text-size-adjust)); line-height: 1; letter-spacing: 0; text-transform: none; }
+  .sb-patched .sb-album-count { align-self: end; }
+  .sb-patched .cat-bar { grid-column: 2 / -1; align-self: start; height: 8px; }
+  .sb-patched .cat-seg { width: var(--fill); }
+  .sb-album:has(> .sb-patched) { margin-bottom: 26px; }
+  .sb-album.folded:has(> .sb-patched) { margin-bottom: 14px; }
+  :root[data-theme="dark"] .sb-patch { filter: var(--drawer-lamp); }
+  /* Landed on: the album's ink is swept over its name once, and its cloth swings. */
+  .sb-album.sb-arrive .sb-patched::after { content: none; }
+  .sb-patched .sb-album-name { justify-self: start; margin: 0 -7px; padding: 0 7px; border-radius: 2px; }
+  .sb-arrive .sb-patched .sb-album-name { animation: sbNamed 1.2s ease-out .25s; }
+  .sb-arrive .sb-patch { animation: sbSwing 1s ease-in-out .25s; }
+  @keyframes sbNamed { 25%, 60% { background-color: color-mix(in srgb, var(--alb) 38%, transparent); } }
+  @keyframes sbSwing { 25% { rotate: 7deg; } 55% { rotate: -5deg; } 80% { rotate: 2deg; } }
+  body[data-reduce-motion="on"] .sb-arrive .sb-patch { animation: none; }
+  @media (prefers-reduced-motion: reduce) { body:not([data-reduce-motion="off"]) .sb-arrive .sb-patch { animation: none; } }
+  /* On a phone the row is the button that opens its album, laid out as the row itself is. */
+  .sb-patched > .sb-fold { grid-column: 1 / -1; grid-template-columns: 44px minmax(0, 1fr) auto; margin: 0; padding: 0 26px 0 0; }
+  .sb-patched > .sb-fold > svg:last-child { right: 0; }
+  @media (max-width: 560px) {
+    .sb-band.sb-patched { column-gap: 11px; margin-right: 14px; }   /* the settings gear stands over the last of the column */
+    .sb-patched .sb-album-name { font-size: calc(25px + var(--text-size-adjust)); }
+    .sb-patched .sb-done-word { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }   /* the tick says it, and the longer names keep their line */
+    .sb-album.folded .sb-patched { padding-right: 26px; }   /* where the arrow is on a row that opens */
+  }
+  @media (max-width: 359px) {   /* "Collaborations" cannot break, and in large text it ran under its own tick */
+    .sb-band.sb-patched, .sb-patched > .sb-fold { grid-template-columns: 36px minmax(0, 1fr) auto; column-gap: 8px; }
+    .sb-patched .sb-patch { width: 36px; height: 37px; }
+    .sb-patched .sb-album-name { font-size: calc(22px + var(--text-size-adjust)); }
+  }
+  @media (max-width: 374px) { .sb-patched .sb-done-all { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); } }   /* and the tick says this as well */
+  @media (max-width: 339px) { body[data-text-size="large"] .sb-patched .sb-album-name { font-size: 22px; } }
+
   /* An album nobody has scrolled to is not styled, laid or drawn: the book is three hundred titles, each
      with a tilt of its own, and on a phone every song opened from it and every frame scrolled down it paid
      for them all. --songs says how tall to stand till then. What it closes it also clips, so it reaches
      past its songs by the width of their focus rings and gives the same back. */
   .sb-list { list-style: none; margin: -5px; padding: 5px 5px 5px 9px; display: grid; grid-template-columns: 1fr 1fr; gap: 2px 18px;
     content-visibility: auto; contain-intrinsic-size: auto calc(var(--songs, 20) * 15px); }
+  /* They run down the page, the first half on the left, as the back of a record is printed. */
+  @media (min-width: 561px) { .sb-list { grid-auto-flow: column; grid-template-rows: repeat(var(--half, 1), auto); } }
   .sb-song { display: flex; padding: 3px 0; min-width: 0; }
   .sb-title {
     /* A song you have not found yet is the ink faded, so it is written as a mix of --ink and
@@ -20145,12 +20210,39 @@
       :root[data-theme="dark"] .sb-song-open:hover .sb-title { color: color-mix(in oklab, var(--alb-line, var(--alb)) 60%, var(--ink)); }
     }
   }
+  /* The last line of the list: the arrow stands where a song has its box, and the words are the album's ink. */
+  .sb-play-row { display: flex; padding: 3px 0; min-width: 0; }
+  .sb-play-line { --k: var(--ink); }
+  @supports (color: oklch(from red min(l, .5) c h)) {
+    .sb-play-line { --k: oklch(from var(--alb) min(l, 0.47 - var(--deepen, 0)) c h); }
+    :root[data-theme="dark"] .sb-play-line { --k: var(--alb-line, var(--alb)); }
+  }
+  :root .sb-song-open.sb-play-line.sb-play-line .sb-title { color: var(--k); font-weight: 700; }
+  .sb-play-line .cta-arrow { flex: none; width: 21px; height: 10.5px; margin: 6px -3px 0 -1px; color: var(--k); transition: transform .18s ease-out; }
+  .sb-play-line .cta-arrow path { stroke-width: 1.8; }
+  @media (hover: hover) { .sb-play-line:hover .cta-arrow { transform: translateX(3px); } .sb-play-line:hover .sb-title { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 3px; } }
+  @media (max-width: 560px) { .sb-play-row { padding: 6.5px 0; } .sb-song-open.sb-play-line::after { inset: -6px 0 -16px; } }   /* 44px for a thumb, mostly in the bare paper under it */
   /* the checklist box: a pencil square, ticked in the album's own ink */
   .sb-box { width: 17px; height: 17px; flex: none; margin-top: 2px; display: block; }
   .sb-box svg { width: 100%; height: 100%; display: block; overflow: visible; }
   .sb-box-edge { stroke: color-mix(in srgb, var(--ink) 34%, transparent); stroke-width: 1.4; }
   body[data-contrast="high"] .sb-box-edge { stroke: color-mix(in srgb, var(--ink) 60%, transparent); }
   .sb-box-tick { stroke: var(--alb-line, var(--alb)); stroke-width: 2.4; }
+  /* The same box with a track number in it (sbNoBox), inked in whole once its song is found. */
+  .sb-track .sb-song-open { gap: 10px; }
+  @media (min-width: 561px) { .sb-track { padding: 2px 0; } }   /* a phone keeps its room for a finger */
+  .sb-no { flex: none; width: calc(24px + var(--text-size-adjust)); --inked: color-mix(in srgb, var(--alb) 45%, var(--paper)); --on-ink: var(--ink); }
+  @supports (color: oklch(from red clamp(0.2, (0.59 - l) * 1000, 0.97) c h)) {   /* the number is dark on a pale album and pale on a dark one */
+    .sb-no { --inked: var(--alb-fill, var(--alb)); --on-ink: oklch(from var(--inked) clamp(0.2, (0.59 - l) * 1000, 0.97) 0.015 85); }
+    .sb-album.sb-unreleased .sb-no { --inked: var(--hazard); }
+  }
+  .sb-no svg { display: block; width: 100%; height: auto; overflow: visible; }
+  .sb-no-edge { stroke: color-mix(in srgb, var(--ink) 34%, transparent); stroke-width: 1.3; }
+  .sb-no text { font-family: var(--type); font-size: 12.5px; text-anchor: middle; fill: var(--ink-soft); }
+  body[data-contrast="high"] .sb-no-edge { stroke: color-mix(in srgb, var(--ink) 60%, transparent); }
+  .sb-song.got .sb-no-edge.sb-no-edge { fill: var(--inked); stroke: var(--inked); }
+  .got .sb-no text { font-weight: 700; fill: var(--on-ink); }
+  .sb-no-tick { stroke-width: 2.6; stroke: var(--on-ink); }
   .sb-hide .sb-box { margin: 1px 0; }   /* its nudge is for a line of handwriting, and beside type it hung low */
   .cg-album circle { fill: var(--alb-fill, var(--alb)); }
   .sb-done-mark .sb-box-edge { stroke: color-mix(in srgb, var(--ink) 55%, transparent); }
@@ -20173,6 +20265,48 @@
     border-color: color-mix(in srgb, var(--own) 34%, var(--paper)) color-mix(in srgb, var(--own) 34%, var(--paper)) transparent;
     background: color-mix(in srgb, var(--own) 9%, transparent) padding-box;
   }
+  /* What every tab opens on: its count, and how much of it all that is, on a strip in the tab's own ink that the tab stands on. */
+  .sb-head { display: flex; align-items: baseline; justify-content: space-between; gap: 12px; }
+  .sb-head .cat-meter-num { margin: 0; white-space: nowrap; }
+  .sb-head-note { font-family: var(--type); font-size: calc(12.5px + var(--text-size-adjust)); line-height: 1.3; letter-spacing: .4px; text-align: right; white-space: nowrap; }
+  .sb-head-note b { color: var(--ink); }
+  .sb-head-note span::after { content: " · "; white-space: pre; }
+  @media (max-width: 560px) { .sb-head { align-items: flex-end; } .sb-head-note { padding-bottom: 5px; } .sb-head-note > * { display: block; } .sb-head-note span::after { content: none; } }
+  /* The longest that two ends of a strip come to is "858 / 858 finished" and "all answered", and a phone narrower than a common one gives
+     both a little less room. The smallest have room for the percentage alone. Large text is a size of phone behind all the way. */
+  @media (max-width: 640px) { .sb-head .sb-noun { display: none; } }
+  @media (max-width: 389px) { .sb-head { gap: 8px; } .sb-head-note { font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 0; } }
+  @media (max-width: 369px) { .sb-head .cat-meter-num { font-size: calc(21px + var(--text-size-adjust)); } .sb-head .cat-meter-num b { font-size: calc(35px + var(--text-size-adjust)); } }
+  @media (max-width: 359px) { .sb-head .sb-head-note.sb-head-note > span { display: none; } }
+  @media (max-width: 409px) {
+    body[data-text-size="large"] .sb-head { gap: 8px; }
+    body[data-text-size="large"] .sb-head-note { font-size: 14px; letter-spacing: 0; }
+    body[data-text-size="large"] .sb-head .cat-meter-num { font-size: 23px; }
+    body[data-text-size="large"] .sb-head .cat-meter-num b { font-size: 37px; }
+  }
+  @media (max-width: 369px) { body[data-text-size="large"] .sb-head .sb-head-note.sb-head-note > span { display: none; } }
+  /* A finished book is stamped in the middle of the strip, or in a row of its own under the count where there isn't the width. */
+  .sb-head:has(> .sb-stamp) { align-items: center; }
+  .sb-head > .sb-stamp.sb-stamp { margin: 3px 4px 4px; }
+  .sb-head:has(> .sb-stamp) .sb-noun { display: none; }
+  .sb-head > .sb-stamp + .sb-head-note { padding: 0; }
+  .sb-head > .sb-stamp + .sb-head-note > * { display: block; }
+  .sb-head > .sb-stamp + .sb-head-note span::after { content: none; }
+  @media (max-width: 640px) {
+    .sb-head:has(> .sb-stamp) { flex-wrap: wrap; }
+    .sb-head > .sb-stamp.sb-stamp { order: 1; margin: 4px calc(100% - 190px) 6px 3px; }   /* the margin keeps the row to itself */
+  }
+  .sb-tabs:has(+ .sb-head) { margin-bottom: 0; }
+  .sb-tabs:has(+ .sb-head) > .mode-tab:first-child::after { left: -1px; }
+  .sb-tabs + .sb-head { --own: #4c8264; position: relative; margin: 0 0 14px; padding: 9px 16px 11px; border-top: 1.5px solid color-mix(in srgb, var(--own) 58%, var(--paper)); border-radius: 0 0 4px 4px; background: linear-gradient(100deg, rgba(150,190,105,0.34), rgba(62,146,134,0.30)); }
+  .sb-tabs:has([data-sb-tab="words"].active) + .sb-head { --own: #6460ae; background: linear-gradient(100deg, rgba(118,178,226,0.34), rgba(142,104,196,0.30)); }
+  .sb-tabs:has([data-sb-tab="guests"].active) + .sb-head { --own: #a2563c; background: linear-gradient(100deg, rgba(232,170,96,0.34), rgba(196,92,84,0.28)); }
+  body[data-contrast="high"] .sb-tabs + .sb-head { border-top-color: color-mix(in srgb, color-mix(in srgb, var(--own) 58%, var(--paper)) 50%, var(--ink)); }   /* the tabs' own --tab-rim */
+  .sb-head .sb-head-note, .sb-head .cat-meter-num { color: color-mix(in srgb, var(--ink) 80%, transparent); }
+  .sb-head + .sb-guests { margin-top: -6px; }
+  /* Songs' box hangs from the strip, one card with it */
+  .sb-head:has(+ .sb-meter) { margin-bottom: 0; border-radius: 0; }
+  .sb-head + .sb-meter { border-top: 0; border-radius: 0 0 4px 4px; }
   /* The Guests tab: a row for each guest, and behind it their songs. A guest's name is in the pen their pass
      is signed with, lifted at night as it is on the pass's own page. */
   .sb-guest-name { margin: 0; font-family: var(--hand); font-weight: 700; line-height: 1; color: var(--g-pen); }
@@ -20185,10 +20319,6 @@
   /* said only once the wait is long enough to notice */
   .sb-fetching { margin: 2px 0 0; font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); letter-spacing: .4px; color: var(--ink-soft); animation: sbFetching .3s steps(1); }
   @keyframes sbFetching { 0% { opacity: 0; } }
-  .sb-guests-head {
-    display: flex; justify-content: space-between; gap: 12px; padding-bottom: 7px; border-bottom: 1.5px solid rgba(var(--line-rgb), .2);
-    font-family: var(--type); font-size: calc(11.5px + var(--text-size-adjust)); letter-spacing: .6px; color: var(--ink-soft);
-  }
   .sb-guest-row {
     display: grid; grid-template-columns: 36px minmax(0, 1fr) auto; align-items: center; gap: 7px 14px; width: 100%; padding: 9px 0 10px;
     border: 0; border-bottom: 1px solid rgba(var(--line-rgb), .13); background: none; color: inherit; font: inherit; text-align: left; cursor: pointer;
@@ -20232,7 +20362,7 @@
   /* The gear lies over the right edge of a phone's page wherever it is scrolled, and these counts ran out under it. The bands on
      Songs and the rows on Words are set in already. */
   @media (max-width: 560px) {
-    .sb-guests, .sb-guests-head { margin-right: 14px; }
+    .sb-guests { margin-right: 14px; }
     .sb-guest-row { column-gap: 11px; }
   }
   /* before anybody's first song: what the nine are, and the door to them */
@@ -20284,9 +20414,6 @@
      so violet still shows on the dark page. */
   .sb-scarf { --dye: 100%; margin-bottom: 14px; }
   :root[data-theme="dark"] .sb-scarf, :root[data-theme="dark"] .sb-words { --dye: 84%; }
-  .sb-scarf-head { display: flex; flex-wrap: wrap; align-items: baseline; justify-content: space-between; gap: 0 12px; }
-  .sb-scarf-head .cat-meter-num { margin: 0 0 4px; }
-  .sb-scarf-head > span { font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); letter-spacing: .6px; color: var(--ink-soft); white-space: nowrap; }
   .sb-scarf-knit { display: block; width: 100%; height: auto; overflow: visible; }
   .scarf-on { fill: color-mix(in srgb, var(--c) var(--dye, 100%), #fff); }
   .scarf-off { fill: #fffdf7; fill-opacity: .55; stroke: #2b2722; stroke-opacity: .22; stroke-width: .5; }
@@ -23195,6 +23322,21 @@
     transform: rotate(0.8deg) skewX(2deg);
     --swipe-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100' preserveAspectRatio='none'%3E%3Cpath d='M1 51 C0 37 4 25 14 21 C25 17 35 23 46 18 C58 13 69 20 81 17 C92 15 98 26 99 40 C101 53 98 65 90 73 C81 82 70 77 59 81 C47 85 37 79 26 83 C15 87 6 78 2 67 C0 62 0 56 1 51 Z'/%3E%3C/svg%3E");
   }
+  /* The album's ink as a pen: held deep enough for cream paper, and lifted for the night page (.album-tag's own rule). */
+  .song-card { --bk-ink: color-mix(in oklab, var(--album-color) 46%, var(--ink)); }
+  @supports (color: oklab(from red min(l, 0.34 + hypot(a, b) * 1.6) a b)) {   /* the grayer the ink, the further it is taken from the pencil gray of the lines round it */
+    .song-card { --bk-ink: oklab(from var(--album-color) min(l, 0.5 - var(--deepen, 0), 0.34 + hypot(a, b) * 1.6) a b); }
+    :root[data-theme="dark"] .song-card { --bk-ink: oklab(from color-mix(in oklab, var(--album-color) 46%, var(--ink)) max(l, 0.9 - hypot(a, b) * 1.6) a b); }
+  }
+  :root body[data-contrast="high"] .song-card { --bk-ink: var(--ink); }
+  .bk-when { display: none; margin: 9px 0 0; font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); line-height: 1.45; color: var(--ink-soft); text-wrap: balance; }
+  .bk-on .bk-when { display: block; }
+  .bk-row { margin: 0 0 18px; }
+  .bk-key { --red-pen: var(--bk-ink); }
+  .bk-key:not(.on) .sb-box-tick { display: none; }
+  /* The game's words are written in another pen: the album's. The stroke thickens the letters without making them any wider, so no line turns. */
+  .bk-on .bk-word { color: var(--bk-ink); -webkit-text-stroke: 0.45px var(--bk-ink); }
+  body[data-contrast="high"] .bk-on .bk-word { text-decoration: underline; text-decoration-thickness: 1.5px; text-underline-offset: 3px; }   /* one ink for everything there, so it is underlined with it */
   /* The song before and the song after, at the foot of one opened off the book's own list. */
   .bk-turn { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; margin-top: 22px; padding-top: 10px; border-top: 1px dashed rgba(var(--line-rgb), 0.2); }
   .bk-turn button {

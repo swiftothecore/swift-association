@@ -10,6 +10,7 @@ globalThis.document = { createElement: () => ({ getContext: () => ({ font: '', m
 } }) }) };
 const { quiltSVG, quiltScrap, quiltSwatch, quiltStarred, quiltMissing, cells, CUT, lettering, tagBox } = await import('../js/quilt.js');
 
+const NON_ALBUM = ['Holiday Collection', 'Songs From Movies', 'Written for Others', 'Collaborations'];
 const NAMES = { 'The Tortured Poets Department': 'TTPD', 'The Life of a Showgirl': 'Showgirl' };
 const entry = (id, best, over = {}) => ({ id, name: NAMES[id] || id, i: STUDIO_ALBUMS.indexOf(id), best, played: best != null && best >= 0, beaten: best >= 9, perfect: best >= 13, ...over, ...(best == null || best < 0 ? { best: 0, played: false } : {}) });
 const board = (best, over) => STUDIO_ALBUMS.map((id) => entry(id, best, over));
@@ -72,8 +73,18 @@ test('Midnights has thirteen windows lit, however it is cut', () => {
     assert.equal(svg.match(/class="q-lit" d="([^"]*)"/)[1].match(/M/g).length, 13);
 });
 
+test('the four collections have a cloth for the Songbook, and no place on the quilt', () => {
+  const cloths = NON_ALBUM.map((a) => quiltSwatch(a, '#123456'));
+  for (const [i, svg] of cloths.entries()) {
+    assert.doesNotMatch(svg, /#123456|NaN|undefined/, NON_ALBUM[i]);
+    assert.ok(!STUDIO_ALBUMS.includes(NON_ALBUM[i]));
+  }
+  assert.equal(new Set(cloths.map((svg) => svg.replace(/ id="[^"]*"|url\([^)]*\)/g, ''))).size, NON_ALBUM.length);
+  assert.match(quiltSwatch('An album still to come', '#123456'), /fill="#123456"/, 'plain cotton till it has one');
+});
+
 test('no two drawings share an id, and every clip that is used exists', () => {
-  const html = quiltSVG(board(5), 572) + quiltSVG(board(5), 326) + STUDIO_ALBUMS.map((a) => quiltScrap(entry(a, 5)) + quiltSwatch(a)).join('');
+  const html = quiltSVG(board(5), 572) + quiltSVG(board(5), 326) + STUDIO_ALBUMS.map((a) => quiltScrap(entry(a, 5)) + quiltSwatch(a)).join('') + NON_ALBUM.map((a) => quiltSwatch(a)).join('');
   const ids = [...html.matchAll(/ id="([^"]+)"/g)].map((m) => m[1]);
   assert.equal(new Set(ids).size, ids.length);
   for (const [, id] of html.matchAll(/url\(#([^)]+)\)/g)) assert.ok(ids.includes(id), id);

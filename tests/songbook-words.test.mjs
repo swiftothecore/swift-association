@@ -156,12 +156,13 @@ test("Left and Right walk the letters that have words, and stop at the ends", ()
 
 test('the list on show is written in the page\'s own entry, and comes back with it', () => {
   const history = { state: { panel: 'songbook' }, replaceState(s) { this.state = s; } };
-  const was = { songbookTab: 'words', sbLetter: '', sbWord: 'advice', sbShow: 'bare', sbVisit: 'all' };
+  const was = { songbookTab: 'words', sbLetter: '', sbWord: 'advice', sbShow: 'bare', sbVisit: 'all',
+    songbookBackTab: 'words', songbookBackAlbum: null, songbookBackScrollY: 395 };   // and the door, or a reload came back to another one
   const env = { ...was, history, routing: true, currentRouteSlug: () => 'songbook' };
   lift('../../js/app.js', ['keepSbPlace', 'takeSbPlace'], env);
   env.keepSbPlace();
   assert.equal(history.state.panel, 'songbook');
-  Object.assign(env, { songbookTab: 'songs', sbWord: '', sbShow: 'answered' });
+  Object.assign(env, { songbookTab: 'songs', sbWord: '', sbShow: 'answered', songbookBackTab: 'songs', songbookBackAlbum: 'Red', songbookBackScrollY: 0 });
   env.takeSbPlace();
   assert.deepEqual(Object.fromEntries(Object.keys(was).map((k) => [k, env[k]])), was);
 });

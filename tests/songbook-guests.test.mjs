@@ -197,10 +197,10 @@ test("a guest's page counts loose songs toward the whole, and never as records",
 test("the list says what the guests are and where to play them, until the first song of anybody's", () => {
   const draw = (over = {}) => {
     const body = { innerHTML: "", querySelectorAll: () => [] }, door = { addEventListener: (_, fn) => { door.press = fn; } }, went = [];
-    const env = { GUESTS, guestSongList: GUEST_SONGS, escapeHtml, songbookTabs: () => "", guestPens: () => "", guestChipHTML: () => "", guestSegs: () => "", guestOldNote: () => "OLD NOTE", sbBox: () => "",
+    const env = { GUESTS, guestSongList: GUEST_SONGS, escapeHtml, fmtN: String, songbookTabs: () => "", guestPens: () => "", guestChipHTML: () => "", guestSegs: () => "", guestOldNote: () => "OLD NOTE", sbBox: () => "",
       guestBook: (g) => ({ g, got: 0, old: false, total: g.songCount, albums: [{ ink: "#000" }], ...over[g.id] }), openGuestShelf: (from) => went.push(from),
       $: (id) => (id === "songbookBody" ? body : id === "sbToShelf" && body.innerHTML.includes(id) ? door : null) };
-    lift(APP, ["renderGuestList", "sbCountHTML"], env).renderGuestList();
+    lift(APP, ["renderGuestList", "sbCountHTML", "sbHeadHTML"], env).renderGuestList();
     door.press?.();
     return { html: body.innerHTML, went };
   };
@@ -211,6 +211,9 @@ test("the list says what the guests are and where to play them, until the first 
   const old = draw({ beyonce: { old: true } }).html;
   assert.doesNotMatch(old, /sbToShelf/, "somebody who has played them has a note of their own");
   assert.match(old, /OLD NOTE/);
+  // The strip at the head counts their songs alone, over all nine.
+  const all = GUESTS.reduce((n, g) => n + g.songCount, 0);
+  assert.match(draw({ beyonce: { got: 30 } }).html, new RegExp(`<b>30</b> / ${all} .*<b>${Math.floor(3000 / all)}%</b>`));
   // Beside a name there is room for the tick and the number, and "found" is only said aloud.
   const olivia = GUESTS.find((g) => g.id === "olivia-rodrigo");
   assert.match(draw({ "olivia-rodrigo": { got: olivia.songCount } }).html, new RegExp(`all ${olivia.songCount}<span class="sr-only"> found</span>`));

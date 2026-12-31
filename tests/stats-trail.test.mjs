@@ -13,6 +13,17 @@ test("browser back off a blot's Songbook is Stats, and then the front page", () 
   assert.deepEqual(t.back(), ["start", "/"]);
 });
 
+test("the stamp of words on Stats opens the Songbook at Words, and is where back puts the keyboard", () => {
+  const t = tab();
+  t.stats();
+  t.env.openSongbook("stats", undefined, false, null, "words");
+  assert.deepEqual([...t.settle(), t.env.songbookTab], ["songbook", "/songbook", "words"]);
+  assert.deepEqual(t.back(), ["stats", "/stats"]);
+  t.env.openSongbook("stats", "evermore");
+  assert.equal(t.env.songbookTab, "songs", "every other door is about her songs");
+  assert.match(source, /querySelector\(songbookBackTab === "words" \? "\.stp-ps-door" :/);
+});
+
 test("the Songbook's own way back leaves nothing behind for Stats' to trip on", () => {
   const t = tab();
   t.stats();
