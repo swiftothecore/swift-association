@@ -20,7 +20,7 @@ function releaseCtx(on, over = {}) {
   const env = {
     saved, earnedAchievements: {}, newlyUnlocked: ["own-charm"], newlyFound: [], dailySealHeld: [], printed: null,
     ACH_BY_ID: { "held-charm": {}, "own-charm": {} }, CHALLENGE_ACH_IDS: new Set(), HELD_POLAROID: "polaroid:", HELD_STICKER: "sticker:", HELD_SKILL: "skill:",
-    devNoLog: false, challengeRunActive: false, dailySealHolding: false, dailyRunDate: null, gameType: "classic",
+    currentAchId: (id) => id, devNoLog: false, challengeRunActive: false, dailySealHolding: false, dailyRunDate: null, gameType: "classic",
     bonusGame: null, bonusEnded: false, Object, Date, Array,
     dailyResultIsSealed: () => false, activeScreenName: () => on,
     dailyPlayedDates: () => ({ "2026-12-18": 13 }), loadDailyResult: (d) => saved[d], saveDailyResult: (d, r) => { saved[d] = r; },
@@ -126,12 +126,12 @@ test("the goal for the longest record deals the longest record", async () => {
     buildAlbumSheet: (a) => ({ total: { Red: 30, Midnights: 22, Lover: 18 }[a] }),
     resolveRandomDifficulty: (e) => { e.album ||= "Lover"; }, dispatchRandom: (e) => { dealt.push(e.album); },
   };
-  lift(APP, ["playGoal", "goalDoor", "goalDestLabel", ...(app.includes("\nfunction longestTrackAlbum(") ? ["longestTrackAlbum"] : [])], env);
+  lift(APP, ["playGoal", "goalDoor", "goalEarn", "goalDestLabel", ...(app.includes("\nfunction longestTrackAlbum(") ? ["longestTrackAlbum"] : [])], env);
   await env.playGoal();
   assert.deepEqual(dealt, ["Red"]);
 });
 
-const plate = (id) => lift(APP, ["goalCardHTML", "goalPlateHTML", "goalDoor"], {
+const plate = (id) => lift(APP, ["goalCardHTML", "goalPlateHTML", "goalDoor", "goalEarn", "charmDesc"], {
   currentGoal: () => ACH_BY_ID[id], earnedAchievements: {}, goalEntries: () => [], goalPool: () => [], ACH_GROUPS: [], ACHIEVEMENTS: Object.values(ACH_BY_ID), escapeHtml: String,
 }).goalCardHTML();
 

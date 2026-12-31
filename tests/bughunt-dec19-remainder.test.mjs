@@ -17,7 +17,7 @@ const run = (env, src) => new Function("env", `with (env) {${src}}`)(env);
 
 test("a Daily picked up again still knows what its early pages found", () => {
   const helpers = ["runFindsSnapshot", "restoreRunFinds"].filter(has);
-  const env = { newlyUnlocked: ["streak-5", "gone"], newlyFound: [{ kind: "polaroid", id: "seven" }], earnedAchievements: { "streak-5": "x" },
+  const env = { currentAchId: (id) => id, newlyUnlocked: ["streak-5", "gone"], newlyFound: [{ kind: "polaroid", id: "seven" }], earnedAchievements: { "streak-5": "x" },
     roundResults: [true], roundAlbums: [], roundWords: [], roundSongs: [], roundVerseTier: [], roundTimes: [], roundRejects: [],
     roundTyped: [], roundFirstPick: [], usedWords: [], recentEras: [], roundAnswerAlbums: [], verseKeepsake: [], lyricAnswerSongs: [] };
   const fns = lift(APP, ["dailyProgressSnapshot", ...helpers], env);

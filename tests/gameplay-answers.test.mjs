@@ -104,7 +104,7 @@ test('Ultra takes most of a title at zero, only when it opens one song', () => {
 
 test('what was never sent earns nothing for being sent, or for beating the clock', () => {
   const submit = liftSource(APP, 'submitAnswer');
-  for (const test of ['remaining < 1 && !atTheBell', 'remaining < 0.5 && !atTheBell', 'remaining < 0.01 && !atTheBell', 'if (!isTimeout && !bell) {']) assert.ok(submit.includes(test), test);
+  for (const test of ['remaining < 1 && !atTheBell', 'remaining < 1 && !atTheBell && !clockSent', 'remaining < 0.01 && !atTheBell', 'if (!isTimeout && !bell) {']) assert.ok(submit.includes(test), test);
   assert.match(submit, /unlock\("time-out-with-right-answer-typed"\);   \/\/ The Words I Held Back/);
 });
 

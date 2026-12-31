@@ -151,6 +151,8 @@ test('an old Daily that kept no titles says its pages were missed, and a hostile
   const { normalizeDailyBracelet } = lift(APP, 'normalizeDailyBracelet', env);
   assert.deepEqual(normalizeDailyBracelet({ roundResults: [false] }, '2026-12-01').wrote, []);
   assert.deepEqual(normalizeDailyBracelet({ bracelet: { results: [false, false, false], wrote: ['Style', '', { x: 1 }] } }, '2026-12-01').wrote, ['Style', '', null]);
+  const kept = [{ line: 'a', tier: 'verse', short: true }, { line: 'b', tier: 'verse' }];
+  assert.deepEqual(normalizeDailyBracelet({ bracelet: { results: [true, true], verseKeepsake: kept } }, '2026-12-31').verseKeepsake.map((k) => !!k.short), [true, false], 'a verse short of its last line is not called whole when the day is opened again');
 });
 
 test('the list says what was written, that the page ran out, was passed, or was only missed', () => {

@@ -10,7 +10,7 @@ function storage() {
   return { getItem: (key) => values.get(key) ?? null, setItem: (key, value) => values.set(key, value), removeItem: (key) => values.delete(key) };
 }
 function checkpointHarness(navigation = 'reload') {
-  const stats = [], tally = [], unfinished = [];
+  const stats = [], tally = [], unfinished = [], pages = [];
   const context = vm.createContext({ sessionStorage: storage(), localStorage: storage(),
     performance: { getEntriesByType: () => [{ type: navigation }] },
     runFolded: false, runProgressId: 'tab:run', TAB_ID: 'tab', gameType: 'classic', runCarry: null,
@@ -18,9 +18,10 @@ function checkpointHarness(navigation = 'reload') {
     roundWords: ['love', 'blue'], score: 1, gameMaxStreak: 1, boardMode: () => 'easy',
     updateStats: (...args) => stats.push(args), recordGameTally: (rounds) => tally.push(rounds), recordWordSongs: () => {},
     noteUnfinished: (...args) => unfinished.push(args),
+    leftPageCounts: () => ({ rounds: 2, correct: 1 }), leaveGrudgesSettled() {}, recordUnfinishedPages: (counts) => pages.push({ ...counts }),
   });
   vm.runInContext(section('const RUN_CHECKPOINT_KEY', '// Keep what a run left part-way found'), context);
-  return { context, stats, tally, unfinished, run: (code) => vm.runInContext(code, context) };
+  return { context, stats, tally, unfinished, pages, run: (code) => vm.runInContext(code, context) };
 }
 
 test('background checkpoints do not bank a live run; reload recovers its earned pages once', () => {
@@ -39,6 +40,7 @@ test('background checkpoints do not bank a live run; reload recovers its earned 
   h.context.sessionStorage.setItem('swiftSongAssociation.runCheckpoint', saved);
   assert.equal(h.run('recoverRunProgress()'), false);
   assert.equal(h.unfinished.length, 1);
+  assert.deepEqual(h.pages, [{ rounds: 2, correct: 1 }], "its pages count, once");
 });
 
 test('normal finish consumes recovery checkpoint without banking a second partial game', () => {

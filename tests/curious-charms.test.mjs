@@ -29,12 +29,10 @@ const IDS = ["submit-own-signature", "submit-delicate-chant", "submit-taylor-swi
   "find-404-page", "throw-dice-13-times-without-playing", "tap-same-secret-charm-13-times", "visit-every-graveyard-plot",
   "flip-day-and-night-13-times", "search-word-she-never-sang", "read-whole-glossary"];
 
-test("all fifteen are secret, filed, and left out of Is It Over Now?", () => {
-  const app = read("js/app.js"), hidden = app.slice(app.indexOf("const HIDDEN_ACH_IDS"), app.indexOf("const META_ACH"));
+test("all fifteen are secret and filed", () => {
   for (const id of IDS) {
     assert.ok(ACH_BY_ID[id]?.secret, id);
     assert.ok(ACH_GROUP_OF[id], id);
-    assert.ok(!hidden.includes(`"${id}"`), id);
   }
 });
 
@@ -97,7 +95,7 @@ test("thirteen running means the same thing thirteen times, and a break starts a
 
 const APP = "../../js/app.js";
 test("what was found off the page is handed over once, and waits when it cannot be", () => {
-  const env = { FOUND_KEY, FOUND_CHARMS: { lost: "find-404-page", neverSang: "search-word-she-never-sang" }, earnedAchievements: {}, JSON, Object, localStorage };
+  const env = { pageLeft: false, ACH_BY_ID: {}, FOUND_KEY, FOUND_CHARMS: { lost: "find-404-page", neverSang: "search-word-she-never-sang" }, earnedAchievements: {}, JSON, Object, localStorage };
   let open = false;
   env.unlock = (id) => { if (open) env.earnedAchievements[id] = "now"; };
   const { claimFound } = lift(APP, "claimFound", env);

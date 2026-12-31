@@ -117,18 +117,18 @@ test("Finally Clean needs a run that actually offered the hint ladder", () => {
   assert.match(statement('unlock("perfect-13-no-hints-used")'), /runOfferedHints\(\)/);
 });
 
-test("Knowing All The Words refuses a Lyric Lover win that leaned on a fuzzy line", () => {
+test("Knowing All The Words goes by the page's own word-perfect, and refuses a line with a word out", () => {
   // The premise: a whole line typed with one slip still grades "perfect" on coverage alone.
   const g = lift(vm.createContext({ RECALL_TIER_MIN_WORDS: 3, RECALL_GOOD: 0.5, RECALL_PERFECT: 0.9, WHOLE_VERSE_LINES: 4 }), "gradeSpanOn");
   assert.equal(g.gradeSpanOn("we are never ever gettin back togther", "we are never ever gettin back together", 1).tier, "perfect");
   const earned = [];
   const c = vm.createContext({
-    rewardRun: true, c: { rule: "verse" }, won: true, score: 8, gameVersePerfect: 8, gameFuzzyMatches: 1,
+    rewardRun: true, c: { rule: "verse" }, won: true, score: 8, gameVersePerfect: 7,
     verseKeepsake: [{ out: 0 }, { out: 1 }], unlock: (id) => earned.push(id),
   });
   vm.runInContext(statement('unlock("win-lyric-lover-all-lines-word-perfect")'), c);
   assert.deepEqual(earned, []);
-  c.gameFuzzyMatches = 0;
+  c.gameVersePerfect = 8;
   vm.runInContext(statement('unlock("win-lyric-lover-all-lines-word-perfect")'), c);
   assert.deepEqual(earned, [], "a line one word out counts for the card, and is still not word-perfect");
   c.verseKeepsake = [{ out: 0 }];

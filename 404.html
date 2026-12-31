@@ -27,7 +27,7 @@
     : slug === 'infinite' || slug === 'same' ? '/?' + slug
     : slug === 'daily' ? '/' : null;
   if (!to) {
-    // A Wrong Turn, a charm in the game, which hands it over when it is next open. The key is
+    // Every Dead-End Street, a charm in the game, which hands it over when it is next open. The key is
     // FOUND_KEY in js/config.js. The file opened by its own name is not a wrong turn.
     if (slug && slug !== '404.html') try {
       var found = JSON.parse(localStorage.getItem('swiftSongAssociation.found')) || {};

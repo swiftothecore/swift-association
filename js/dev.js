@@ -63,7 +63,7 @@ function auditAchievementIdSources(config, app) {
   const appRefs = [];
   captures(app, /\bunlock\(\s*["']([a-z0-9-]+)["']\s*\)/g)
     .forEach((id) => appRefs.push({ id, source: "unlock()" }));
-  ["HIDDEN_ACH_IDS", "META_ACH"].forEach((name) => {
+  ["ONCE_SECRET", "META_ACH"].forEach((name) => {
     literalArray(name).forEach((id) => appRefs.push({ id, source: name }));
   });
   captures(app, /ACH_BY_ID\[\s*["']([a-z0-9-]+)["']\s*\]/g)
@@ -1486,9 +1486,9 @@ export function initDev(api) {
         btn("jump to next", () => { const r = api.guestday.button(); showDate(r.date); toast(`${r.date}: ${r.guest}, ${r.finish}`); }))));
 
   // ---- Custom mode / breadth -------------------------------------------------
-  // The calendar row is the one that can't be waited out: a seven-day streak is a real week and
+  // The calendar row is the one that can't be waited out: thirteen days is a real fortnight and
   // all twelve months is a real year, so the seeder is the only way those charms get tested.
-  const daysN = num(7);
+  const daysN = num(13);
   const streakN = num(50);
   body.append(section("custom / breadth",
     row(btn("open custom", () => api.custom.open()), btn("play active", () => api.custom.play()),
@@ -1499,16 +1499,11 @@ export function initDev(api) {
         btn("week all", () => { api.breadth.weekAll(); toast("all weekdays marked"); }),
         btn("reset breadth", () => { api.breadth.reset(); toast("breadth reset"); }, "warn")),
     row("seed last", daysN, "days",
-        btn("seed", () => { const r = api.breadth.seedDays(+daysN.value); toast(`${r.days} days · streak ${r.streak} · ${r.months.length}/12 months`); }),
+        btn("seed", () => { const r = api.breadth.seedDays(+daysN.value); toast(`${r.days} days · ${r.months.length}/12 months`); }),
         btn("dates", () => { console.log("[dev] dates", api.breadth.dates()); toast("date ledger in console"); })),
     row("cross-game streak", streakN,
         btn("set", () => toast(`streak = ${api.metrics.setStreak(+streakN.value)}`)),
         btn("metrics", () => { console.log("[dev] metrics", api.metrics.all()); toast("metrics in console"); })),
-    row("mug taps",
-        btn("+100", () => toast(`mug taps = ${api.metrics.setMug(api.metrics.mug() + 100)}`)),
-        btn("999", () => toast(`mug taps = ${api.metrics.setMug(999)}`)),
-        btn("1000", () => toast(`mug taps = ${api.metrics.setMug(1000)}`)),
-        btn("reset mug", () => toast(`mug taps = ${api.metrics.setMug(0)}`), "warn")),
     row("coffee raft",
         btn("reshuffle", () => toast(`${api.mug.raft()} bubbles dealt`)),
         btn("pop one", () => api.mug.pop()),

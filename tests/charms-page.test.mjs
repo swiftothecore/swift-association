@@ -32,7 +32,7 @@ test("a goal with no open door is only pinned when nothing else is left", () => 
   assert.ok(draw("streak-5", { open: () => false }), "with every door shut there is still a goal, not an empty card");
 });
 
-const door = (id, mode = "medium", entries) => lift(APP, ["goalDoor", "goalDestLabel", "goalEntries", "goalDoors"], {
+const door = (id, mode = "medium", entries) => lift(APP, ["goalDoor", "goalEarn", "goalDestLabel", "goalEntries", "goalDoors"], {
   MODES, poolOf: (m) => m.pool, MODE_ORDER, BONUS_GAMES, RANDOM_CATEGORIES, CUSTOM_GOAL_LEVERS: {}, Math, loadMode: () => MODES[mode], bonusTimed: (g) => !!(g && g.timed),
   loadRecords: () => [], TOTAL_ROUNDS: 13,
   buildRandomPool: () => entries || [...MODE_ORDER.map((m) => ({ cat: "difficulty", mode: m })), ...["album", "challenge", "infinite"].map((cat) => ({ cat })),
@@ -43,7 +43,8 @@ test("the goal's button names the run it opens, and it is the player's own diffi
   assert.equal(door("streak-5", "hard").label, "play Hard");
   assert.equal(door("streak-5", "hard").entry.mode, "hard");
   // On a clock charm a Relaxed player goes to the nearest mode that has one.
-  assert.equal(door("answer-under-2s", "relaxed").label, "play Easy");
+  assert.equal(door("finish-with-no-timeouts", "relaxed").label, "play Easy");
+  assert.equal(door("answer-under-2s", "relaxed").label, "play Relaxed", "a second is a second without one");
   assert.equal(door("streak-3-rare-words-no-ultra", "ultra").entry.mode, "hard");
   assert.equal(door("perfect-13-ultra", "easy").label, "play Ultra");
   assert.equal(door("first-game-finished", "ultra").label, "play Relaxed");
@@ -78,7 +79,7 @@ test("a charm that only Classic or the Daily can award says so", () => {
   const at = {};
   lines.forEach((l, i) => { for (const m of l.matchAll(/unlock\("([a-z0-9-]+)"/g)) (at[m[1]] ||= []).push(i); });
   const only = ACHIEVEMENTS.filter((a) => at[a.id] && at[a.id].every((i) => i > start && i < end));
-  assert.ok(only.length >= 34);
+  assert.ok(only.length >= 33);
   for (const a of only) assert.match(a.desc, /Classic/, `${a.id} pays out in Classic or the Daily and does not say so`);
 });
 
@@ -108,7 +109,7 @@ test("the drawer holds a seal for every secret and gives away nothing about them
     drawerSeal: () => "<seal>", achThemeMarkHTML: () => "", escapeHtml: String, Array }).achDrawerHTML();
   assert.equal(html.split("<seal>").length - 1, ACHIEVEMENTS.filter((a) => a.secret).length);
   for (const a of ACHIEVEMENTS.filter((x) => x.secret)) assert.ok(!html.includes(a.name) && !html.includes(a.desc));
-  assert.match(html, /18<span class="sr-only"> secret charms/);
+  assert.match(html, new RegExp(`${sealed("bonus")}<span class="sr-only"> secret charms`));
 });
 
 test("a finished theme is ticked and any other says how many of its charms are yours", () => {

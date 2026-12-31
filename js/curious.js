@@ -42,7 +42,7 @@ export function curiousLine(raw, { name = "", songs = [], albums = [], guest = f
   if (backwardsTitle(line, songs)) out.push("submit-title-backwards");
   if (!guest) {
     const said = normalizeTitle(line);
-    // Her first album is her own name, which is Hey, It's Me's and not a second charm for one line.
+    // Her first album is her own name, which is You Look Like Taylor Swift's and not a second charm for one line.
     if (albums.some((a) => a !== "Taylor Swift" && normalizeTitle(a) === said) &&
         !songs.some((s) => normalizeTitle(s.title) === said)) out.push("submit-album-that-is-no-song");
   }

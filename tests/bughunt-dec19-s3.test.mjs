@@ -228,7 +228,7 @@ test('the Challenges shelf hands a keyboard its tape and its pin back, and leave
       .some((n) => b.hasAttribute(n) && sel === `[${n}="${b.getAttribute()}"]`)) || null,
   };
   const CHALLENGES = [{ id: 'a', name: 'A', tapes: 1 }, { id: 'b', name: 'B', tapes: 2 }];
-  const env = { document: doc, CSS: { escape: String }, $: (id) => (id === 'challengesBody' ? root : null), escapeHtml, CHALLENGES,
+  const env = { document: doc, CSS: { escape: String }, $: (id) => (id === 'challengesBody' ? root : id === 'challCharmsBtn' ? { addEventListener() {} } : null), escapeHtml, CHALLENGES,
     CHALLENGE_BY_ID: Object.fromEntries(CHALLENGES.map((c) => [c.id, c])), byShelf: (l) => l.slice(), TAPE_WORD: {},
     loadChallengeTokens: () => ({ balance: 0 }), challengeRecord: () => ({}), challengeUnlocked: () => true,
     challSelectedId: 'a', challTape: null, challTapePicks: {}, toggleChallengePin: () => true,

@@ -129,7 +129,7 @@ test('the Stats pass paged back to this month follows the month again', () => {
   assert.equal(env.statsCalendarMonth, null);
 });
 
-test('Explorer only says every difficulty if it asks for every difficulty', () => {
+test('Down Different Roads only says every difficulty if it asks for every difficulty', () => {
   const { desc } = ACHIEVEMENTS.find((a) => a.id === 'play-every-required-mode');
   const asksAll = MODE_ORDER.every((m) => EXPLORER_TOKENS.includes('classic:' + m));
   assert.equal(asksAll, false);

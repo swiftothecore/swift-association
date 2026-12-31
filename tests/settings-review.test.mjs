@@ -34,7 +34,7 @@ function notebook() {
   put(ACH_KEY, { "perfect-13": "2026-11-17", "first-game-finished": "2026-11-02" });
   put(STATS_KEY, { played: 9, best: 12 }); put(`${STATS_KEY}.hard`, { played: 4, best: 7 }); put(`${STATS_KEY}.inf-3lives-easy`, { played: 6, best: 30 });
   put(`${config.RECORDS_KEY}.hard`, [{ score: 7, date: "2026-11-01" }]); put(HISTORY_KEY, [{ s: 9, m: "hard", d: "2026-11-01T10:00:00Z" }]);
-  put(config.METRICS_KEY, { roundsTotal: 40, mugSips: 12, correctRunStreak: 5, marksTapped: { charms: 1 } });
+  put(config.METRICS_KEY, { roundsTotal: 40, correctRunStreak: 5, marksTapped: { charms: 1 } });
   put(`${config.DAILY_KEY}.2026-11-16`, { score: 11, revealed: false }); put(config.DAILY_STREAK_KEY, { current: 3, best: 5, lastPlayed: "2026-11-16" });
   put(SETTINGS_KEY, { theme: "dark", countdownSecs: 8, playerName: "Rebekah", hideDailyScore: true, masteryTape: "gingham" });
   return ledger(["hof", "stats", "ach", "tally", "daily", "settings", "all"], {
@@ -121,7 +121,7 @@ test("a second line erased takes the first one's undo, and gives back only its o
   led.row("ach").click();
   assert.deepEqual(everything(), between, "back to how it stood between the two");
   assert.notDeepEqual(everything(), before);
-  assert.equal(JSON.parse(localStorage.getItem(config.METRICS_KEY)).mugSips, 12, "the taps toward a charm are the charms' and come back with them");
+  assert.deepEqual(JSON.parse(localStorage.getItem(config.METRICS_KEY)).marksTapped, { charms: 1 }, "the pokes toward a charm are the charms' and come back with them");
 });
 
 test("closing the menu is what makes a void final", () => {

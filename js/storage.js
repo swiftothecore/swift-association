@@ -8,7 +8,7 @@ import {
   BREADTH_KEY, WEEKDAYS_KEY, DATES_KEY, EXPLORER_TOKENS, RANDOM_KEY, GOAL_KEY, ACH_FOLD_KEY,
   DAY_TYPES_KEY, DICE_KEY, SHELF_TYPES,
   SETTINGS_KEY, METRICS_KEY, FOUND_KEY, APP_PREFIX, DEFAULT_SETTINGS,
-  CHALLENGES_KEY, CHALLENGE_TOKENS_KEY,
+  CHALLENGES_KEY, BASE_WIN_KEY, CHALLENGE_TOKENS_KEY, MEAN_GRUDGE,
   ALBUM_FOCUS_KEY, ALBUM_FOCUS_TARGET, DIFF_RANK,
   ADAPTIVE_LEGACY_KEY, STATS_TAB_LEGACY_KEY,
   GUEST_KEY, GUEST_SONGS_KEY, GUEST_TARGET, LINEUP_KEY, LINEUP_DEAL_KEY,
@@ -106,6 +106,13 @@ export function noteUnfinished(score, mode) {
 }
 
 /* ---------- Achievements ---------- */
+// The id a charm goes by now, for one written down before it was renamed (a pinned goal, a sealed Daily, an old backup).
+// Some have been renamed twice.
+export function currentAchId(id) {
+  let now = id;
+  for (let i = 0; i < 9 && Object.prototype.hasOwnProperty.call(ACH_ID_MIGRATIONS, now); i++) now = ACH_ID_MIGRATIONS[now];
+  return now;
+}
 export function loadAchievements() {
   try {
     const raw = localStorage.getItem(ACH_KEY);
@@ -274,6 +281,19 @@ export function challengeRecord(id, state = loadChallengeState()) {
     // Carry it forward so an already-earned seven-run return is never erased by the rename.
     returnRuns: e.returnRuns || e.earnest || 0, runs: e.runs || 0, pinned: !!e.pinned,
   };
+}
+// I Search For Your Dark Side: the challenge the last game won, for the game started straight after it to
+// ask about. Taken as it is read, so whatever starts next uses it up. Kept here and not in memory, so
+// a reload on the results page costs nothing, and a game started in another tab still comes in between.
+export function saveBaseWin(id) {
+  try { localStorage.setItem(BASE_WIN_KEY, id); } catch (e) { /* ignore */ }
+}
+export function takeBaseWin() {
+  try {
+    const id = localStorage.getItem(BASE_WIN_KEY);
+    if (id !== null) localStorage.removeItem(BASE_WIN_KEY);
+    return id || "";
+  } catch (e) { return ""; }
 }
 // The challenge wallet, seeded with one starting token on first read (persisted on first save).
 // Retired persistence tickets convert one-for-one on read. The next wallet write drops the old
@@ -533,7 +553,7 @@ export function purgeAdaptive() {
     if (hit) saveAchievements(earned);
   } catch (e) { /* ignore */ }
 
-  // Ledger tokens: the Explorer breadth token and the randomiser's playedness token. Both
+  // Ledger tokens: the Down Different Roads breadth token and the randomiser's playedness token. Both
   // are keyed by a token string no live code emits any more, so they'd linger forever.
   for (const [key, token] of [[BREADTH_KEY, "adaptive"], [RANDOM_KEY, "adaptive"]]) {
     try {
@@ -880,7 +900,7 @@ export function shelfTypesPlayed(o = loadTypesPlayed()) {
   return SHELF_TYPES.filter((t) => o[t]).length;
 }
 
-/* ---------- Game types played TODAY (for "Every Single Day") ----------
+/* ---------- Game types played TODAY (for "A Busy Day Today") ----------
    Value: { d: "YYYY-MM-DD", types: { [type]: true } }. Kept one day deep: a record whose
    date isn't today is thrown away and started again rather than merged, which is what makes
    this a sitting rather than a lifetime. The date is passed in (never read off `new Date`
@@ -924,11 +944,11 @@ export function markDicePick() {
   return n;
 }
 
-/* ---------- Modes ever played (for "Explorer") ---------- */
+/* ---------- Modes ever played (for "Down Different Roads") ---------- */
 // Finer-grained than TYPES_KEY, which only knows classic/infinite/daily. A token is one
-// way the game can be played: "classic:hard", "inf-sudden:ultra", "custom".
-// EXPLORER_TOKENS lists the set Explorer wants; anything else recorded here (lyricist,
-// daily) is harmless breadth we simply don't ask for.
+// way the game can be played: "classic:hard", "inf-sudden:ultra".
+// EXPLORER_TOKENS lists the set Down Different Roads wants; anything else recorded here (lyricist,
+// daily, and the custom an older notebook holds) is harmless breadth we simply don't ask for.
 // Value: { [token]: true }
 export function loadModesSeen() {
   return readBoard(BREADTH_KEY);
@@ -941,7 +961,7 @@ export function markModeSeen(token) {
   writeJSON(BREADTH_KEY, o);
   return o;
 }
-// Has every Explorer token been seen?
+// Has every Down Different Roads token been seen?
 export function hasExploredEverything(seen = loadModesSeen()) {
   return EXPLORER_TOKENS.every((t) => seen[t]);
 }
@@ -1005,18 +1025,6 @@ export function distinctDaysPlayed(led = loadDatesPlayed()) { return Object.keys
 export function hasPlayedEveryMonth(led = loadDatesPlayed()) {
   for (let m = 1; m <= 12; m++) if (!led.months[String(m)]) return false;
   return true;
-}
-// Length of the run of consecutive days ending on `iso` (0 if that day wasn't played).
-// Walks the date at local noon, so neither a DST shift nor a timezone past UTC+12 can roll a
-// step onto its neighbour, hence the local field read rather than toISOString, which would
-// hand back the previous day for anyone east of UTC+12.
-export function dayStreakEnding(iso, led = loadDatesPlayed()) {
-  if (!led.days[iso]) return 0;
-  const key = (d) => d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0");
-  let n = 0;
-  const d = new Date(iso + "T12:00:00");
-  while (led.days[key(d)]) { n++; d.setDate(d.getDate() - 1); }
-  return n;
 }
 // Clear the breadth stores (dev tool; resetAchievements sweeps them too).
 export function resetBreadth() {
@@ -1082,7 +1090,7 @@ export function resetRandomSeen() {
 export function loadGoal() {
   try {
     const raw = localStorage.getItem(GOAL_KEY);
-    if (raw) { const o = JSON.parse(raw); if (o && typeof o === "object" && o.id) return o; }
+    if (raw) { const o = JSON.parse(raw); if (o && typeof o === "object" && o.id) return { ...o, id: currentAchId(o.id) }; }
   } catch (e) { /* ignore */ }
   return null;
 }
@@ -1197,6 +1205,24 @@ export function nemesisWord(tally = loadSongTally()) {
     if (count > (caught[key] || 0) && (!worst || count > worst.count)) worst = { key, count, again: !!caught[key] };
   }
   return worst;
+}
+
+// What a game answered that had beaten the player before it, asked before the game goes into the tally.
+// `nemesis` is a grudge of MEAN_GRUDGE misses or more settled: the word on the Stats clipping. The word missed
+// most of all counts too, caught or not: it was the nemesis until the nemesis learned to move on, and a player
+// part-way to the charm was after that one. `missed` is any word that has ever won.
+export function grudgesSettled(rounds, before = loadSongTally()) {
+  const most = Object.entries(before.misses).reduce((worst, [key, count]) => !worst || count > worst.count ? { key, count } : worst, null);
+  const grudges = [nemesisWord(before), most].filter((g) => g && g.count >= MEAN_GRUDGE);
+  const right = rounds.filter((r) => r.correct && r.word);
+  return { nemesis: right.some((r) => grudges.some((g) => g.key === r.word)), missed: right.some((r) => before.misses[r.word] >= 1) };
+}
+// The same for a game nobody is playing any more, put into the tally as a page opens or a day goes by, when
+// there is nothing on screen to give a charm to. It is left as a flag for the game's next look (claimFound).
+export function leaveGrudgesSettled(rounds) {
+  const { nemesis, missed } = grudgesSettled(rounds);
+  if (!nemesis && !missed) return;
+  writeJSON(FOUND_KEY, { ...readBoard(FOUND_KEY), ...(nemesis && { nemesis }), ...(missed && { missed }) });
 }
 
 /* ---------- The songs named on the guest shelf ----------
@@ -1314,19 +1340,21 @@ function settledAnswers(songs) {
 //   answerN:     count of timed rounds counted (for the average)
 //   lyricLines:  lifetime lyric lines recalled
 //   versePerfect: lifetime word-perfect-or-better lines (the verse-bonus prestige metric)
+//   wordPerfect: the same lines, less any the page said a word was out in. Only the word-perfect charms read it, and it
+//                starts from versePerfect, so a notebook from before it was kept has lost nothing
 //   wholeVerses:  lifetime whole-verse (WHOLE_VERSE_LINES-line) recalls
 //   bestVerseBonus: most verse-bonus points earned in a single game
 //   roundsTotal / roundsCorrect: lifetime rounds played / answered right (accuracy)
+//   pagesLeft: how many of those pages were in games left before their end (recordUnfinishedPages)
 //   dailyPlayed / dailyPerfect:  lifetime daily challenges finished / perfected
 //   noTimeoutStreak: consecutive non-infinite games finished with zero timeouts
 //   correctRunStreak: correct answers in a row ACROSS game boundaries (see bumpCorrectRunStreak)
-//   mugSips: lifetime taps on the desk mug
 //   marksTapped: { [markKind]: true } for each page-header mark poked, lifetime
 export function loadMetrics() {
-  const d = { fastestMs: null, answerSumMs: 0, answerN: 0, lyricLines: 0, versePerfect: 0, wholeVerses: 0, bestVerseBonus: 0, roundsTotal: 0, roundsCorrect: 0, dailyPlayed: 0, dailyPerfect: 0, noTimeoutStreak: 0, correctRunStreak: 0, mugSips: 0, marksTapped: {}, selfTitled: {} };
+  const d = { fastestMs: null, answerSumMs: 0, answerN: 0, lyricLines: 0, versePerfect: 0, wordPerfect: 0, wholeVerses: 0, bestVerseBonus: 0, roundsTotal: 0, roundsCorrect: 0, dailyPlayed: 0, dailyPerfect: 0, noTimeoutStreak: 0, correctRunStreak: 0, marksTapped: {}, selfTitled: {} };
   try {
     const raw = localStorage.getItem(METRICS_KEY);
-    if (raw) { const o = JSON.parse(raw); if (o && typeof o === "object") return { ...d, ...o }; }
+    if (raw) { const o = JSON.parse(raw); if (o && typeof o === "object") return { ...d, ...o, wordPerfect: o.wordPerfect ?? o.versePerfect ?? 0 }; }
   } catch (e) { /* ignore */ }
   return d;
 }
@@ -1341,6 +1369,7 @@ export function recordGameMetrics(g) {
   m.roundsCorrect += g.correct || 0;
   m.lyricLines += g.lyricLines || 0;
   m.versePerfect += g.versePerfect || 0;
+  m.wordPerfect += g.wordPerfect || 0;
   m.wholeVerses += g.wholeVerses || 0;
   if ((g.verseBonus || 0) > (m.bestVerseBonus || 0)) m.bestVerseBonus = g.verseBonus;
   m.answerSumMs += g.timeSumMs || 0;
@@ -1357,6 +1386,23 @@ export function recordGameMetrics(g) {
   return m;
 }
 
+// A game left before its end, by the counts that are about pages and not about games: what was played, what was
+// right, and what was sung. It is still no finished game, so the average, the quickest, the best verse bonus, and
+// the no-timeout streak do not hear of it. `pagesLeft` is its share, so what asks for a finished game still can.
+export function recordUnfinishedPages(g) {
+  const n = (v) => Number.isFinite(v) ? Math.max(0, v) : 0;
+  const m = loadMetrics();
+  m.roundsTotal += n(g.rounds);
+  m.roundsCorrect += n(g.correct);
+  m.lyricLines += n(g.lyricLines);
+  m.versePerfect += n(g.versePerfect);
+  m.wordPerfect += n(g.wordPerfect ?? g.versePerfect);   // one put down by the version before kept no count of its own
+  m.wholeVerses += n(g.wholeVerses);
+  m.pagesLeft = (m.pagesLeft || 0) + n(g.rounds);
+  saveMetrics(m);
+  return m;
+}
+
 // The correct-in-a-row streak that survives the end of a game. Written per ANSWER rather than
 // per run, so it lives here instead of in recordGameMetrics. The same rule noTimeoutStreak
 // follows applies: some game types are INVISIBLE to it: they neither extend it nor break it,
@@ -1369,14 +1415,6 @@ export function bumpCorrectRunStreak(correct) {
   return m.correctRunStreak;
 }
 
-// One tap on the desk mug. Lifetime: a count of a thing the player did, spread
-// over as many sittings as they like. It is read on every load so an interrupted live unlock can be backfilled.
-export function bumpMugSips() {
-  const m = loadMetrics();
-  m.mugSips = (m.mugSips || 0) + 1;
-  saveMetrics(m);
-  return m.mugSips;
-}
 // The margin mark at the top of each inside page. Lifetime and set-shaped rather than a
 // count, because the feat is having touched all ten of them, in any order and across any
 // number of sittings: a tally would let ten pokes at one mark stand in for the collection.
@@ -1705,7 +1743,7 @@ export function clearDailyResult(dateStr) {
 // Only the current day's snapshot can ever be resumed. Sweep older snapshots whenever a
 // daily is opened or saved so abandoned runs do not accumulate forever. A `settled` one is not
 // abandoned: every page is answered and only its results are owed, so it waits for leftDailyDay.
-// What an abandoned day found goes into the lifetime tally on its way out, as any run left part-way
+// What an abandoned day found goes into the lifetime counts on its way out, as any run left part-way
 // does (foldRunProgress in app.js, which leaves the Daily alone because it can be picked up again).
 // This is the moment it no longer can. A day still claimed is left be, however old the claim: a
 // laptop that slept past midnight wakes with a stale one and its run still open, and folding that
@@ -1723,8 +1761,11 @@ function pruneDailyProgress(keepDateStr) {
       const at = (list, i) => (Array.isArray(list) && list[i]) || null;
       const pages = left.roundResults.map((correct, i) => ({ correct: !!correct,
         title: at(left.roundSongs, i), album: at(left.roundAlbums, i), word: at(left.roundWords, i) }));
+      leaveGrudgesSettled(pages);   // before the tally has them
       recordWordSongs(pages);
       recordGameTally(pages);
+      recordUnfinishedPages({ rounds: pages.length, correct: pages.filter((p) => p.correct).length,
+        lyricLines: left.lyricLineAnswers, versePerfect: left.gameVersePerfect, wordPerfect: left.gameWordPerfect, wholeVerses: left.gameWholeVerses });
     }
   }
 }
@@ -2088,7 +2129,7 @@ export function notebookFigures(data) {
     .reduce((n, k) => n + (Number(read(k).played) || 0), 0)
     // a Daily keeps no stats board, only its day
     + Object.keys(data).filter((k) => k.startsWith(DAILY_KEY + ".") && typeof read(k).score === "number").length;
-  const earned = new Set(Object.keys(read(ACH_KEY)).map((id) => ACH_ID_MIGRATIONS[id] || id));
+  const earned = new Set(Object.keys(read(ACH_KEY)).map(currentAchId));
   return { games, charms: ACHIEVEMENTS.filter((a) => earned.has(a.id)).length };
 }
 /* A backup can come from anybody, and the pages print a good deal of what they read back: a score, a date,
@@ -2214,15 +2255,15 @@ export function statsVoidedAt() {
   try { return localStorage.getItem(STATS_VOIDED_KEY) || ""; } catch (e) { return ""; }
 }
 export function resetStatsAll() {
-  // Three fields of the metrics object are not stats at all but the running count behind a
-  // charm (the desk mug's taps, the page marks poked, the self-titled words), and resetAchievements
-  // is the void that owns them. Wiping them here took a player's 900 taps toward The Thousandth
-  // Cup back to nothing for voiding their scores.
+  // Some fields of the metrics object are not stats at all but the running set behind a
+  // charm (the page marks poked, the self-titled words, the plots and the glossary words read), and
+  // resetAchievements is the void that owns them. Wiping them here took a player's progress toward
+  // those charms back to nothing for voiding their scores.
   const m = loadMetrics();
   removeByPrefix(STATS_KEY);
   try { localStorage.removeItem(METRICS_KEY); } catch (e) { /* ignore */ }
-  if (m.mugSips || m.gravesRead || m.glossRead || Object.keys(m.marksTapped || {}).length || Object.keys(m.selfTitled || {}).length) {
-    saveMetrics({ ...loadMetrics(), mugSips: m.mugSips || 0, marksTapped: m.marksTapped || {}, selfTitled: m.selfTitled || {},
+  if (m.gravesRead || m.glossRead || Object.keys(m.marksTapped || {}).length || Object.keys(m.selfTitled || {}).length) {
+    saveMetrics({ ...loadMetrics(), marksTapped: m.marksTapped || {}, selfTitled: m.selfTitled || {},
       ...(m.gravesRead && { gravesRead: m.gravesRead }), ...(m.glossRead && { glossRead: m.glossRead }) });
   }
   try { localStorage.setItem(STATS_VOIDED_KEY, new Date().toISOString()); } catch (e) { /* ignore */ }
@@ -2241,13 +2282,12 @@ export function resetAchievements() {
   } catch (e) { /* ignore */ }
   try { localStorage.removeItem(WORD_RECENT_KEY); } catch (e) { /* ignore */ }   // Change Of Heart's
   try { localStorage.removeItem(FOUND_KEY); } catch (e) { /* ignore */ }
-  // More ledgers that exist only for a charm, kept in the metrics object: the desk mug's taps,
-  // the page marks poked, the self-titled words and the two cross-run streaks. Left standing,
+  // More ledgers that exist only for a charm, kept in the metrics object: the page marks
+  // poked, the self-titled words, the plots and glossary words read, and the two cross-run streaks. Left standing,
   // each charm re-awards itself on the next load or the next answer.
   const m = loadMetrics();
-  if (m.mugSips || Object.keys(m.marksTapped || {}).length || Object.keys(m.selfTitled || {}).length ||
+  if (Object.keys(m.marksTapped || {}).length || Object.keys(m.selfTitled || {}).length ||
       m.gravesRead || m.glossRead || m.correctRunStreak || m.noTimeoutStreak) {
-    m.mugSips = 0;
     delete m.gravesRead;
     delete m.glossRead;
     m.marksTapped = {};

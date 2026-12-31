@@ -3,6 +3,7 @@
 import test from "node:test";
 import assert from "node:assert/strict";
 import { lift } from "./helpers/lift.mjs";
+import * as feats from "../js/charmfeats.js";
 
 const APP = "../../js/app.js";
 
@@ -154,7 +155,7 @@ function endedRun(name, { misses, songs = {}, words = {}, correct, over = {} }) 
     ...rows(words, (word) => ({ correct: true, title: null, album: null, word }))]);
   const got = [];
   const env = doubleTrouble({
-    unlock: (id) => got.push(id), noteUnfinished() {}, round: 1, runFolded: false,
+    unlock: (id) => got.push(id), noteUnfinished() {}, feats, grudgesSettled: storage.grudgesSettled, round: 1, runFolded: false,
     roundResults: [correct], roundSongs: [correct ? "Style" : null], roundAlbums: ["1989"], roundWords: ["gold"], roundMultiNamed: [],
     MEAN_GRUDGE: 5, playableWords: ["gold", "rain"], releasedSongs: () => [{ title: "Style" }, { title: "Red" }],
     topTallyEntry: (o) => { const [key, count] = Object.entries(o || {}).sort((a, b) => b[1] - a[1])[0] || []; return key ? { key, count } : null; },
@@ -179,15 +180,17 @@ test("a third miss of one word counts whichever run it falls in, a quit included
   assert.ok(!endedRun("foldRunProgress", { misses: { gold: 1 }, correct: false }).includes("miss-same-word-in-3-games"));
 });
 
-test("a quit that finds the last song, or is dealt the last word, earns the charm the songbook is showing", () => {
-  const got = endedRun("foldRunProgress", { misses: { rain: 1 }, songs: { Red: 1 }, correct: true, over: { gameType: "classic" } });
+test("a quit that finds the last song, or is dealt the five hundredth word, earns the charm the songbook is showing", () => {
+  const many = Array.from({ length: 499 }, (_, i) => "w" + i);
+  const got = endedRun("foldRunProgress", { misses: Object.fromEntries(many.map((w) => [w, 1])), songs: { Red: 1 }, correct: true,
+    over: { gameType: "classic", playableWords: ["gold", "never", ...many] } });
   assert.ok(got.includes("answer-every-catalogue-song"));
-  assert.ok(got.includes("be-dealt-every-prompt-word"));
+  assert.ok(got.includes("be-dealt-500-words"));
 });
 
-test("a challenge still keeps the charms for a run's own feats to itself", () => {
+test("a challenge left part-way that answers the nemesis earns the charms the page has just said finally over", () => {
   const got = endedRun("foldRunProgress", { misses: { gold: 5 }, correct: true });
-  assert.ok(!got.includes("answer-nemesis-word") && !got.includes("answer-word-missed-in-earlier-game"));
+  assert.ok(got.includes("answer-nemesis-word") && got.includes("answer-word-missed-in-earlier-game"));
 });
 
 /* ---------- The Out Of The Woods polaroid ---------- */

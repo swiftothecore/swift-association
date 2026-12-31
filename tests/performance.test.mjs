@@ -131,9 +131,9 @@ test('challenge rows use one fresh board snapshot and preserve pins and locks', 
   globalThis.localStorage = { getItem: () => { reads++; return JSON.stringify(board); } };
   try {
     const roster = ['a', 'b', 'c', 'd', 'locked', 'mastery'].map((id) => ({ id, name: id, tapes: 1, free: id === 'b', mastery: id === 'mastery' ? 1 : 0 }));
-    const el = { innerHTML: '', querySelectorAll: () => [], querySelector: () => null };
+    const el = { innerHTML: '', querySelectorAll: () => [], querySelector: () => null, addEventListener() {} };
     const context = vm.createContext({ CHALLENGES: roster, CHALLENGE_BY_ID: Object.fromEntries(roster.map((c) => [c.id, c])),
-      loadChallengeState, challengeRecord, checkChallengeBoardCharms() {},
+      loadChallengeState, challengeRecord, charmsLinkWords: (_theme, held) => `won ${challengeRecord('b', held).defeated}`, openAchievements() {},
       loadChallengeTokens: () => ({ balance: 1 }), challengeMasteryReached: () => false, SEALS_FROM: 3, pictureButtons: () => '', offerPicture() {}, ofNotebook() {}, sealsPicture() {},
       challSelectedId: null, challTape: null, challOpenTape: null,
       byShelf: (items) => items, MIXTAPE_INK: { 1: '#222', pinned: '#444' },

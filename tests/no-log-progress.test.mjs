@@ -13,6 +13,7 @@ function harness(noLog) {
     boardMode: () => 'easy',
     sessionStorage: { getItem: k => values.get(k) ?? null, setItem: (k, v) => values.set(k, v), removeItem: k => values.delete(k) },
     consumeRunCheckpoint: () => true, updateStats: (...args) => writes.push(args), foldCatalogue: rows => writes.push(rows),
+    leftPageCounts: () => ({}), recordUnfinishedPages: (counts) => writes.push(counts), checkGrudgeCharms: (rows) => writes.push(rows),
   });
   vm.runInContext(progress, h);
   return { h, values, writes };

@@ -69,7 +69,7 @@ test("beating a lent challenge keeps it, and losing or beating any other opens n
     const record = (id, from = st) => ({ unlocked: false, defeated: false, best: 0, ...from[id] });
     const env = { lentChallenge, loadChallengeState: () => st, saveChallengeState() {}, challengeRecord: record, DARK_SIDE_IDS: [], DARK_SIDE_MILESTONE: 5,
       CHALLENGES: [{ id: "a" }, { id: "b" }], loadChallengeTokens: () => ({ balance: 0 }), saveChallengeTokens() {}, unlock() {}, Object };
-    lift(["markChallengeDefeated"], env).markChallengeDefeated("a", 9, false);
+    lift(["markChallengeDefeated", "checkDefeatLadder"], env).markChallengeDefeated("a", 9, false);
     return record("a").unlocked;
   };
   assert.equal(beat("a"), true);

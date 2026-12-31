@@ -2,7 +2,7 @@ import test, { beforeEach } from "node:test";
 import assert from "node:assert/strict";
 import {
   exportData, importData, resetStatsAll, resetRecords, statsVoidedAt, runLogVoided,
-  saveStats, appendHistory, loadMetrics, saveMetrics, bumpMugSips, tapPageMark, noteSelfTitledWord,
+  saveStats, appendHistory, loadMetrics, saveMetrics, tapPageMark, noteSelfTitledWord,
 } from "../js/storage.js";
 
 class MemoryStorage {
@@ -50,15 +50,13 @@ test("a backup taken after a void keeps its own stamp, and one with no run log l
   assert.equal(statsVoidedAt(), stamp, "a settings-only file says nothing about the log");
 });
 
-test("voiding Stats keeps the running counts behind the mug, page-mark and self-titled charms", () => {
+test("voiding Stats keeps the running counts behind the page-mark and self-titled charms", () => {
   saveMetrics({ ...loadMetrics(), roundsTotal: 200, roundsCorrect: 150 });
-  for (let i = 0; i < 900; i++) bumpMugSips();
   tapPageMark("records");
   noteSelfTitledWord("red");
   resetStatsAll();
   const m = loadMetrics();
   assert.equal(m.roundsTotal, 0, "the stats themselves are voided");
-  assert.equal(m.mugSips, 900);
   assert.deepEqual(m.marksTapped, { records: true });
   assert.deepEqual(m.selfTitled, { red: true });
 });

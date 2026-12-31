@@ -123,7 +123,7 @@ test("a soft reject that wipes the line takes the gauge down with it", () => {
     $: (id) => (id === "songInput" ? input : id === "rejectFlash" ? flash : helps[id] || null), hideDropdown() {},
     renderVerseMeter: (t) => meter.push(t), setTimeout: () => 0, clearTimeout() {},
     dropdownItems: [1], activeIndex: 0, rejectFlashTimer: null, focusRoundInput() {},
-    performance, rejectShownAt: 0, REJECT_STAYS_MS: 4000, REJECT_GOES_MS: 340, endRejectFlash() {},
+    lineWatched: {}, performance, rejectShownAt: 0, REJECT_STAYS_MS: 4000, REJECT_GOES_MS: 340, endRejectFlash() {},
   });
   vm.runInContext(source("softRejectFlash"), ctx);
   vm.runInContext("softRejectFlash('nope')", ctx);
@@ -146,7 +146,7 @@ test("the paper comes down to hold a refusal that needs two rows, and goes back 
     $: (id) => ({ songInput: input, rejectFlash: flash, playArea: play })[id] || null, hideDropdown() {},
     renderVerseMeter() {}, setTimeout: () => 0, clearTimeout() {},
     dropdownItems: [], activeIndex: 0, rejectFlashTimer: null, focusRoundInput() {},
-    performance, rejectShownAt: 0, REJECT_STAYS_MS: 4000, REJECT_GOES_MS: 340, endRejectFlash() {},
+    lineWatched: {}, performance, rejectShownAt: 0, REJECT_STAYS_MS: 4000, REJECT_GOES_MS: 340, endRejectFlash() {},
   });
   vm.runInContext(source("softRejectFlash"), ctx);
   vm.runInContext("softRejectFlash('two rows')", ctx);
@@ -252,6 +252,7 @@ test("an Album Focus run left part-way keeps the songs it found, and notes no un
     roundWords: ["one", "gold"], score: 1, consumeRunCheckpoint: () => true, clearRunCheckpoint() {},
     noteUnfinished: (...a) => noted.push(a), boardMode: () => "medium",
     foldCatalogue: (rounds) => { folded.push(rounds); return {}; }, checkLifetimeLadders() {},
+    checkGrudgeCharms() {}, recordUnfinishedPages() {}, leftPageCounts: () => ({}),
   });
   vm.runInContext(source("foldRunProgress"), ctx);
   vm.runInContext("foldRunProgress()", ctx);

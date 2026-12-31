@@ -70,7 +70,7 @@ test('a charm earned here keeps the ones another tab has earned since this page 
   let stored = { old: '1' };
   const shown = [];
   const env = {
-    devNoLog: false, challengeRunActive: false, dailySealHolding: false, dailyResultIsSealed: () => false, bonusGame: null, bonusEnded: false,
+    pageLeft: false, devNoLog: false, challengeRunActive: false, dailySealHolding: false, dailyResultIsSealed: () => false, bonusGame: null, bonusEnded: false,
     ACH_BY_ID: { old: {}, there: {}, here: {} }, earnedAchievements: { old: '1' }, newlyUnlocked: [], activeScreenName: () => 'start',
     loadAchievements: () => ({ ...stored }), saveAchievements: (o) => { stored = { ...o }; }, showToast: (a) => shown.push(a),
   };

@@ -16,6 +16,11 @@
 // localhost or a Pages preview should still send people somewhere real.
 export const SITE_URL = "https://swiftassociation.com";
 
+// Told the words of everything that leaves here, once it has really gone.
+let heard = null;
+export const whenSent = (fn) => { heard = fn; };
+const gone = (words) => { try { heard?.(words || ""); } catch (e) { /* it has gone all the same */ } };
+
 // Does this browser really have the sheet?
 const hasNativeShare = () => typeof navigator !== "undefined" && typeof navigator.share === "function";
 
@@ -42,6 +47,7 @@ export async function sharePicture(png, filename, words = "") {
   try {
     const both = words && navigator.canShare?.({ files, text: words });
     await navigator.share(both ? { files, text: words } : { files });
+    if (both) gone(words);
     return "shared";
   } catch (e) {
     // One that said it takes both and then would not says so before its sheet comes up, so the press still stands.
@@ -56,6 +62,7 @@ export async function copyToClipboard(text) {
   try {
     if (navigator.clipboard && window.isSecureContext) {
       await navigator.clipboard.writeText(text);
+      gone(text);
       return true;
     }
   } catch (e) { /* fall through to the legacy path */ }
@@ -68,6 +75,7 @@ export async function copyToClipboard(text) {
     document.body.appendChild(ta);
     ta.select();
     const ok = document.execCommand("copy");
+    if (ok) gone(text);
     return ok;
   } catch (e) { return false; }
   finally { if (ta) ta.remove(); }
@@ -102,6 +110,7 @@ export async function shareOrCopy({ title, text, url, copyText } = {}) {
   if (shareable) {
     try {
       await navigator.share(payload);
+      gone([text, url].filter(Boolean).join("\n"));
       return "shared";
     } catch (e) {
       if (e && e.name === "AbortError") return "cancelled";

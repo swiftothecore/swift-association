@@ -65,7 +65,7 @@ const times = (n, t) => Array(n).fill(t);
 test("the four charms are registered, and only the habit is masked", () => {
   for (const id of [NOTHING_NEW, TWENTY, PAGE, HEART]) {
     assert.equal(ACHIEVEMENTS.filter((a) => a.id === id).length, 1);
-    assert.equal(ACH_GROUP_OF[id], "catalogue");
+    assert.equal(ACH_GROUP_OF[id], "nemesis");   // The words
     assert.equal(ACH_BY_ID[id].secret, id === HEART);
   }
 });
