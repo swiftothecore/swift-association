@@ -42,7 +42,7 @@
  * Paths are relative so the worker works at the site root (swiftassociation.com)
  * and under any project subpath, without hardcoding the origin.
  */
-const CACHE = "stta-v1125";
+const CACHE = "stta-v1126";
 const GUEST_CACHE = "stta-guests";
 // Filled by js/sound.js, and only for a player who turns the sound on. Named here so activate keeps it.
 const SOUND_CACHE = "stta-sounds";
@@ -74,13 +74,9 @@ const sentTo = (url) => {
   if (kind || slug === "infinite" || slug === "same") return `/?${kind ? `${SENT_AS[kind]}=${id}` : slug}${url.search.replace("?", "&")}`;
   return slug === "daily" ? "/" + url.search : null;
 };
-// And the searcher's, /search/gold, one for each word she sings. search/cards.js spells them, and this reads one back by its
-// rule. The usual way to search goes last: what the link says is read first.
-const READ = { "-": " ", "--": "-", _: "'", "~": "." };
-const searchedFor = (url) => {
-  const [, slug] = /^search\/([a-z0-9][a-z0-9_~-]*)$/.exec(routeSlug(url)) || [];
-  return slug ? `/search/#term=${encodeURIComponent(slug.replace(/--|[-_~]/g, (c) => READ[c]))}${url.search.replace("?", "&")}&mode=stem&view=grouped` : null;
-};
+// And the searcher's, /search/gold, one for each word she sings, in search/cards.js's spelling. The searcher reads the word off
+// the address itself, so the saved copy of it is the answer there: the same version as its modules, and no hop.
+const isWordSearch = (url) => /^search\/[a-z0-9][a-z0-9_~-]*$/.test(routeSlug(url));
 const ASSETS = [
   "./",
   "index.html",
@@ -422,8 +418,11 @@ self.addEventListener("fetch", (e) => {
     // index.html rather than a file, so there is nothing at that path to ask for: the precached
     // shell is the answer, and the route only decides which panel app.js opens.
     e.respondWith(cacheFirst("index.html", new Request("index.html")));
-  } else if (url.origin === location.origin && req.mode === "navigate" && (sentTo(url) || searchedFor(url))) {
-    e.respondWith(Response.redirect(new URL(sentTo(url) || searchedFor(url), url.origin).href, 301));
+  } else if (url.origin === location.origin && req.mode === "navigate" && sentTo(url)) {
+    e.respondWith(Response.redirect(new URL(sentTo(url), url.origin).href, 301));
+  } else if (url.origin === location.origin && req.mode === "navigate" && isWordSearch(url) && url.pathname.endsWith("/")) {
+    // The searcher's files are found from its folder, and a slash on the end would put the page one folder down.
+    e.respondWith(Response.redirect(new URL(url.pathname.replace(/\/+$/, "") + url.search, url.origin).href, 301));
   } else if (url.origin === location.origin && req.mode === "navigate" &&
       (url.pathname === "/search" || SEARCH_ALIASES.includes(routeSlug(url)))) {
     // The bare path has to become /search/ before the shell answers it: the searcher's assets
@@ -432,7 +431,7 @@ self.addEventListener("fetch", (e) => {
     // /lyric and /lyrics go the same way, carrying their query; the browser keeps the hash.
     e.respondWith(Response.redirect(new URL("/search/" + url.search, url.origin).href, 301));
   } else if (url.origin === location.origin && req.mode === "navigate" &&
-      ["search", "search/index.html"].includes(routeSlug(url))) {
+      (["search", "search/index.html"].includes(routeSlug(url)) || isWordSearch(url))) {
     // A saved search carries query parameters; its document is still the same offline shell.
     e.respondWith(cacheFirst("search/index.html", new Request("search/index.html")));
   } else if (url.origin === location.origin && isGuest(url)) {

@@ -7,14 +7,16 @@
 // links.mjs does the same for the game's own links, from pictures that are checked in. There are thousands of these, and each
 // has a count on it that a new song changes, so they are drawn here, on publish, in the Chrome that smoke.mjs uses. The words are
 // search/cards.js's and the counts are asked of the searcher itself (cardCount), so a picture never says what its page does not.
+// The game's own words get the searcher itself at their address, and a place in the sitemap: wordpages.mjs.
 //
 // CHROME can point at any Chromium-based browser, as it does for smoke.mjs.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { availableParallelism } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { cardTerm } from "../../search/cards.js";
+import { cardSlug, cardTerm } from "../../search/cards.js";
 import { pageHTML } from "./links.mjs";
+import { kindred, listed, sitemap, wordPage, wordsPage } from "./wordpages.mjs";
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const NAME = "Swift to the Lyric";
@@ -22,7 +24,7 @@ const songsSaid = (n) => (n === 1 ? "one Taylor Swift song" : `${n} Taylor Swift
 const curly = (s) => s.replaceAll("'", "’");
 
 /* The page at one of these. It sends a person to the searcher with the word up, searched the usual way unless the link says
-   otherwise: what the link says stands first, and the first is the one search.js reads. sw.js and 404.html make the same hop. */
+   otherwise: what the link says stands first, and the first is the one search.js reads. 404.html makes the same hop. */
 export function searchPage(slug, shown, songs) {
   const word = curly(shown);
   return {
@@ -99,7 +101,7 @@ async function setUp() {
     const blob = await new Promise((ok) => canvas.toBlob(ok, "image/jpeg", .74));
     return F.bytesToBase64(await blob.arrayBuffer());
   };
-  window.card = async (slug, shown) => { const { cardTerm } = await import("/search/cards.js"), facts = S.cardCount(cardTerm(slug)); return { songs: facts.songs, jpg: facts.songs ? await drawCard(shown, facts) : "" }; };
+  window.card = async (slug, shown) => { const { cardTerm } = await import("/search/cards.js"), facts = S.cardCount(cardTerm(slug)); return { ...facts, jpg: facts.songs ? await drawCard(shown, facts) : "" }; };
   return S.cardList();
 }
 
@@ -112,23 +114,34 @@ export async function build(site, { only = null, out = "" } = {}) {
     await context.route((url) => url.origin !== home, (route) => route.fulfill({ status: 200, body: "" }));
     const tabs = await Promise.all(Array.from({ length: only ? 1 : Math.min(6, availableParallelism()) }, () => context.newPage()));
     const lists = await Promise.all(tabs.map(async (tab) => { await tab.goto(`${home}/search/`); return tab.evaluate(setUp); }));
-    const cards = lists[0].filter(([slug]) => !only || only.includes(slug)), wrong = [], pictures = out || join(site, "links/search");
+    const cards = lists[0].filter(([slug]) => !only || only.includes(slug)), wrong = [], words = [], pictures = out || join(site, "links/search");
     mkdirSync(pictures, { recursive: true });
     let next = 0, bytes = 0;
     await Promise.all(tabs.map(async (tab) => {
       while (next < cards.length) {
-        const [slug, shown] = cards[next++], { songs, jpg } = await tab.evaluate(([slug, shown]) => card(slug, shown), [slug, shown]);
+        const [slug, shown] = cards[next++], { songs, found, albums, jpg } = await tab.evaluate(([slug, shown]) => card(slug, shown), [slug, shown]);
         const page = searchPage(slug, shown, songs), file = Buffer.from(jpg, "base64");
         for (const taken of [page.path, `${page.path}.html`]) if (!out && existsSync(join(site, taken))) wrong.push(`/${page.path} is already taken by ${taken}`);
         if (!songs) wrong.push(`/${page.path} finds no song`);
         else if (file.length > 300 * 1024) wrong.push(`${slug}.jpg is over 300 KB, and some apps give up on one that big`);
         writeFileSync(join(pictures, `${slug}.jpg`), file);
-        if (!out) writeFileSync(join(site, `${page.path}.html`), pageHTML(page));
+        if (!out && songs) { words.push({ slug, shown, found, albums, page }); writeFileSync(join(site, `${page.path}.html`), pageHTML(page)); }
         bytes += file.length;
       }
     }));
     if (wrong.length) throw new Error(`The searcher's link pages can't be written.\n  ${wrong.slice(0, 20).join("\n  ")}`);
-    return { cards, bytes };
+    let pages = [];
+    if (!out) {
+      const read = (file) => readFileSync(join(site, file), "utf8"), shell = read("search/index.html");
+      pages = listed(words.sort((a, b) => (a.slug < b.slug ? -1 : 1)), new Set(JSON.parse(read("data/words.json")).map(cardSlug)));
+      const near = kindred(pages);
+      for (const w of pages) writeFileSync(join(site, `${w.page.path}.html`), wordPage(shell, w, near.get(w.slug), w.page));
+      if (existsSync(join(site, "words"))) throw new Error("/words/ is already taken");
+      mkdirSync(join(site, "words"));
+      writeFileSync(join(site, "words/index.html"), wordsPage(shell, pages));
+      writeFileSync(join(site, "sitemap.xml"), sitemap(read("sitemap.xml"), pages));
+    }
+    return { cards, bytes, pages };
   } finally {
     await browser.close();
     server.close();
@@ -138,6 +151,6 @@ export async function build(site, { only = null, out = "" } = {}) {
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const args = process.argv.slice(2), after = (name) => (args.includes(name) ? args.splice(args.indexOf(name), 2)[1] : "");
   const only = after("--only"), out = after("--out"), from = Date.now();
-  const { cards, bytes } = await build(resolve(args[0] || join(HERE, "../../_site")), { only: only && only.split(","), out });
-  console.log(`${cards.length} words with a link of their own, ${Math.round(bytes / 1048576)} MB of pictures, in ${Math.round((Date.now() - from) / 1000)} seconds.`);
+  const { cards, bytes, pages } = await build(resolve(args[0] || join(HERE, "../../_site")), { only: only && only.split(","), out });
+  console.log(`${cards.length} words with a link of their own, ${pages.length} of them for search engines, ${Math.round(bytes / 1048576)} MB of pictures, in ${Math.round((Date.now() - from) / 1000)} seconds.`);
 }

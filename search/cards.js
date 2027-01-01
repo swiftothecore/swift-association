@@ -2,6 +2,8 @@
 // An app that draws a card under a link reads the page at its address, and never hears what comes after a #, so the word
 // has to be in the address itself. .github/build/searchcards.mjs writes a small page and draws a picture for each on
 // publish, and search.js only makes a link of this kind for one that has them. Pure: it is handed the songs.
+// The game's own words get more: the page at theirs is the searcher itself, which a search engine can list
+// (.github/build/wordpages.mjs). What one is called is said here, for the build that writes it and for search.js.
 import { canonicalMatchText, plainWords } from "../js/match.js";
 
 const plain = (text) => plainWords(canonicalMatchText(text)).toLowerCase();
@@ -47,3 +49,12 @@ export function cardWords(songs, dealt = []) {
   for (const word of dealt) if (cardSlug(word)) words.set(cardSlug(word), word === "L.A" ? "L.A." : word);
   return words;
 }
+
+/* The browser tab's words and the line under the name: the searcher's own, which search/index.html also has, and a word's. */
+export const HOME_TITLE = "Taylor Swift Lyric Search: Find Any Word in Any Song | Swift to the Lyric";
+export const HOME_LINE = "Taylor Swift lyric search: find any word in any song";
+const curly = (s) => s.replaceAll("'", "’");
+export const wordTitle = (shown, songs) => `${songs === 1 ? "One Taylor Swift song" : `${songs} Taylor Swift songs`} with the word “${curly(shown)}” | Swift to the Lyric`;
+export const wordLine = (shown) => `Taylor Swift songs with the word “${curly(shown)}”`;
+/* The word an address is for, or "": /search/gold. */
+export const addressTerm = (pathname) => cardTerm(/\/search\/([a-z0-9][a-z0-9_~-]*)$/.exec(pathname)?.[1] || "");

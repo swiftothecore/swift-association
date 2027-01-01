@@ -18,7 +18,7 @@ import { canShare, canSharePictures, shareOrCopy, sharePicture, SITE_URL } from 
 import { HEART_HANDS_SVG } from "../js/hearthands.js";
 import { copyPng, downloadPng, fontFaceCss } from "../js/pictureframe.js";
 import { mayPrint, wordPng, wordRows, wordSays } from "./wordpicture.js";
-import { cardSlug, cardWords } from "./cards.js";
+import { addressTerm, cardSlug, cardWords, HOME_LINE, HOME_TITLE, wordLine, wordTitle } from "./cards.js";
 import { dealDay, dayKeyIn, tagSVG } from "../js/lyricday.js";
 import { initSnow } from "./snow.js";
 
@@ -538,6 +538,7 @@ function runSearch() {
   clearTimeout(neverSangTimer);
   clearTimeout(searchTimer);   // this is that search: left to run, it drew every result a second time
   keepSearch();
+  wearWord();
   renderChips();
   renderExplain();
   const terms = activeTerms();
@@ -937,7 +938,15 @@ function render(terms, groups) {
 
 /* ---------- deep links ---------- */
 function readHash() {
-  const p = new URLSearchParams(location.hash.slice(1));
+  let p = new URLSearchParams(location.hash.slice(1));
+  // At /search/gold the word is in the address, and anything unusual about the search comes after the ?.
+  const word = addressTerm(location.pathname);
+  if (word && !p.has("term") && !p.has("q")) {
+    p = new URLSearchParams(location.search);
+    p.set("term", word);
+    if (!p.has("mode")) p.set("mode", "stem");
+    if (!p.has("view")) p.set("view", "grouped");
+  }
   const terms = p.getAll("term").map((term) => term.trim()).filter(Boolean);
   if (terms.length) applyTerms(terms, false);
   else if (p.get("q")) applyQueryString(p.get("q"), false); // legacy space-delimited links
@@ -957,7 +966,7 @@ function readHash() {
 // to the address bar as you type; the URL stays clean during normal use, and a link is only
 // minted on demand by the "copy link" button. Incoming deep links are still read on load.
 // One word she sings, or a title, has an address and a picture of its own (cards.js): /search/gold. It says how it was
-// searched only where that is not the usual way, since the small page there fills the rest in.
+// searched only where that is not the usual way, since the page there fills the rest in.
 let carded = null;
 function cardAddress(terms) {
   if (terms.length !== 1 || !SONGS.length) return "";
@@ -1101,7 +1110,24 @@ function keepSearch() {
   try { history.replaceState({ ...history.state, search: { q, terms, mode, grouped, section, pos, y: window.scrollY } }, ""); }
   catch (e) { /* the search is only lost, as it was */ }
   // Safari's own Share button sends the page's canonical address, which dropped the search.
-  document.querySelector('link[rel="canonical"]').href = buildShareURL();
+  // A word's own page comes without one (wordpages.mjs).
+  const link = document.querySelector('link[rel="canonical"]') || document.head.appendChild(Object.assign(document.createElement("link"), { rel: "canonical" }));
+  link.href = buildShareURL();
+}
+// At a word's own address, /search/gold, the page is called after the word. Once the search is for anything else the address,
+// the tab, and the line under the name are the searcher's own again, and the words that go with that one are put away.
+let wordWorn = false;
+function wearWord() {
+  const word = addressTerm(location.pathname);
+  if (!word) return;
+  const link = new URL(buildShareURL()), here = link.pathname === location.pathname;
+  if (here && wordWorn && link.search === location.search) return;
+  history.replaceState(history.state, "", here ? location.pathname + link.search : new URL("./", location.href).pathname);
+  const shown = here && carded.words.get(cardSlug(word));
+  document.title = here ? wordTitle(shown, cardCount(word).songs) : HOME_TITLE;
+  document.querySelector(".sx-tagline").textContent = here ? wordLine(shown) : HOME_LINE;
+  if (!here) $("moreWords")?.remove();
+  wordWorn = here;
 }
 function readKept() {
   const kept = window.history?.state?.search;
@@ -1383,13 +1409,15 @@ open();
 export const cardList = () => SONGS.length ? [...cardWords(SONGS, dealtWords)] : null;
 export function cardCount(term) {
   const query = prepareSearch([term], "stem"), albums = new Map();
+  const found = [];
   let songs = 0, title = "";
   for (const song of SONGS) {
     const n = searchSong(song, [term], "stem", query).length;
     if (!n) continue;
     songs += 1;
     title = song.title;
+    found.push({ title, album: song.album, n });
     albums.set(song.album, (albums.get(song.album) || 0) + n);
   }
-  return { songs, title, albums: [...albums].sort((a, b) => ALBUM_INDEX.get(a[0]) - ALBUM_INDEX.get(b[0])).map(([name, n]) => ({ name, n, color: ALBUM_COLORS[name] || "#999" })) };
+  return { songs, title, found, albums: [...albums].sort((a, b) => ALBUM_INDEX.get(a[0]) - ALBUM_INDEX.get(b[0])).map(([name, n]) => ({ name, n, color: ALBUM_COLORS[name] || "#999" })) };
 }

@@ -237,7 +237,7 @@ body::before {
   stroke: var(--ink-accent); opacity: 0.78; pointer-events: none;
 }
 .sx-tagline {
-  margin: 10px 0 0; font-family: var(--type);
+  margin: 10px 0 0; font-family: var(--type); font-weight: 400; line-height: 1.45; text-wrap: balance;
   font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 1px;
   color: #5b4224;  /* warm desk-brown, matching the game's tagline */
 }
@@ -472,6 +472,30 @@ body::before {
 .sx-recent-item:nth-child(odd) { transform: rotate(-.6deg); }
 .sx-recent-item:nth-child(even) { transform: rotate(.7deg); }
 .sx-recent-item:hover { background: #fff8ec; border-color: var(--pen); color: var(--ink); transform: rotate(0); }
+
+/* A word's own page: what it shares songs with, on the same paper tags, and the way to the whole list. */
+.sx-more { margin-top: 36px; }
+h3.sx-album-tab { margin-top: 0; margin-bottom: 0; }
+a.sx-recent-item { display: inline-flex; align-items: center; text-decoration: none; }
+.sx-all { margin: 26px 0 0; font-family: var(--type); font-size: calc(13px + var(--text-size-adjust)); }
+.sx-all a { display: inline-flex; align-items: center; min-height: 44px; color: var(--pen); text-underline-offset: 3px; }
+/* The words, A to Z (/words/, written by .github/build/wordpages.mjs). */
+.sx-letters { display: flex; flex-wrap: wrap; gap: 0 4px; margin-top: 8px; }
+.sx-letters a {
+  display: inline-flex; align-items: center; min-width: 34px; min-height: 44px;
+  font-family: var(--type); font-weight: 700; font-size: calc(15px + var(--text-size-adjust)); color: var(--pen); text-decoration: none;
+}
+.sx-letters a:hover { text-decoration: underline; text-underline-offset: 3px; }
+.sx-letter { margin: 26px 0 4px; font-family: var(--hand); font-size: calc(32px + var(--text-size-adjust)); line-height: 1.1; color: var(--ink); scroll-margin-top: 16px; }
+.sx-words { list-style: none; margin: 0; padding: 0; columns: 150px; column-gap: 22px; }
+.sx-words li { break-inside: avoid; }
+.sx-words a {
+  display: flex; align-items: baseline; gap: 8px; padding: 5px 0;
+  font-family: var(--hand); font-size: calc(21px + var(--text-size-adjust)); line-height: 1.2; color: var(--ink); text-decoration: none;
+}
+.sx-words a:hover { color: var(--pen); text-decoration: underline; text-underline-offset: 3px; }
+.sx-words span { font-family: var(--type); font-size: calc(12px + var(--text-size-adjust)); color: var(--ink-faint); }
+@media (pointer: coarse) { .sx-words a { min-height: 44px; align-items: center; } }
 
 /* results: a binder divider per album, songs within. The album's colour is carried by the
    margin rule itself: a coloured spine sits exactly over the red rule for the height of the
@@ -719,10 +743,6 @@ body::before {
   text-shadow: 0 1px 0 rgba(0, 0, 0, 0.45), 0 2px 6px rgba(0, 0, 0, 0.5);
 }
 :root[data-theme="dark"] .sx-title .mast-loupe { filter: none; }
-/* .sx-tagline currently has no element in search/index.html; the masthead ends at the
-   swash. The rule is kept in step with its light counterpart anyway, so that a tagline
-   restored to the markup comes back with both palettes rather than light-only, which is
-   the exact gap this whole pass exists to close. */
 :root[data-theme="dark"] .sx-tagline { color: #b7a888; }
 :root[data-theme="dark"] .sx-back {
   color: var(--ink); border-color: rgba(236, 229, 214, 0.18);

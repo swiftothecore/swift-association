@@ -7,7 +7,8 @@ import { fileURLToPath } from "node:url";
 import vm from "node:vm";
 import { DAY_WORDS, build, dayWord, linkPages, pageHTML, wearWord } from "./links.mjs";
 import { searchPage } from "./searchcards.mjs";
-import { cardSlug, cardTerm, cardWords } from "../../search/cards.js";
+import { kindred, listed, sitemap, wordPage, wordsPage } from "./wordpages.mjs";
+import { addressTerm, cardSlug, cardTerm, cardWords, HOME_LINE, HOME_TITLE } from "../../search/cards.js";
 import * as sent from "../../js/sentlinks.js";
 
 const ROOT = fileURLToPath(new URL("../../", import.meta.url));
@@ -157,16 +158,40 @@ test("every word the game deals, and every way she spells one, has an address th
   assert.equal(cardSlug("2:30"), "");
 });
 
-test("a search sent to somebody goes to the same place from its page, the worker, and the 404 page", async () => {
+test("a search sent to somebody goes to the same place from its page and the 404 page, and the worker answers with the searcher, which reads the address", async () => {
   const lost = read("404.html");
   for (const [slug, term] of [["gold", "gold"], ["don_t", "don't"], ["t--shirt", "t-shirt"], ["new-york", "new york"], ["l~a", "l.a"]]) for (const extra of ["", "?mode=exact&section=Bridge"]) {
     const page = searchPage(slug, term, 3), html = pageHTML(page), to = sentBy(html, `/search/${slug}${extra}`), said = new URLSearchParams(to.split("#")[1]);
     assert.ok(to.startsWith("/search/#"));
     assert.deepEqual([said.getAll("term"), said.get("mode"), said.get("view"), said.get("section")], [[term], extra ? "exact" : "stem", "grouped", extra ? "Bridge" : null]);
     assert.equal(sentBy(lost, `/search/${slug}/${extra}`), to);
-    for (const slash of ["", "/"]) assert.equal(await workerSends(`/search/${slug}${slash}${extra}`), to);
+    assert.equal(await workerSends(`/search/${slug}${extra}`), "search/index.html");
+    assert.equal(await workerSends(`/search/${slug}/${extra}`), `/search/${slug}${extra}`, "its files are not found from a folder down");
+    assert.equal(addressTerm(`/search/${slug}`), term);
     assert.ok(html.includes("noindex") && !html.includes("og:url") && html.includes(`/links/search/${slug}.jpg`) && html.includes('site_name" content="Swift to the Lyric"'));
   }
+  for (const own of ["/search/", "/search/index.html", "/search", "/words/"]) assert.equal(addressTerm(own), "");
   for (const own of ["/search/", "/search/index.html"]) assert.equal(await workerSends(own), "search/index.html");
   assert.equal(sentBy(lost, "/search/a/b"), null);
+});
+
+test("the game's words get the searcher itself for a search engine to list, with the songs and never a line", () => {
+  const shell = read("search/index.html"), album = (name) => ({ name, n: 2, color: "#123456" });
+  assert.ok(shell.includes(`<title>${HOME_TITLE}</title>`) && shell.includes(`>${HOME_LINE}<`), "cards.js and search/index.html say the same");
+  const song = (title, n = 1) => ({ title, album: "Lover", n });
+  const words = [["gold", 4], ["rush", 3], ["golden", 3], ["rare", 2], ["undealt", 5]].map(([slug, n]) => ({ slug, shown: slug, found: Array.from({ length: n }, (_, i) => song(`Song <${i}>`)), albums: [album("Lover")] }));
+  const pages = listed(words, new Set(["gold", "rush", "golden", "rare"]));
+  assert.deepEqual(pages.map((w) => w.slug), ["gold", "rush", "golden"]);
+  const near = kindred(pages);
+  assert.deepEqual(near.get("gold").map((w) => w.slug), ["rush"], "and not a form of the word itself");
+  const html = wordPage(shell, pages[0], near.get("gold"), searchPage("gold", "gold", 4));
+  assert.ok(html.includes("<title>4 Taylor Swift songs with the word “gold” | Swift to the Lyric</title>") && html.includes("/links/search/gold.jpg") && html.includes('href="/search/rush"'));
+  assert.ok(html.includes("Song &lt;0>") && !html.includes("Song <0>"));
+  for (const no of ["noindex", 'rel="canonical"', "og:url", "location.replace", HOME_LINE]) assert.ok(!html.includes(no), no);
+  const index = wordsPage(shell, pages);
+  for (const w of pages) assert.ok(index.includes(`href="/search/${w.slug}"`));
+  assert.ok(index.includes('rel="canonical" href="https://swiftassociation.com/words/"') && !index.includes('src="search.js"') && index.includes('<base href="/search/">'));
+  const map = sitemap(read("sitemap.xml"), pages);
+  assert.equal(map.match(/<loc>/g).length, read("sitemap.xml").match(/<loc>/g).length + 1 + pages.length);
+  assert.throws(() => wordPage("<html></html>", pages[0], [], searchPage("gold", "gold", 4)), /to change/);
 });

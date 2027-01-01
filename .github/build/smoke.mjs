@@ -111,6 +111,21 @@ visits.push(visit("a word sent from the searcher shows itself and opens its sear
   assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), "https://swiftassociation.com/search/don_t?mode=exact");
 }));
 
+// A word with a page a search engine lists: the searcher, at the word's own address until the search is for something else.
+visits.push(visit("a word's own page is the searcher, and the A to Z leads to it", async (page) => {
+  await page.goto(`${HOME}/words/`);
+  await page.locator('a[href="/search/gold"]').click();
+  await page.locator("mark", { hasText: /gold/i }).first().waitFor();
+  assert.equal(page.url(), `${HOME}/search/gold`);
+  assert.match(await page.title(), /^\d+ Taylor Swift songs with the word “gold”/);
+  assert.equal(await page.locator('link[rel="canonical"]').getAttribute("href"), "https://swiftassociation.com/search/gold");
+  await page.locator("#moreWords a").first().waitFor();
+  await page.locator("#q").fill("cardigan");
+  await page.waitForURL(`${HOME}/search/`);
+  assert.match(await page.title(), /^Taylor Swift Lyric Search/);
+  assert.equal(await page.locator("#moreWords").count(), 0);
+}));
+
 visits.push(visit("a dead link gets the 404 page", async (page) => {
   await page.goto(`${HOME}/no-such-page`);
   assert.match(await page.title(), /not found/i);
@@ -124,6 +139,10 @@ visits.push(visit("the service worker saves the game for offline", async (page, 
   await page.locator("#songInput").waitFor({ state: "visible" });
   await page.goto(`${HOME}/dare/vanishing-word`);
   await page.locator(".sent-sheet", { hasText: "Vanishing Word" }).waitFor();
+  await page.goto(`${HOME}/search/gold?mode=exact`);
+  await page.locator("mark", { hasText: /gold/i }).first().waitFor();
+  assert.equal(page.url(), `${HOME}/search/gold?mode=exact`);
+  assert.match(await page.title(), /with the word “gold”/);
 }));
 
 await Promise.all(visits);
