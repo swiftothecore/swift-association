@@ -16,7 +16,15 @@ const HOME = `http://localhost:${server.address().port}`;
 
 const browser = await chromium.launch(process.env.CHROME ? { executablePath: process.env.CHROME } : { channel: "chrome" });
 
+// Six pages at a time. All of them at once left GitHub's small machine loading some for longer than the twenty seconds
+// a step is given, and a slow page looked the same as a broken one.
+let places = 6;
+const queue = [];
+const place = () => (places > 0 ? (places--, Promise.resolve()) : new Promise((go) => queue.push(go)));
+const leave = () => { const next = queue.shift(); if (next) next(); else places++; };
+
 async function visit(name, steps, { missing = false } = {}) {
+  await place();
   const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
   // Nothing outside the site itself: no visitor counted, no failure that isn't ours.
   await context.route((url) => url.origin !== HOME, (route) => route.fulfill({ status: 200, body: "" }));
@@ -37,8 +45,11 @@ async function visit(name, steps, { missing = false } = {}) {
   } catch (e) {
     process.exitCode = 1;
     console.error(`FAIL  ${name}\n${e.message}\n${wrong.join("\n")}`);
+    // Pinned to the run's own page, where it can be read without opening the log.
+    if (process.env.GITHUB_ACTIONS) console.log(`::error title=${name}::${[e.message, ...wrong].join("%0A").replaceAll("\n", "%0A")}`);
   }
   await context.close();
+  leave();
 }
 
 const visits = [];
