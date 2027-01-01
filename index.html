@@ -1695,40 +1695,6 @@ if (location.pathname.endsWith('/index.html')) {
         <linearGradient id="flBlue" data-dye="back" gradientUnits="userSpaceOnUse" x1="0" y1="-8" x2="0" y2="8"><stop offset="0" stop-color="#86a5cb"/><stop offset="1" stop-color="#5b7ba3"/></linearGradient>
         <linearGradient id="flBand" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ece1c7"/><stop offset="1" stop-color="#dbcdad"/></linearGradient>
         <linearGradient id="flGold" data-dye="starA" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e5bc5a"/><stop offset="1" stop-color="#c1913a"/></linearGradient>
-        <!-- One bead, three colours. The shading is all white and shadow at an
-             opacity, never a per-colour gradient, so the body colour can come
-             in as an inherited fill on each <use> and every bead on the strand
-             is lit by the same lamp instead of carrying its own around. -->
-        <radialGradient id="flBeadLit" cx="0.3" cy="0.24" r="0.78">
-          <stop offset="0" stop-color="#ffffff" stop-opacity="0.46"/>
-          <stop offset="0.5" stop-color="#ffffff" stop-opacity="0.08"/>
-          <stop offset="1" stop-color="#ffffff" stop-opacity="0"/>
-        </radialGradient>
-        <!-- The last stop lifts again at the very rim: that is the wood
-             throwing light back up into the underside of the bead, and it is
-             what stops a round object reading as a flat disc with a gradient
-             painted on it. -->
-        <radialGradient id="flBeadShade" cx="0.34" cy="0.28" r="0.94">
-          <stop offset="0.42" stop-color="#2b1522" stop-opacity="0"/>
-          <stop offset="0.9" stop-color="#2b1522" stop-opacity="0.32"/>
-          <stop offset="1" stop-color="#2b1522" stop-opacity="0.1"/>
-        </radialGradient>
-        <g id="flBead">
-          <circle r="5"/>
-          <circle r="5" fill="url(#flBeadShade)"/>
-          <circle r="5" fill="url(#flBeadLit)"/>
-          <ellipse cx="-1.9" cy="-2.2" rx="1.5" ry="1" transform="rotate(-36 -1.9 -2.2)" fill="#ffffff" opacity="0.6"/>
-          <circle r="5" fill="none" stroke="#2b1522" stroke-opacity="0.22" stroke-width="0.5"/>
-        </g>
-        <!-- Where the cord goes in. The hole runs along the cord, not out of
-             the face at the reader, which is the whole difference between a
-             bead someone threaded and a bead someone drew: a loose bead on the
-             wood shows its hole, a strung one shows two mouths and a seam. -->
-        <g id="flBeadMouth">
-          <path d="M0 -4.8 q2.5 4.8 0 9.6" fill="none" stroke="#ffffff" stroke-width="0.5" opacity="0.09"/>
-          <ellipse cy="-4.45" rx="1.15" ry="0.5" fill="#3a2130" opacity="0.34"/>
-          <ellipse cy="4.45" rx="1.15" ry="0.5" fill="#3a2130" opacity="0.22"/>
-        </g>
         <!-- Folded paper stars, ten facets each and not one of them the same
              tone: a star is creased from the centre out to every tip, so one
              side of each ridge takes the lamp and the other falls away. Both
@@ -1836,17 +1802,31 @@ if (location.pathname.endsWith('/index.html')) {
           <ellipse cx="30.8" cy="108.6" rx="4.3" ry="3.9"/>
           <ellipse cx="34.3" cy="118.8" rx="3.9" ry="3.6"/>
         </g>
-        <g transform="translate(28 96)" fill="#d9ab4d" data-dye="bead1">
-          <use href="#flBead"/>
-          <g transform="rotate(20)"><use href="#flBeadMouth"/></g>
+        <!-- Three moulded barrels, like the bracelet's, each turned to follow the cord through it but lit by the
+             one lamp at upper left. Every colour is an opaque hex, so js/floss.js can dye all of it. -->
+        <g transform="translate(28 96)" data-dye="bead1">
+          <linearGradient id="flBead1" gradientUnits="userSpaceOnUse" x1="-3.4" y1="-4" x2="3.6" y2="4.2"><stop offset="0" stop-color="#ecc579"/><stop offset=".42" stop-color="#d9ab4d"/><stop offset=".86" stop-color="#b4871c"/><stop offset="1" stop-color="#c29534"/></linearGradient>
+          <path d="M.11 -4.81C-2.01 -5.45 -3.79 -4.23 -4.73 -1.91C-5.67 .41 -5.23 2.53 -3.26 3.54L-.11 4.81C2.01 5.45 3.79 4.23 4.73 1.91C5.67 -.41 5.23 -2.53 3.26 -3.54Z" fill="#89650c"/>
+          <path d="M0 -4.62C-1.97 -5.21 -3.65 -4.07 -4.52 -1.91C-5.4 .26 -4.99 2.24 -3.15 3.19L-.2 4.38C1.77 4.97 3.45 3.83 4.32 1.67C5.2 -.5 4.79 -2.48 2.95 -3.43Z" fill="url(#flBead1)"/>
+          <path d="M-1.06 -4.04Q1.44 -3.57 3.57 -2.17M-3.57 2.17Q-1.44 3.57 1.06 4.04" fill="none" stroke="#a97d0e" stroke-width=".38" stroke-linecap="round"/>
+          <path d="M-1.3 -3.73Q1.3 -3.22 3.52 -1.78" fill="none" stroke="#f3cd86" stroke-width=".3" stroke-linecap="round"/>
+          <path d="M-3.35 -.5C-3.3 -1.9 -2.4 -2.9 -1 -3.15C-.5 -3.2 -.4 -2.6 -.85 -2.4C-1.7 -2 -2.3 -1.4 -2.5 -.4C-2.65 .1 -3.35 .05 -3.35 -.5Z" fill="#fffdf6" opacity=".82"/>
         </g>
-        <g transform="translate(29.4 106.6) scale(0.92)" fill="#7d9cc2" data-dye="bead2">
-          <use href="#flBead"/>
-          <g transform="rotate(-31)"><use href="#flBeadMouth"/></g>
+        <g transform="translate(29.4 106.6) scale(0.92)" data-dye="bead2">
+          <linearGradient id="flBead2" gradientUnits="userSpaceOnUse" x1="-3.4" y1="-4" x2="3.6" y2="4.2"><stop offset="0" stop-color="#98b3d4"/><stop offset=".42" stop-color="#7d9cc2"/><stop offset=".86" stop-color="#5b799e"/><stop offset="1" stop-color="#6887ac"/></linearGradient>
+          <path d="M-3.72 -3.05C-5.53 -1.77 -5.67 .38 -4.42 2.55C-3.17 4.72 -1.23 5.67 .78 4.75L3.72 3.05C5.53 1.77 5.67 -.38 4.42 -2.55C3.17 -4.72 1.23 -5.67 -.78 -4.75Z" fill="#3c5777"/>
+          <path d="M-3.58 -2.97C-5.27 -1.78 -5.4 .24 -4.23 2.26C-3.06 4.29 -1.25 5.19 .63 4.32L3.38 2.73C5.07 1.54 5.2 -.48 4.03 -2.5C2.86 -4.53 1.05 -5.43 -.83 -4.56Z" fill="url(#flBead2)"/>
+          <path d="M-3.84 -1.65Q-1.92 -3.33 .49 -4.15M-.49 4.15Q1.92 3.33 3.84 1.65" fill="none" stroke="#526f93" stroke-width=".38" stroke-linecap="round"/>
+          <path d="M-3.74 -1.27Q-1.73 -3.01 .77 -3.87" fill="none" stroke="#a1bbda" stroke-width=".3" stroke-linecap="round"/>
+          <path d="M-3.35 -.5C-3.3 -1.9 -2.4 -2.9 -1 -3.15C-.5 -3.2 -.4 -2.6 -.85 -2.4C-1.7 -2 -2.3 -1.4 -2.5 -.4C-2.65 .1 -3.35 .05 -3.35 -.5Z" fill="#fffdf6" opacity=".82"/>
         </g>
-        <g transform="translate(33 117) scale(0.84)" fill="#cf7f95" data-dye="bead3">
-          <use href="#flBead"/>
-          <g transform="rotate(1)"><use href="#flBeadMouth"/></g>
+        <g transform="translate(33 117) scale(0.84)" data-dye="bead3">
+          <linearGradient id="flBead3" gradientUnits="userSpaceOnUse" x1="-3.4" y1="-4" x2="3.6" y2="4.2"><stop offset="0" stop-color="#e19bad"/><stop offset=".42" stop-color="#cf7f95"/><stop offset=".86" stop-color="#aa5c73"/><stop offset="1" stop-color="#b86a80"/></linearGradient>
+          <path d="M-1.54 -4.56C-3.75 -4.43 -5.01 -2.68 -5.1 -.18C-5.18 2.32 -4.05 4.16 -1.86 4.44L1.54 4.56C3.75 4.43 5.01 2.68 5.1 .18C5.18 -2.32 4.05 -4.16 1.86 -4.44Z" fill="#813c51"/>
+          <path d="M-1.54 -4.38C-3.6 -4.27 -4.78 -2.62 -4.87 -.29C-4.95 2.05 -3.88 3.77 -1.84 4.03L1.34 4.14C3.4 4.03 4.58 2.38 4.67 .05C4.75 -2.29 3.68 -4.01 1.64 -4.27Z" fill="url(#flBead3)"/>
+          <path d="M-2.38 -3.44Q.13 -3.85 2.62 -3.26M-2.62 3.26Q-.13 3.85 2.38 3.44" fill="none" stroke="#9e5369" stroke-width=".38" stroke-linecap="round"/>
+          <path d="M-2.49 -3.06Q.12 -3.47 2.7 -2.88" fill="none" stroke="#e7a4b5" stroke-width=".3" stroke-linecap="round"/>
+          <path d="M-3.35 -.5C-3.3 -1.9 -2.4 -2.9 -1 -3.15C-.5 -3.2 -.4 -2.6 -.85 -2.4C-1.7 -2 -2.3 -1.4 -2.5 -.4C-2.65 .1 -3.35 .05 -3.35 -.5Z" fill="#fffdf6" opacity=".82"/>
         </g>
         </g>
       <!-- dusty-rose skein, front. Drawn cord by cord, never as one outline with lines ruled on it:

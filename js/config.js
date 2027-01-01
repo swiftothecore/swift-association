@@ -3260,7 +3260,8 @@ export const TS_MILESTONES = [
 // `song` is found by title on `album`, or written as it stands when it is no studio track; `note`
 // replaces the album line under it. `card` is the insert's printed band, the band's edge, and the
 // pen. `beads` is words, laid in a line in reading order, and `inks` are the colours stamped into
-// them in turn. `dye` is a shade for each part of the lay (PARTS in js/floss.js).
+// them in turn. `dye` is a shade for each part of the lay (PARTS in js/floss.js)
+// but the three strung beads, which follow the front thread.
 // - Christmas is red and green all through, off the same tree green as the rest of the day.
 // - New Year's Day is the floor in its song the morning after, gold and silver glitter on black.
 export const DESK_HOLIDAYS = {
@@ -3269,14 +3270,14 @@ export const DESK_HOLIDAYS = {
     song: { title: "Christmas Tree Farm", album: "Holiday Collection" }, note: "the 2019 single",
     card: { band: "#b23a3f", edge: "#8d2a30", ink: "#24513a" },
     beads: ["SWIFT", "MAS"], inks: ["#a3262d", "#2b6040"], heart: "#b02a31",
-    dye: { front: "#b5383e", back: "#3f7550", bead1: "#c4474a", bead2: "#376b48", bead3: "#c4474a", starA: "#4f8a5f", starB: "#bd3f44" },
+    dye: { front: "#b5383e", back: "#3f7550", starA: "#4f8a5f", starB: "#bd3f44" },
   },
   "01-01": {
     day: "New Year's Day",
     song: { title: "New Year's Day", album: "reputation" },
     card: { band: "#a8822f", edge: "#866522", ink: "#2b2a2c" },
     beads: ["NEW", "YEARS"], inks: ["#2e2b26", "#94701c"], heart: "#b48a2c",
-    dye: { front: "#c9a040", back: "#4a4a50", bead1: "#d4ae52", bead2: "#4a4a50", bead3: "#b4b6bb", starA: "#d3a64a", starB: "#b9bbc0" },
+    dye: { front: "#c9a040", back: "#4a4a50", starA: "#d3a64a", starB: "#b9bbc0" },
   },
 };
 export const deskHolidayFor = (dateKey) => DESK_HOLIDAYS[String(dateKey || "").slice(5)] || null;

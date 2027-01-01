@@ -18,14 +18,16 @@
 // never change.
 //
 // THE SHADES. One album colour becomes seven: the front skein sits closest to it, the back skein
-// a little deeper and turned along the hue, the beads and stars spread lighter and darker either
-// side so the lay still reads as several things rather than one stain. Lightness is held inside
-// a band first, because reputation's charcoal and Midnights' navy would sink into the wood at
-// their own value, and the pale ones would vanish into the paper. folklore and reputation have
-// no hue to speak of, and they come out as greys, which is what they are.
+// a little deeper and turned along the hue, and the stars spread lighter and darker either side
+// so the lay still reads as several things rather than one stain. The three beads are strung on
+// the front thread, so they are always shades of that thread and of nothing else (strung).
+// Lightness is held inside a band first, because reputation's charcoal and Midnights' navy would
+// sink into the wood at their own value, and the pale ones would vanish into the paper. folklore
+// and reputation have no hue to speak of, and they come out as greys, which is what they are.
 //
 // CHRISTMAS AND NEW YEAR'S DAY bring their own colours (DESK_HOLIDAYS in js/config.js), one for
-// each part, because red and green are two colours and no spread of shades off one gives both.
+// each part but the strung beads, because red and green are two colours and no spread of shades
+// off one gives both.
 //
 // No album to name (a dev spelling of a title nobody released) leaves the lay as drawn.
 
@@ -36,13 +38,13 @@ const ATTRS = ["fill", "stroke", "stop-color"];
 const HEX = /^#[0-9a-f]{6}$/i;
 
 // Each part: the colour it was drawn around, and how its shade sits against the era colour
-// [lightness step, chroma scale, hue turn in degrees].
+// [lightness step, chroma scale, hue turn in degrees]. The beads have none: strung() gives them theirs.
 const PARTS = {
   front: { from: "#c87790", shade: [0, 1, 0] },
   back:  { from: "#7190b7", shade: [-0.1, 0.85, -12] },
-  bead1: { from: "#d9ab4d", shade: [0.13, 0.8, 12] },
-  bead2: { from: "#7d9cc2", shade: [-0.13, 1, -8] },
-  bead3: { from: "#cf7f95", shade: [0.04, 1.1, 24] },
+  bead1: { from: "#d9ab4d" },
+  bead2: { from: "#7d9cc2" },
+  bead3: { from: "#cf7f95" },
   starA: { from: "#d3a64a", shade: [0.14, 0.78, 8] },
   starB: { from: "#d795a1", shade: [-0.04, 0.95, -24] },
   print: { from: "#7c3049", shade: [0, 1, 0] },   // the words on the paper band: always this dark, whatever the thread
@@ -64,25 +66,25 @@ const NIGHT_CORD = 0.57;
 // lightness steps and hue turns, `hue` turns the whole set, and `parts` pins a part to its own
 // [L, C, h].
 // - Red: a red turned either way along the hue is salmon, orange or brown, and lightened it is
-//   pink, so its shades stay close to crimson and wine, and its lightest two are pinned to a
+//   pink, so its shades stay close to crimson and wine, and its big star is pinned to a
 //   clear red rather than a dusty rose.
 // - reputation: the band lifted its charcoal to a mid grey; it is let down nearly to its own value.
-// - Fearless: gold turned one way along the hue is lime, so the light bead, the last bead, and the big star keep to gold.
+// - Fearless: gold turned one way along the hue is lime, so the big star keeps to gold.
 // - Lover: its era colour sits on the purple side of pink, so the set is warmed off it and
-//   barely turns, and the back skein, a bead and the small star are the pale blue that is the
+//   barely turns, and the back skein and the small star are the pale blue that is the
 //   other half of that record's palette.
 // - The Tortured Poets Department: two sets, and a coin for which. One is its own beige, which is the
 //   oak's color too, so the lay sits quiet on the wood. `other` is the record's black and white, bone
 //   thread in front of typewriter ink. js/beads.js tosses it off the date, so a day keeps its set.
 // - evermore and Midnights: a touch lighter and a touch darker than the band leaves them.
 const TUNE = {
-  "Fearless": { parts: { bead1: [0.813, 0.092, 88], bead3: [0.75, 0.13, 84], starA: [0.823, 0.09, 88] } },
-  "Red": { turn: 0.2, step: 0.5, parts: { bead1: [0.6, 0.15, 26], starA: [0.6, 0.16, 27] } },
+  "Fearless": { parts: { starA: [0.823, 0.09, 88] } },
+  "Red": { turn: 0.2, step: 0.5, parts: { starA: [0.6, 0.16, 27] } },
   "reputation": { base: 0.4 },
-  "Lover": { hue: 10, turn: 0.15, parts: { back: [0.8, 0.06, 240], bead2: [0.74, 0.075, 238], starB: [0.82, 0.055, 232] } },
+  "Lover": { hue: 10, turn: 0.15, parts: { back: [0.8, 0.06, 240], starB: [0.82, 0.055, 232] } },
   "evermore": { lift: 0.05 },
   "Midnights": { lift: -0.05 },
-  "The Tortured Poets Department": { other: { parts: { front: [0.932, 0.021, 86], back: [0.438, 0.014, 72], bead1: [0.953, 0.016, 86], bead2: [0.397, 0.012, 72], bead3: [0.817, 0.025, 83], starA: [0.941, 0.017, 88], starB: [0.567, 0.017, 71] } } },
+  "The Tortured Poets Department": { other: { parts: { front: [0.932, 0.021, 86], back: [0.438, 0.014, 72], starA: [0.941, 0.017, 88], starB: [0.567, 0.017, 71] } } },
 };
 
 /* ---------- OKLCH ---------- */
@@ -129,7 +131,7 @@ export function shadesFor(eraHex, tune = {}) {
   const base = tune.base ?? Math.min(L_BAND[1], Math.max(L_BAND[0], L)) + (tune.lift || 0);
   const step = tune.step ?? 1, turn = tune.turn ?? 1, hue = h + (tune.hue || 0);
   const out = {};
-  for (const [part, { shade: [dl, cs, dh] }] of Object.entries(PARTS))
+  for (const [part, { shade: [dl, cs, dh] }] of Object.entries(PARTS).filter(([, p]) => p.shade))
     out[part] = tune.parts?.[part] || [base + dl * step, C * cs, hue + dh * turn];
   out.print[0] = 0.4;
   return out;
@@ -142,6 +144,13 @@ function moved(hex, from, to) {
   return toHex(tL + (L - fL), fC > 1e-3 ? tC * (C / fC) : tC, th + (h - fh));
 }
 
+// The three beads on the strand are the thread's own colour: a light one, a deep one, and one just off it.
+// A strong red keeps closer to itself, because lightened it is pink.
+function strung([L, C, h]) {
+  const k = C > 0.1 && (h < 40 || h > 345) ? 0.55 : 1;
+  return { bead1: [Math.min(0.92, L + 0.1 * k), C * 0.9, h], bead2: [L - 0.15 * k, C, h], bead3: [Math.min(0.88, L + 0.035 * k), C, h] };
+}
+
 // Dye the lay for an album, or put it back as drawn when there is none. `root` is for a board
 // that dyes copies of the lay side by side, and `own` a hex for each part, in place of the album's.
 export function dye(album, root = svg, own = null, other = false) {
@@ -150,6 +159,7 @@ export function dye(album, root = svg, own = null, other = false) {
   const eraHex = ALBUM_COLORS[album];
   const shades = own ? Object.fromEntries(Object.entries({ print: own.front, ...own }).map(([part, hex]) => [part, toLch(hex)]))
     : eraHex && HEX.test(eraHex) ? shadesFor(eraHex, (other && TUNE[album]?.other) || TUNE[album]) : null;
+  if (shades) Object.assign(shades, strung(shades.front));
   const band = root.querySelector(".fl-name");
   if (band) printBand(band, own ? "" : album);   // a holiday's floss is nobody's color, so its band is plain
   for (const part of root.querySelectorAll("[data-dye]")) {
@@ -163,7 +173,7 @@ export function dye(album, root = svg, own = null, other = false) {
         node.dataset[key] = drawn;
         node.setAttribute(attr, shades ? moved(drawn, spec.from, shades[part.dataset.dye]) : drawn);
         // At night the cord sinks into the wood in the dark dyes, so it carries a second shade, never darker than NIGHT_CORD
-        if (attr === "stroke" && part.closest(".desk-sway")) { const [L, C, h] = shades ? shades.front : toLch(spec.from); node.classList.add("has-night"); node.style.setProperty("--at-night", moved(drawn, spec.from, [Math.max(L, NIGHT_CORD), C, h])); }
+        if (attr === "stroke" && part.dataset.dye === "front" && part.closest(".desk-sway")) { const [L, C, h] = shades ? shades.front : toLch(spec.from); node.classList.add("has-night"); node.style.setProperty("--at-night", moved(drawn, spec.from, [Math.max(L, NIGHT_CORD), C, h])); }
       }
     }
   }
