@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { dealPrint, creaseSvg, deskHangerSVG, smooth } from '../js/deskprint.js';
+import { SHEET } from '../js/crumple.js';
 
 const prints = ['bridge', 'train', 'garden', 'shore', 'letters', 'window'];
 
@@ -61,4 +62,23 @@ test('the easing leaves both endpoints in place and slows near each end', () => 
   assert.equal(smooth(1), 1);
   assert.ok(smooth(0.25) > 0 && smooth(0.25) < 0.25);
   assert.ok(smooth(0.75) > 0.75 && smooth(0.75) < 1);
+});
+
+test('the baked crush is one whole sheet, flat at one end and crushed at the other', () => {
+  const ints = (text, T) => { const b = Uint8Array.from(atob(text), (c) => c.charCodeAt(0)); return new T(b.buffer); };
+  const pts = ints(SHEET.pts, Int16Array), tris = ints(SHEET.tris, Uint16Array), keys = SHEET.keys.map((k) => ints(k, Int16Array));
+  const n = pts.length / 2;
+  assert.ok(keys.every((k) => k.length === n * 3), 'a keyframe has lost points');
+  assert.equal(new Set(tris).size, n, 'a point no facet uses, or a facet with no point');
+  let area = 0;
+  for (let i = 0; i < tris.length; i += 3) {
+    const [a, b, c] = [tris[i], tris[i + 1], tris[i + 2]].map((v) => [pts[v * 2] / 50, pts[v * 2 + 1] / 50]);
+    const twice = (b[0] - a[0]) * (c[1] - a[1]) - (b[1] - a[1]) * (c[0] - a[0]);
+    assert.ok(twice > 0, 'a facet is wound backwards, so it would show the black back of the print');
+    area += twice / 2;
+  }
+  assert.ok(Math.abs(area - SHEET.W * SHEET.H) < 1, `the facets cover ${area} of ${SHEET.W * SHEET.H}`);
+  const deep = (k) => { const z = k.filter((_, i) => i % 3 === 2); return (Math.max(...z) - Math.min(...z)) / 50; };
+  assert.ok(deep(keys[0]) < 5, 'the first keyframe is not the flat print');
+  assert.ok(deep(keys.at(-1)) > 20, 'the last keyframe is not crushed');
 });

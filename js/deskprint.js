@@ -106,7 +106,7 @@ function sheet() {
     const [u, v] = key.split(",").map(Number);
     if (cos < 0.55) lines.push({ u, v, s: Math.min(1, (0.55 - cos) / 0.9) });
     if (cos > 0.8 || !film(tris[list[0]]) || !film(tris[list[1]])) continue;
-    const crack = { u, v, s: Math.min(1, (0.8 - cos) / 0.6), a: list[0], b: list[1] };
+    const crack = { u, v, a: list[0], b: list[1] };
     cracks[list[0]].push(crack); cracks[list[1]].push(crack);
   }
   // How far the crushed lump reaches under its chosen view, which fixes its size on the desk.
@@ -118,12 +118,16 @@ function sheet() {
     const a = last[v * 3] - mx, b = last[v * 3 + 1] - my, c = last[v * 3 + 2] - mz;
     ext = Math.max(ext, Math.abs(R[0] * a + R[1] * b + R[2] * c), Math.abs(R[3] * a + R[4] * b + R[5] * c));
   }
-  unpacked = { W, H, B, PH, q, pts, tris, keys, cracks, lines, ext, last, normal };
+  // For the light: the facets round each point, each facet's share of the cut edge, and which are film.
+  const near = pts.map(() => []), rim = tris.map(() => []), photo = tris.map(film);
+  tris.forEach((t, id) => t.forEach((v) => near[v].push(id)));
+  for (const [key, list] of edges) if (list.length === 1) rim[list[0]].push(key.split(",").map(Number));
+  unpacked = { W, H, B, PH, q, pts, tris, keys, cracks, lines, ext, last, normal, near, rim, photo };
   return unpacked;
 }
 
 // The sheet's own face on a canvas: the real print, its caption and however much of the grey-green
-// film is still over it. Every facet on the desk is a clipped piece of this, which is how the ball
+// film is still over it. Every facet on the desk is a piece of this, which is how the ball
 // can be the actual photo and open into the real print with nothing swapped. The drain of colour
 // is a composite rather than canvas `filter`, which Safari does not have.
 const PX = 6;   // canvas pixels per millimetre of print
@@ -140,7 +144,7 @@ function printImage(art) {
 async function faceTexture({ art, name, sub, level, w = 214 }) {
   const m = sheet(), c = document.createElement("canvas");
   c.width = m.W * PX; c.height = m.H * PX;
-  const x = c.getContext("2d"), B = m.B * PX, P = m.PH * PX;
+  const x = c.getContext("2d", { willReadFrequently: true }), B = m.B * PX, P = m.PH * PX;
   x.fillStyle = "#f7f2e5"; x.fillRect(0, 0, c.width, c.height);
   x.fillStyle = "#0c0a07"; x.fillRect(B, B, P, P);
   if (art && level > 0) {
@@ -168,11 +172,17 @@ async function faceTexture({ art, name, sub, level, w = 214 }) {
     if (sub) { x.fillStyle = "#5e5649"; x.font = `500 ${10.5 * css}px Caveat, cursive`; x.fillText(sub, mid, mark + 11.3 * css, c.width - 8 * PX); }
     x.globalAlpha = 1;
   }
-  return c;
+  const data = x.getImageData(0, 0, c.width, c.height).data;
+  // A browser set against fingerprinting hands back noise. The corner of the frame tells, and then the film is left blank.
+  if (Math.abs(data[0] - 247) + Math.abs(data[1] - 242) + Math.abs(data[2] - 229) > 24) for (let i = 0; i < data.length; i += 4) {
+    const px = i / 4 % c.width, py = Math.floor(i / 4 / c.width), film = px >= B && px < B + P && py >= B && py < B + P;
+    [data[i], data[i + 1], data[i + 2]] = film ? [86, 98, 91] : [247, 242, 229];
+  }
+  return { data, w: c.width, h: c.height };
 }
 
 // One frame of the sheet.
-function paintFrame(g, m, tex, { t, spin, cx, cy, scale }) {
+function paintFrame(g, m, tex, { t, spin, cx, cy, scale, still }) {
   const K = m.keys.length - 1, pos = (1 - t) * K, i = Math.min(K - 1, Math.floor(pos)), f = pos - i;
   const A = m.keys[i], B = m.keys[i + 1], n = A.length / 3;
   const R = qmat(slerp(m.q, [1, 0, 0, 0], smooth(t)));
@@ -190,9 +200,6 @@ function paintFrame(g, m, tex, { t, spin, cx, cy, scale }) {
     P[v * 3 + 1] = R[3] * a + R[4] * b + R[5] * c;
     P[v * 3 + 2] = R[6] * a + R[7] * b + R[8] * c;
   }
-  let zmin = 1e9, zmax = -1e9;
-  for (let v = 0; v < n; v++) { zmin = Math.min(zmin, P[v * 3 + 2]); zmax = Math.max(zmax, P[v * 3 + 2]); }
-  const range = zmax - zmin, deep = clamp01((range - 3) / 14);
   // The last of the opening goes over to the finished print's own light and creases (creaseSvg), so they are
   // already there when it takes the sheet's place.
   const land = smooth(clamp01((t - 0.84) / 0.16));
@@ -209,76 +216,151 @@ function paintFrame(g, m, tex, { t, spin, cx, cy, scale }) {
     X[v] = ((P[v * 3] - offX) * cs - (P[v * 3 + 1] - offY) * sn) * scale + cx;
     Y[v] = ((P[v * 3] - offX) * sn + (P[v * 3 + 1] - offY) * cs) * scale + cy;
   }
-  const order = m.tris.map((tr, id) => ({ tr, id, z: (P[tr[0] * 3 + 2] + P[tr[1] * 3 + 2] + P[tr[2] * 3 + 2]) / 3 }));
-  order.sort((a, b) => a.z - b.z);
-  const painted = new Uint8Array(m.tris.length), fw = scale * 0.32;
-  for (const { tr, id, z } of order) {
-    const [a, b, c] = tr;
-    const ux = P[b * 3] - P[a * 3], uy = P[b * 3 + 1] - P[a * 3 + 1], uz = P[b * 3 + 2] - P[a * 3 + 2];
-    const vx = P[c * 3] - P[a * 3], vy = P[c * 3 + 1] - P[a * 3 + 1], vz = P[c * 3 + 2] - P[a * 3 + 2];
-    let nx = uy * vz - uz * vy, ny = uz * vx - ux * vz, nz = ux * vy - uy * vx;
-    const l = Math.hypot(nx, ny, nz) || 1; nx /= l; ny /= l; nz /= l;
-    const front = nz >= 0;
-    if (!front) { nx = -nx; ny = -ny; nz = -nz; }
-    const diff = Math.max(0, nx * -0.46 + ny * -0.58 + nz * 0.67);
-    const pit = 1 + deep * (0.72 + 0.3 * (z - zmin) / (range || 1) - 1);
-    const lit = (0.6 + 0.56 * diff) * pit, light = lit + (1 - lit) * land;
-    const x0 = X[a], y0 = Y[a], x1 = X[b], y1 = Y[b], x2 = X[c], y2 = Y[c];
-    // Each facet is grown a hair so neighbours overlap: two clipped edges that only meet leave a
-    // hairline of whatever is underneath.
-    const mx3 = (x0 + x1 + x2) / 3, my3 = (y0 + y1 + y2) / 3;
-    const path = () => {
-      g.beginPath();
-      g.moveTo(mx3 + (x0 - mx3) * 1.1, my3 + (y0 - my3) * 1.1);
-      g.lineTo(mx3 + (x1 - mx3) * 1.1, my3 + (y1 - my3) * 1.1);
-      g.lineTo(mx3 + (x2 - mx3) * 1.1, my3 + (y2 - my3) * 1.1);
-      g.closePath();
-    };
-    if (!front) {
-      // The back of a real print is black plastic, and it is half of what says "not paper".
-      const s = Math.min(1.03, light);
-      g.fillStyle = `rgb(${Math.round(62 * s)},${Math.round(57 * s)},${Math.round(52 * s)})`;
-      path(); g.fill();
-    } else {
-      const u0 = m.pts[a][0] * PX, v0 = m.pts[a][1] * PX, u1 = m.pts[b][0] * PX, v1 = m.pts[b][1] * PX, u2 = m.pts[c][0] * PX, v2 = m.pts[c][1] * PX;
-      const det = (u1 - u0) * (v2 - v0) - (u2 - u0) * (v1 - v0);
-      if (Math.abs(det) > 1e-6) {
-        const aa = ((x1 - x0) * (v2 - v0) - (x2 - x0) * (v1 - v0)) / det, cc = ((x2 - x0) * (u1 - u0) - (x1 - x0) * (u2 - u0)) / det;
-        const bb = ((y1 - y0) * (v2 - v0) - (y2 - y0) * (v1 - v0)) / det, dd = ((y2 - y0) * (u1 - u0) - (y1 - y0) * (u2 - u0)) / det;
-        g.save();
-        path(); g.clip();
-        g.transform(aa, bb, cc, dd, x0 - aa * u0 - cc * v0, y0 - bb * u0 - dd * v0);
-        g.drawImage(tex, 0, 0);
-        g.restore();
-      }
-      if (light < 0.995) { g.fillStyle = `rgba(34,24,14,${(1 - light).toFixed(3)})`; path(); g.fill(); }
-      else if (light > 1.005) { g.fillStyle = `rgba(255,252,240,${Math.min(0.8, light - 1).toFixed(3)})`; path(); g.fill(); }
-    }
-    painted[id] = 1;
-    const u = (m.pts[a][0] + m.pts[b][0] + m.pts[c][0]) / 3, v = (m.pts[a][1] + m.pts[b][1] + m.pts[c][1]) / 3;
-    if (!front || u <= m.B || u >= m.B + m.PH || v <= m.B || v >= m.B + m.PH) continue;
-    for (const k of m.cracks[id]) {
-      if (!painted[k.a === id ? k.b : k.a]) continue;
-      g.strokeStyle = `rgba(243,238,226,${(0.42 + 0.5 * k.s).toFixed(2)})`;
-      g.lineWidth = Math.max(0.5, fw * (0.3 + 0.5 * k.s));
-      g.globalAlpha = 1 - land;
-      g.beginPath(); g.moveTo(X[k.u], Y[k.u]); g.lineTo(X[k.v], Y[k.v]); g.stroke();
-      g.globalAlpha = 1;
-    }
-  }
-  if (!land) return;
-  const { tints, folds } = smoothed();
+  // The folds come up in the film as it opens, and are all there by the time it is flat.
+  const kept = smooth(clamp01((t - 0.34) / 0.3)), dpr = window.devicePixelRatio || 1;
+  // Twice as fine as the screen while it holds still, which is what softens its edges, and no finer than it needs while it moves.
+  paintFilm(g, m, tex, { P, X, Y, scale, land, kept, sharp: still ? Math.min(6, dpr * 2) : Math.min(2, dpr) });
+  if (!kept) return;
+  const { folds } = smoothed();
   g.save();
-  g.globalAlpha = land; g.lineCap = "round"; g.globalCompositeOperation = "source-atop";   // never past the paper
-  for (const [tri, white, a] of tints) {
-    g.fillStyle = `rgba(${white ? "255,255,255" : "44,36,26"},${a})`;
-    g.beginPath(); tri.forEach((v, i) => g[i ? "lineTo" : "moveTo"](X[v], Y[v])); g.fill();
-  }
+  g.globalAlpha = kept; g.lineCap = "round"; g.globalCompositeOperation = "source-atop";   // never past the paper
   for (const { u, v, s } of folds) {
     g.strokeStyle = `rgba(251,247,236,${0.28 + 0.5 * s})`; g.lineWidth = (0.2 + 0.3 * s) * scale;
     g.beginPath(); g.moveTo(X[u], Y[u]); g.lineTo(X[v], Y[v]); g.stroke();
   }
   g.restore();
+}
+
+// How the film takes the light. A sheet bends, so the light runs across it and only a real fold is a hard line: with one
+// flat shade to a facet and a white line round each, the ball read as a cut stone.
+//
+// The pixels are worked out here and handed to the canvas as one picture a frame. Canvas can do all of it with clips and
+// gradients, and did: Safari then opened the print at five frames a second, and showed a pale hairline between facets.
+const LAMP = [-0.46, -0.58, 0.67];
+const GLINT = (() => { const h = [LAMP[0], LAMP[1], LAMP[2] + 1], l = Math.hypot(...h); return h.map((v) => v / l); })();
+const SHADE_REACH = 9;        // millimetres: how near a part of the sheet has to lie over another to shade it
+const SHADOW = [30, 22, 16], SHINE = [255, 252, 244], EDGE = [250, 244, 230], CRACK = [240, 236, 226], BACK = [58, 54, 50];   // the back of a real print is black plastic, and it is half of what says "not paper"
+
+// The picture being worked out: its colors, and how high the sheet stands at each pixel.
+function easel(w, h) {
+  const canvas = document.createElement("canvas");
+  canvas.width = w; canvas.height = h;
+  const g = canvas.getContext("2d"), image = g.createImageData(w, h);
+  return { canvas, g, image, w, h, px: image.data, top: new Float32Array(w * h).fill(-1e9) };
+}
+// One triangle. `at` holds x, y, and height for each corner; `vary` whatever else runs evenly across it, three numbers
+// each; and `ink` is given those at every pixel that nothing stands over, and where to write.
+function lay(e, at, vary, ink) {
+  const [x0, y0, z0, x1, y1, z1, x2, y2, z2] = at, det = (x1 - x0) * (y2 - y0) - (x2 - x0) * (y1 - y0);
+  if (Math.abs(det) < 1e-6) return;
+  const slope = (a, b, c) => [((b - a) * (y2 - y0) - (c - a) * (y1 - y0)) / det, ((c - a) * (x1 - x0) - (b - a) * (x2 - x0)) / det];
+  const [zx, zy] = slope(z0, z1, z2), k = vary.length, run = vary.map((v) => slope(...v)), now = new Float64Array(k);
+  const last = Math.min(e.h - 1, Math.ceil(Math.max(y0, y1, y2) - 0.5) - 1);
+  for (let y = Math.max(0, Math.ceil(Math.min(y0, y1, y2) - 0.5)); y <= last; y++) {
+    const c = y + 0.5;
+    let from = 1e9, to = -1e9;
+    for (const [ax, ay, bx, by] of [[x0, y0, x1, y1], [x1, y1, x2, y2], [x2, y2, x0, y0]]) {
+      if ((ay <= c) === (by <= c)) continue;
+      const x = ax + (bx - ax) * (c - ay) / (by - ay);
+      if (x < from) from = x;
+      if (x > to) to = x;
+    }
+    const start = Math.max(0, Math.ceil(from - 0.5)), end = Math.min(e.w - 1, Math.ceil(to - 0.5) - 1), dx = start + 0.5 - x0, dy = c - y0;
+    let z = z0 + zx * dx + zy * dy;
+    for (let n = 0; n < k; n++) now[n] = vary[n][0] + run[n][0] * dx + run[n][1] * dy;
+    for (let x = start, i = y * e.w + start; x <= end; x++, i++) {
+      if (z > e.top[i]) { e.top[i] = z; ink(now, i * 4); }
+      z += zx;
+      for (let n = 0; n < k; n++) now[n] += run[n][0];
+    }
+  }
+}
+// P is the turned sheet in millimetres, X and Y where it lands on the canvas, `land` how far the opening has gone over
+// to the flat print, `kept` how far its folds have come up in the film, and `sharp` how many pixels to work out for each
+// one on the page.
+function paintFilm(g, m, tex, { P, X, Y, scale, land, kept, sharp }) {
+  const n = m.pts.length, count = m.tris.length, N = new Float64Array(count * 3), area = new Float64Array(count);
+  m.tris.forEach(([a, b, c], i) => {
+    const ux = P[b * 3] - P[a * 3], uy = P[b * 3 + 1] - P[a * 3 + 1], uz = P[b * 3 + 2] - P[a * 3 + 2];
+    const vx = P[c * 3] - P[a * 3], vy = P[c * 3 + 1] - P[a * 3 + 1], vz = P[c * 3 + 2] - P[a * 3 + 2];
+    const x = uy * vz - uz * vy, y = uz * vx - ux * vz, z = ux * vy - uy * vx, l = Math.hypot(x, y, z) || 1;
+    N[i * 3] = x / l; N[i * 3 + 1] = y / l; N[i * 3 + 2] = z / l; area[i] = l;
+  });
+  const facing = (i, j) => N[i * 3] * N[j * 3] + N[i * 3 + 1] * N[j * 3 + 1] + N[i * 3 + 2] * N[j * 3 + 2];
+  // What lies over each point, near enough to take its light.
+  const open = new Float64Array(n), R2 = SHADE_REACH * SHADE_REACH;
+  for (let i = 0; i < n; i++) {
+    let over = 0;
+    for (let j = 0; j < n; j++) {
+      const dz = P[j * 3 + 2] - P[i * 3 + 2];
+      if (dz < 1) continue;
+      const dx = P[j * 3] - P[i * 3], dy = P[j * 3 + 1] - P[i * 3 + 1], q = dx * dx + dy * dy;
+      if (q < R2) over += (1 - q / R2) * Math.min(1, dz / 8);
+    }
+    open[i] = 1 / (1 + over * 0.13);
+  }
+  const pad = 2, left = Math.floor(Math.min(...X)) - pad, top = Math.floor(Math.min(...Y)) - pad;
+  const wide = Math.ceil(Math.max(...X)) + pad - left, tall = Math.ceil(Math.max(...Y)) + pad - top;
+  const e = easel(Math.round(wide * sharp), Math.round(tall * sharp)), px = e.px, tints = tintOf();
+  const sx = (v) => (X[v] - left) * sharp, sy = (v) => (Y[v] - top) * sharp, drawn = scale * sharp;
+  const { data, w: tw, h: th } = tex;
+  m.tris.forEach((t, id) => {
+    const front = N[id * 3 + 2] >= 0, side = front ? 1 : -1, film = front && m.photo[id];
+    const shade = [0, 0, 0], shine = [0, 0, 0];
+    t.forEach((v, k) => {
+      // The bend at this corner: every facet round it that is not across a fold from this one.
+      let x = 0, y = 0, z = 0;
+      for (const j of m.near[v]) {
+        const w = (j === id ? 1 : smooth(clamp01((facing(id, j) - 0.64) / 0.27))) * area[j];
+        x += N[j * 3] * w; y += N[j * 3 + 1] * w; z += N[j * 3 + 2] * w;
+      }
+      const l = (Math.hypot(x, y, z) || 1) * side;
+      x /= l; y /= l; z = Math.max(0.02, z / l);
+      const diff = Math.max(0, x * LAMP[0] + y * LAMP[1] + z * LAMP[2]), lit = Math.min(1.06, (0.43 + 0.13 * z + 0.56 * diff) * open[v]);
+      shade[k] = clamp01((1 - lit) * (1 - land));
+      const glint = Math.max(0, x * GLINT[0] + y * GLINT[1] + z * GLINT[2]);
+      shine[k] = (1 - land) * open[v] * Math.pow(glint, film ? 22 : 9) * (film ? 0.62 : front ? 0.1 : 0.3);   // film is glossy, its frame is not
+    });
+    const at = t.flatMap((v) => [sx(v), sy(v), P[v * 3 + 2]]);
+    // The tint a smoothed fold leaves (`smoothed`), coming up as the sheet opens.
+    const [white, a] = tints[id], fold = front ? a * kept : 0, mark = white ? [255, 255, 255] : [44, 36, 26];
+    const write = (o, r, gr, b, s, h) => {
+      for (let c = 0; c < 3; c++) {
+        let v = c === 0 ? r : c === 1 ? gr : b;
+        v += (SHADOW[c] - v) * s; v += (SHINE[c] - v) * h; v += (mark[c] - v) * fold;
+        px[o + c] = v;
+      }
+      px[o + 3] = 255;
+    };
+    if (front) lay(e, at, [shade, shine, t.map((v) => m.pts[v][0] * PX - 0.5), t.map((v) => m.pts[v][1] * PX - 0.5)], ([s, h, u, v], o) => {
+      const x = Math.max(0, Math.min(tw - 1.001, u)), y = Math.max(0, Math.min(th - 1.001, v)), i = (y | 0) * tw + (x | 0) << 2, j = i + tw * 4, fx = x % 1, fy = y % 1;
+      const p = (1 - fx) * (1 - fy), q = fx * (1 - fy), r = (1 - fx) * fy, w = fx * fy;
+      write(o, data[i] * p + data[i + 4] * q + data[j] * r + data[j + 4] * w, data[i + 1] * p + data[i + 5] * q + data[j + 1] * r + data[j + 5] * w, data[i + 2] * p + data[i + 6] * q + data[j + 2] * r + data[j + 6] * w, s, h);
+    });
+    else lay(e, at, [shade, shine], ([s, h], o) => write(o, BACK[0], BACK[1], BACK[2], s, h));
+    if (land === 1) return;
+    // A line along one side of a facet, lying just over it, so that whatever covers the facet covers the line.
+    const line = (u, v, width, color, alpha) => {
+      const ax = sx(u), ay = sy(u), bx = sx(v), by = sy(v), l = Math.hypot(bx - ax, by - ay) || 1, ox = -(by - ay) / l * width * drawn / 2, oy = (bx - ax) / l * width * drawn / 2;
+      const au = P[u * 3 + 2] + 0.25, av = P[v * 3 + 2] + 0.25, c = [[ax + ox, ay + oy, au], [bx + ox, by + oy, av], [bx - ox, by - oy, av], [ax - ox, ay - oy, au]];
+      const over = (_, o) => { const k = px[o + 3] ? alpha : 1; for (let i = 0; i < 3; i++) px[o + i] += (color[i] - px[o + i]) * k; px[o + 3] = 255; };
+      lay(e, [...c[0], ...c[1], ...c[2]], [], over);
+      lay(e, [...c[0], ...c[2], ...c[3]], [], over);
+    };
+    // The cut edge of the print has a thickness, and is white all the way through.
+    for (const [u, v] of m.rim[id]) {
+      const s = Math.max(0, (shade[t.indexOf(u)] + shade[t.indexOf(v)]) / 2 * 1.12 - 0.17);
+      line(u, v, 0.35, EDGE.map((c, i) => c + (SHADOW[i] - c) * s), 1 - land);
+    }
+    if (film) for (const k of m.cracks[id]) {
+      const s = clamp01((0.45 - facing(k.a, k.b)) / 0.9);   // only where the fold is hard now
+      if (s && id === Math.max(k.a, k.b)) line(k.u, k.v, 0.14 + 0.3 * s, CRACK, (0.22 + 0.28 * s) * (1 - land));
+    }
+  });
+  e.g.putImageData(e.image, 0, 0);
+  g.imageSmoothingQuality = "high";
+  g.drawImage(e.canvas, left, top, wide, tall);
+  e.canvas.width = 0;   // several megabytes, which Safari is slow to take back by itself
 }
 
 // What a crush leaves on a print smoothed flat: a tint on each facet, and the folds. Drawn by the sheet as it
@@ -292,6 +374,13 @@ function smoothed() {
     if (a >= 0.02) tints.push([t, lit > 0, a.toFixed(3)]);
   }
   return marks = { tints, folds: m.lines };
+}
+// The tint of every facet, by its place in the sheet: whether it lightens, and by how much.
+let tinted = null;
+function tintOf() {
+  if (tinted) return tinted;
+  const by = new Map(smoothed().tints.map(([t, white, a]) => [t, [white, +a]]));
+  return tinted = sheet().tris.map((t) => by.get(t) || [false, 0]);
 }
 // The same marks in the print's own units, laid over the real keepsake for the one day it is out with
 // its creases still in it.
@@ -309,7 +398,7 @@ export function creaseSvg() {
    print's own pixels and the handover at the end of the opening cannot jump. */
 export function sheetStage(canvas) {
   const g = canvas.getContext("2d"), m = sheet();
-  let tex = null, t = 0, from = null, to = null, run = 0, asked = null, wide = 0;
+  let tex = null, t = 0, from = null, to = null, run = 0, asked = null, wide = 0, moving = false;
   const paint = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h || !tex || !from) return;
@@ -319,7 +408,7 @@ export function sheetStage(canvas) {
     g.clearRect(0, 0, w, h);
     const p = smooth(clamp01((t - 0.03) / 0.97));
     paintFrame(g, m, tex, {
-      t, spin: (5 * Math.PI / 180) * p,
+      t, still: !moving, spin: (5 * Math.PI / 180) * p,
       cx: from.x + (to.x - from.x) * p, cy: from.y + (to.y - from.y) * p, scale: from.scale + (to.scale - from.scale) * p,
     });
   };
@@ -334,7 +423,7 @@ export function sheetStage(canvas) {
       wide = printWidth;
       paint();
     },
-    pose(v) { run++; t = v; paint(); },
+    pose(v) { run++; moving = false; t = v; paint(); },
     // Resolves true if it reached the end, false if something took over first.
     glide(target, ms, ease) {
       return new Promise((done) => {
@@ -343,6 +432,7 @@ export function sheetStage(canvas) {
           if (id !== run) return done(false);
           const p = Math.min(1, (now - t0) / ms);
           t = start + (target - start) * ease(p);
+          moving = p < 1;
           paint();
           if (p < 1) requestAnimationFrame(tick); else done(true);
         };
