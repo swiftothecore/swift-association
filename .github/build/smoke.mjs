@@ -23,9 +23,9 @@ const queue = [];
 const place = () => (places > 0 ? (places--, Promise.resolve()) : new Promise((go) => queue.push(go)));
 const leave = () => { const next = queue.shift(); if (next) next(); else places++; };
 
-async function visit(name, steps, { missing = false } = {}) {
+async function visit(name, steps, { missing = false, firstVisit = false } = {}) {
   await place();
-  const context = await browser.newContext({ viewport: { width: 1440, height: 900 } });
+  const context = await browser.newContext({ viewport: { width: 1440, height: 900 }, serviceWorkers: firstVisit ? "block" : "allow" });
   // Nothing outside the site itself: no visitor counted, no failure that isn't ours.
   await context.route((url) => url.origin !== HOME, (route) => route.fulfill({ status: 200, body: "" }));
   const page = await context.newPage();
@@ -33,7 +33,7 @@ async function visit(name, steps, { missing = false } = {}) {
   const wrong = [];
   page.on("pageerror", (e) => wrong.push(`threw: ${e.stack || e}`));
   page.on("console", (m) => {
-    if (m.type() === "error" && !(missing && /404/.test(m.text()))) wrong.push(`console: ${m.text()}`);
+    if (m.type() === "error" && !(missing && /404/.test(m.text()))) wrong.push(`console: ${m.text()} ${m.location().url}`);
   });
   page.on("response", (r) => {
     if (r.status() >= 400 && !(missing && r.request().isNavigationRequest())) wrong.push(`${r.status()}: ${r.url()}`);
@@ -135,7 +135,9 @@ visits.push(visit("a word's own page is the searcher, and the A to Z leads to it
   await page.waitForURL(`${HOME}/search/`);
   assert.match(await page.title(), /^Taylor Swift Lyric Search/);
   assert.equal(await page.locator("#moreWords").count(), 0);
-}));
+  // As a search engine, or a first visit, gets it. Once the service worker is in, it answers with its own copy of the searcher,
+  // which has no words that go with this one, and on a quick enough machine it was in before the press.
+}, { firstVisit: true }));
 
 visits.push(visit("a dead link gets the 404 page", async (page) => {
   await page.goto(`${HOME}/no-such-page`);
