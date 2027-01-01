@@ -447,11 +447,13 @@ const FRAMES = {
     beads: [[-11.1, -11.6, 0.85], [0.2, -13.8, 1], [10.9, -11.1, 0.8]],
   },
   // the 1 of January in a polaroid, champagne in the picture and glitter on the floor round it
+  // The print hangs low so that its picture, and not the whole card, is centred on the date: centred on
+  // the card, the 1 stood with its foot on the picture's bottom edge
   polaroid: {
-    d: "M-9 -11.2 L8.8 -11.5 L9.1 11.4 L-8.8 11.6 Z",
-    seams: "M-6.6 -8.8 L6.5 -9 L6.7 5.2 L-6.5 5.3 Z",
-    wash: ["M-6.6 -8.8 L6.5 -9 L6.7 5.2 L-6.5 5.3 Z", "#e6b84f"],
-    glitter: [[-13, -6.5, 1.5], [13.2, -9.2, 1.2], [12.9, 4.6, 1.7], [-12.4, 7.6, 1.2]],
+    d: "M-9 -9.4 L8.8 -9.7 L9.1 13.2 L-8.8 13.4 Z",
+    seams: "M-6.6 -7 L6.5 -7.2 L6.7 7 L-6.5 7.1 Z",
+    wash: ["M-6.6 -7 L6.5 -7.2 L6.7 7 L-6.5 7.1 Z", "#e6b84f"],
+    glitter: [[-13, -4.7, 1.5], [13.2, -7.4, 1.2], [12.9, 6.4, 1.7], [-12.4, 9.4, 1.2]],
     lean: -7,
   },
   // the date in the bottom tier, which is drawn wide enough to hold it
