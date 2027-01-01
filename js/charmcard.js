@@ -5,11 +5,11 @@
    color, and the charm's own highlighter blob (charmBlob in js/util.js). The three grounds are styles.css's: a swipe of
    highlighter (.charm::before), a cream disc (.ach--punched), and a struck metal one (.ach--struck). Keep them in step. */
 
-import { L, R, TYPE, handFont, typeFont, balance, inks, hand, type, wordmark, pageFoot, inStep, framePage, pictureBlob, castOf, colorOf } from "./pictureframe.js";
+import { L, R, TYPE, handFont, typeFont, measureText, fitSize, balance, inks, hand, type, wordmark, pageFoot, inStep, framePage, pictureBlob, castOf, colorOf } from "./pictureframe.js";
 
 const SEEN = 46;               // the size the page draws it at, which its wobble was set for
 const WELL = 206, ON_DISC = 156, ALONE = 186;   // the room the widest disc takes, and the drawing on one and with only its swipe
-const NAME = 54, SAYS = 20, LINE = 30;   // what it took is set on the page's own ruling, or the lines run through it
+const NAME = 54, NAME_LEAST = 44, SAYS = 20, LINE = 30;   // what it took is set on the page's own ruling, or the lines run through it
 
 // Two colors mixed, `k` of the first, as color-mix(in srgb) does it.
 const mix = (a, b, k) => {
@@ -56,14 +56,16 @@ function charmAt(look, { art, tier, bead, metal, blob }, cx, cy) {
 
 export function buildCharmSVG(meta, fontCss) {
   const look = meta, ink = inks(look), x = L + WELL + 36, room = R - x;
-  const name = balance(meta.name, handFont(NAME), room), says = balance(meta.says, typeFont(SAYS), room), step = NAME * 0.88;
+  // A name goes on one line if it will with a little off its size. One that takes two anyway keeps all of it.
+  const small = fitSize(meta.name, room, NAME, NAME_LEAST), one = measureText(meta.name, handFont(small)) <= room, size = one ? small : NAME;
+  const name = one ? [meta.name] : balance(meta.name, handFont(NAME), room), says = balance(meta.says, typeFont(SAYS), room), step = NAME * 0.88;
   // From the top of the small capitals to the foot of the last line, stood level with the middle of the charm.
   const tall = 12 + 50 + (name.length - 1) * step + 38 + (says.length - 1) * LINE, block = Math.max(WELL, tall), top = 124 + (block - tall) / 2;
   const over = top + 12, first = over + 50, line = first + (name.length - 1) * step + 38;
   const typed = [over, ...says.map((_, i) => line + i * LINE)];
   const body = wordmark(look) + charmAt(look, meta, L + WELL / 2, 124 + block / 2) +
     type(meta.secret ? "SECRET CHARM EARNED" : "CHARM EARNED", x, over, TYPE, { fill: ink.soft, bold: true, track: 1.6 }) +
-    name.map((t, i) => hand(t, x, first + i * step, NAME, { fill: ink.ink })).join("") +
+    name.map((t, i) => hand(t, x, first + i * step, size, { fill: ink.ink })).join("") +
     says.map((t, i) => type(t, x, line + i * LINE, SAYS, { fill: ink.soft })).join("");
   const foot = pageFoot(look, inStep(124 + block + 22, [13, 40], line), { over: meta.footer });
   return framePage(look, { h: foot.bottom, body: body + foot.svg, typed: [...typed, ...foot.typed], defs: DEFS, fontCss });

@@ -38,6 +38,14 @@ test("a charm keeps the ground it was earned on", () => {
   assert.match(blobPath("50% 50% 50% 50% / 50% 50% 50% 50%", 100), /^M0\.00 -50\.00H0\.00A50\.00 50\.00/);
 });
 
+test("a name that nearly fits goes on one line, and one that does not keeps its size on two", () => {
+  const named = (name) => texts(draw({ ...ACHIEVEMENTS[0], name })).filter((t) => /Caveat/.test(t.at) && name.includes(t.words)).map((t) => t.size);
+  assert.deepEqual(named("Short One"), [54]);
+  const near = named("Nineteen Letter Nam");   // 431 wide at 54 by the ruler above, in 396
+  assert.ok(near.length === 1 && near[0] < 54 && near[0] >= 44, String(near));
+  assert.deepEqual(named("Everything And Nothing At Once"), [54, 54]);
+});
+
 test("the button is on the card of anybody with a charm, and takes the one on show", () => {
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   assert.match(app, /data-ach-latest-prev[^\n]*\n\s*charmShareButton\(\) \+\n[^\n]*data-ach-latest-next/);

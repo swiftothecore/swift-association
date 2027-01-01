@@ -24030,7 +24030,7 @@ function charmPicture(a) {
   const meta = { ...look, name: a.name, says: a.desc, secret: !!a.secret, tier: a.tier || 1, bead, metal: struck, blob: charmBlob(a.id),
     art: liftDrawing(worn, ""), footer: day && pictureDay(day) };
   return { noun: "charm", filename: pictureFile("charm", a.name, day), draw: () => renderCharmPng(meta),
-    words: yourTurn(`I earned the “${a.name}” charm in this Taylor Swift song game.`) };
+    words: `I earned the “${a.name}” charm in Swift to the Song Association, a Taylor Swift song game. See which ones you can get: ${SITE_URL}` };
 }
 
 function sealsPicture() {

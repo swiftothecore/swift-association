@@ -19313,7 +19313,7 @@
   /* The charm as a picture, between them: one more mark on the same swipe, laid as long as its words. */
   .ach-latest-share {
     position: absolute; bottom: 8px; left: 50%; translate: -50% 0; isolation: isolate;
-    min-width: 0; min-height: 27px; padding: 3px 14px; border-color: transparent; background: none; color: var(--ink);
+    min-width: calc(8.4em + 48px); min-height: 27px; padding: 3px 14px; border-color: transparent; background: none; color: var(--ink);
     font-size: calc(10px + var(--text-size-adjust)); --swipe: var(--bead, var(--highlighter));
   }
   .ach-latest-share::before {
@@ -19329,6 +19329,9 @@
   :root[data-theme="dark"] .ach-latest-share { --press: 54%; }   /* cream type this small is lost on the arrows' full strength */
   .ach-latest-share:focus-visible::before { background: color-mix(in srgb, var(--swipe) var(--press), transparent); }
   @media (hover: hover) { .ach-latest-share:hover::before { background: color-mix(in srgb, var(--swipe) var(--press), transparent); } }
+  /* One that would not go is in the red pen, on next to no swipe: red is not read on most of the themes' colors. */
+  .ach-latest-share.bracelet-action[data-state="failed"] { color: var(--red-pen); }
+  .ach-latest-share.bracelet-action[data-state="failed"]::before { background: color-mix(in srgb, var(--red-pen) 10%, transparent); }
   .ach-latest-share:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 1px; }   /* the arrows' own */
 
   /* Two cards side by side leave the label no room for its count until about 680px, and the key's
