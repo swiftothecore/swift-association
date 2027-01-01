@@ -114,6 +114,7 @@ import { renderCluePng } from "./cluecard.js";
 import { renderClipPng } from "./clipcard.js";
 import { renderPassPng } from "./passcard.js";
 import { renderSealPng } from "./sealcard.js";
+import { renderCharmPng } from "./charmcard.js";
 import { renderGuestListPng } from "./guestlistcard.js";
 import { renderShelfPng } from "./shelfcard.js";
 import { renderWallPng } from "./wallcard.js";
@@ -5022,6 +5023,13 @@ function charmHistoryArrow(next = false) {
     `</g></svg></span>`;
 }
 
+/* Between the two arrows, the charm on show as a picture (charmPicture): Share on a phone, Copy anywhere else, and Shift saves it.
+   It lies on the arrows' own swipe of highlighter instead of in a box, since the three are one row of marks on the card. */
+const charmShareButton = () =>
+  pictureButton("charmShareBtn", canSharePictures() ? "Share" : "Copy", "picture", canSharePictures() ? SHARE_MARK : COPY_MARK)
+    .replace('class="bracelet-action"', 'class="bracelet-action ach-latest-share"')
+    .replace(" picture</span>", ' picture<span class="sr-only"> of this charm</span></span>');   // it stands between "previous charm" and "next charm"
+
 // The theme colour an achievement's charm should render in (undefined for non-achievement icons).
 const achColor = (a) => ACH_GROUP_COLORS[achGroupOf(a.id)];
 
@@ -7546,6 +7554,7 @@ function renderAchievementsPage() {
   const latestCard = latest ? `<div class="ach-latest${earnedCount === 1 ? " ach-latest--one" : ""}" data-ach-latest>` +
     `<div class="ach-latest-view" data-ach-latest-view aria-live="polite"></div>` +
     `<button type="button" class="ach-latest-nav ach-latest-prev" data-ach-latest-prev aria-label="Show previous charm">${charmHistoryArrow()}</button>` +
+    charmShareButton() +
     `<button type="button" class="ach-latest-nav ach-latest-next" data-ach-latest-next aria-label="Show next charm">${charmHistoryArrow(true)}</button>` +
     `</div>` :
     `<div class="ach-latest ach-latest--empty"><div class="ach-latest-text">` +
@@ -7701,6 +7710,7 @@ function renderAchievementsPage() {
       latestView.innerHTML = latestCharmHTML(latestIndex);
       const color = achColor(charm);
       previous.style.setProperty("--bead", color);
+      latestCard.style.setProperty("--bead", color);
       next.style.setProperty("--bead", color);
       previous.disabled = latestIndex === 0;
       next.disabled = isNewest;
@@ -7716,6 +7726,7 @@ function renderAchievementsPage() {
     };
     previous.addEventListener("click", () => leaf(-1, previous, next));
     next.addEventListener("click", () => leaf(1, next, previous));
+    if ($("charmShareBtn")) offerPicture("charmShareBtn", null, ofNotebook(() => charmPicture(earnedAsc[latestIndex])));
     showLatestCharm();
     holdNow(latestView, holdLatestHeight);
   }
@@ -24000,6 +24011,26 @@ function passPicture() {
     // the month it began in, so nobody did that one every day.
     words: `I’ve done the daily Taylor Swift words ${!every ? `${m.played} days out of ${m.outOf}` : m.from && m.over ? "every day they were up" : "every day"} ` +
       `${m.over ? `in ${month}` : every && m.from ? "so far" : "so far this month"}. Here are today’s: ${SITE_URL}` };
+}
+
+// One charm, the one on show at the head of the Charms page. Its drawing, and the metal it is struck in, are read off the page's
+// own styles in the class it wears there.
+function charmPicture(a) {
+  if (!a || !earnedAchievements[a.id]) return null;
+  const kept = storedDayKey(earnedAchievements[a.id]), day = isNaN(new Date(kept + "T00:00:00")) ? "" : kept, look = pictureLook(), metal = document.createElement("i");
+  const worn = `<span class="ach${achFinish(a)}"><span class="charm" style="--bead:${achColor(a)}">${ACH_ICONS[a.icon]}</span></span>`;
+  const bench = document.createElement("div");
+  bench.style.cssText = "position:fixed;left:-9999px;top:0";
+  bench.innerHTML = worn;
+  bench.querySelector(".charm").append(metal);
+  document.body.append(bench);
+  const shade = (css) => { metal.style.color = `color-mix(in srgb, ${css} 100%, #000)`; return plainHex(getComputedStyle(metal).color, "#c8951f"); };   // mixed, so it comes back in red, green, and blue
+  const bead = shade("var(--bead)"), struck = a.tier === 3 ? shade("var(--metal)") : "";
+  bench.remove();
+  const meta = { ...look, name: a.name, says: a.desc, secret: !!a.secret, tier: a.tier || 1, bead, metal: struck, blob: charmBlob(a.id),
+    art: liftDrawing(worn, ""), footer: day && pictureDay(day) };
+  return { noun: "charm", filename: pictureFile("charm", a.name, day), draw: () => renderCharmPng(meta),
+    words: yourTurn(`I earned the “${a.name}” charm in this Taylor Swift song game.`) };
 }
 
 function sealsPicture() {

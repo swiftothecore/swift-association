@@ -19264,7 +19264,7 @@
   .ach-meter-note b { font-weight: 700; }
 
   /* latest charm: a proper keepsake: real icon + wrapping name + date */
-  .ach-latest { position: relative; border: 1.5px solid color-mix(in srgb, var(--ink) 12%, transparent); border-radius: 3px; padding: 13px 15px 35px; display: flex; align-items: center; }
+  .ach-latest { position: relative; border: 1.5px solid color-mix(in srgb, var(--ink) 12%, transparent); border-radius: 3px; padding: 13px 15px 39px; display: flex; align-items: center; }
   .ach-latest-view { display: flex; align-items: center; gap: 13px; min-width: 0; width: 100%; }
   .ach-latest-charm { flex: none; margin-right: 5px; }   /* the room a disc needs past the drawing on it */
   .ach-latest-charm .charm { display: inline-flex; width: 46px; height: 46px; }
@@ -19276,9 +19276,9 @@
   .ach-latest-date { white-space: nowrap; }
   /* The dot hangs off the end of the description, so a date that wraps never starts its line with one. */
   .ach-latest-desc::after { content: "\00a0·"; }
-  /* The 35px foot is the room the leaf-through arrows sit in. A card with nothing to leaf through,
-     empty or on its first charm, has neither the room nor the "1 / 1". */
-  .ach-latest--empty, .ach-latest--one { padding-bottom: 13px; }
+  /* The 39px foot is the room the arrows and the picture button sit in. A card with no charm has none of them, and
+     one on its first charm has only the button, and no "1 / 1". */
+  .ach-latest--empty { padding-bottom: 13px; }
   .ach-latest--one :is(.ach-latest-nav, .ach-latest-position) { display: none; }
   .ach-latest--empty .ach-latest-name { margin: 3px 0 2px; }
   .ach-latest--empty .ach-latest-meta { text-wrap: pretty; }
@@ -19310,6 +19310,26 @@
   }
   .ach-latest-nav:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 1px; }
   .ach-latest-nav:disabled { opacity: 0; cursor: default; }
+  /* The charm as a picture, between them: one more mark on the same swipe, laid as long as its words. */
+  .ach-latest-share {
+    position: absolute; bottom: 8px; left: 50%; translate: -50% 0; isolation: isolate;
+    min-width: 0; min-height: 27px; padding: 3px 14px; border-color: transparent; background: none; color: var(--ink);
+    font-size: calc(10px + var(--text-size-adjust)); --swipe: var(--bead, var(--highlighter));
+  }
+  .ach-latest-share::before {
+    content: ""; position: absolute; z-index: -1; inset: 2px 0; transform: rotate(-0.8deg);
+    border-radius: 52% 40% 55% 45% / 62% 48% 58% 42%;
+    background: color-mix(in srgb, var(--bead, var(--highlighter)) 42%, transparent); transition: background 0.15s ease;
+  }
+  body[data-contrast="high"] .ach-latest-share.bracelet-action:not(:focus-visible) { border-color: transparent; background: none; }   /* the arrows have no box there either */
+  @supports (color: oklch(from red max(l, 0.62) c h)) { .ach-latest-share { --swipe: oklch(from var(--bead, var(--highlighter)) max(l, 0.62) c h); } }
+  .ach-latest-share.bracelet-action[data-state] { border-color: transparent; background: none; color: var(--ink); }
+  @media (hover: hover) { .ach-latest-share.bracelet-action:hover { border-color: transparent; background: none; color: var(--ink); } }
+  .ach-latest-share { --press: 84%; }
+  :root[data-theme="dark"] .ach-latest-share { --press: 54%; }   /* cream type this small is lost on the arrows' full strength */
+  .ach-latest-share:focus-visible::before { background: color-mix(in srgb, var(--swipe) var(--press), transparent); }
+  @media (hover: hover) { .ach-latest-share:hover::before { background: color-mix(in srgb, var(--swipe) var(--press), transparent); } }
+  .ach-latest-share:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 1px; }   /* the arrows' own */
 
   /* Two cards side by side leave the label no room for its count until about 680px, and the key's
      three grounds no room beside each other. */
@@ -25379,6 +25399,7 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   .set-choice .mode-tab { min-width: 44px; min-height: 40px; }
   .set-select { min-height: 40px; }
   .bracelet-action { min-height: 40px; }
+  .ach-latest-share { min-height: 27px; }   /* the card's foot is 39px, and its ::after has the finger's 46 */
   .see-also--row .nav-card-title {
     position: static; display: block; width: auto; height: auto; margin: 7px 0 0; padding: 0;
     overflow: visible; clip: auto; clip-path: none; border: 0; white-space: normal; text-align: center; line-height: 1.15;

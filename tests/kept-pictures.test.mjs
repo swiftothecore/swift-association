@@ -134,7 +134,7 @@ test("the buttons are there only once there is something to take, and the drawin
     const d = drawer({ polaroids: some(POLAROIDS, up) }).open();
     assert.equal(!!d.$("keepsakesBodyCopy") && !!d.$("keepsakesBodySave"), there, `the wall with ${up} up`);
   }
-  for (const file of ["clipcard", "passcard", "sealcard", "shelfcard", "guestlistcard", "wallcard"]) assert.ok(read("sw.js").includes(`js/${file}.js`), file);
+  for (const file of ["clipcard", "passcard", "sealcard", "shelfcard", "guestlistcard", "wallcard", "charmcard"]) assert.ok(read("sw.js").includes(`js/${file}.js`), file);
 });
 
 /* ---------- The guest list ---------- */
