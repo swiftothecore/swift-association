@@ -19310,29 +19310,29 @@
   }
   .ach-latest-nav:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 1px; }
   .ach-latest-nav:disabled { opacity: 0; cursor: default; }
-  /* The charm as a picture, between them: one more mark on the same swipe, laid as long as its words. */
-  .ach-latest-share {
+  /* The charm as a picture, between them: a third mark on a swipe of its own, a little wider and taller than theirs, since a
+     square mark needs room on every side where an arrow lies along its swipe. */
+  .ach-latest-share.bracelet-action {
     position: absolute; bottom: 8px; left: 50%; translate: -50% 0; isolation: isolate;
-    min-width: calc(8.4em + 48px); min-height: 27px; padding: 3px 14px; border-color: transparent; background: none; color: var(--ink);
-    font-size: calc(10px + var(--text-size-adjust)); --swipe: var(--bead, var(--highlighter));
+    width: 42px; min-width: 0; height: 28px; min-height: 0; padding: 0; border: 0; background: none; color: var(--ink);
   }
   .ach-latest-share::before {
-    content: ""; position: absolute; z-index: -1; inset: 2px 0; transform: rotate(-0.8deg);
+    content: ""; position: absolute; z-index: -1; inset: 1px 0; transform: rotate(-2deg);
     border-radius: 52% 40% 55% 45% / 62% 48% 58% 42%;
     background: color-mix(in srgb, var(--bead, var(--highlighter)) 42%, transparent); transition: background 0.15s ease;
   }
-  body[data-contrast="high"] .ach-latest-share.bracelet-action:not(:focus-visible) { border-color: transparent; background: none; }   /* the arrows have no box there either */
+  .ach-latest-share.bracelet-action .keepsake-ic { display: none; width: 17px; height: 17px; stroke-width: 2; overflow: visible; filter: url(#charmWobbleMid); }
+  .ach-latest-share:not([data-state="kept"], [data-state="failed"]) .keepsake-ic--rest,
+  .ach-latest-share[data-state="kept"] .keepsake-ic--kept, .ach-latest-share[data-state="failed"] .keepsake-ic--failed { display: block; }
+  .ach-latest-share { --swipe: var(--bead, var(--highlighter)); --press: 84%; }
   @supports (color: oklch(from red max(l, 0.62) c h)) { .ach-latest-share { --swipe: oklch(from var(--bead, var(--highlighter)) max(l, 0.62) c h); } }
-  .ach-latest-share.bracelet-action[data-state] { border-color: transparent; background: none; color: var(--ink); }
-  @media (hover: hover) { .ach-latest-share.bracelet-action:hover { border-color: transparent; background: none; color: var(--ink); } }
-  .ach-latest-share { --press: 84%; }
-  :root[data-theme="dark"] .ach-latest-share { --press: 54%; }   /* cream type this small is lost on the arrows' full strength */
+  :root[data-theme="dark"] .ach-latest-share { --press: 54%; }   /* a cream mark this fine is lost on the arrows' full strength */
   .ach-latest-share:focus-visible::before { background: color-mix(in srgb, var(--swipe) var(--press), transparent); }
   @media (hover: hover) { .ach-latest-share:hover::before { background: color-mix(in srgb, var(--swipe) var(--press), transparent); } }
-  /* One that would not go is in the red pen, on next to no swipe: red is not read on most of the themes' colors. */
+  /* One that would not go is a cross in the red pen, on next to no swipe: red is not read on most of the themes' colors. */
   .ach-latest-share.bracelet-action[data-state="failed"] { color: var(--red-pen); }
   .ach-latest-share.bracelet-action[data-state="failed"]::before { background: color-mix(in srgb, var(--red-pen) 10%, transparent); }
-  .ach-latest-share:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 1px; }   /* the arrows' own */
+  .ach-latest-share.bracelet-action:focus-visible { outline: 2px solid var(--ink-accent); outline-offset: 1px; }   /* the arrows' own */
 
   /* Two cards side by side leave the label no room for its count until about 680px, and the key's
      three grounds no room beside each other. */
@@ -25402,7 +25402,6 @@ body.lu-nomiss .lu-miss { visibility: hidden; }
   .set-choice .mode-tab { min-width: 44px; min-height: 40px; }
   .set-select { min-height: 40px; }
   .bracelet-action { min-height: 40px; }
-  .ach-latest-share { min-height: 27px; }   /* the card's foot is 39px, and its ::after has the finger's 46 */
   .see-also--row .nav-card-title {
     position: static; display: block; width: auto; height: auto; margin: 7px 0 0; padding: 0;
     overflow: visible; clip: auto; clip-path: none; border: 0; white-space: normal; text-align: center; line-height: 1.15;

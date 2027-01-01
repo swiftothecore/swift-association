@@ -49,6 +49,6 @@ test("a name that nearly fits goes on one line, and one that does not keeps its 
 test("the button is on the card of anybody with a charm, and takes the one on show", () => {
   const app = readFileSync(new URL("../js/app.js", import.meta.url), "utf8");
   assert.match(app, /data-ach-latest-prev[^\n]*\n\s*charmShareButton\(\) \+\n[^\n]*data-ach-latest-next/);
-  assert.match(app, /offerPicture\("charmShareBtn", null, ofNotebook\(\(\) => charmPicture\(earnedAsc\[latestIndex\]\)\)\)/);
+  assert.match(app, /wireCharmShare\(ofNotebook\(\(\) => charmPicture\(earnedAsc\[latestIndex\]\)\)\)/);
   assert.equal(lift("../../js/app.js", ["charmPicture"], { earnedAchievements: {} }).charmPicture({ id: "x" }), null);
 });

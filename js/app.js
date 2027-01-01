@@ -5024,11 +5024,29 @@ function charmHistoryArrow(next = false) {
 }
 
 /* Between the two arrows, the charm on show as a picture (charmPicture): Share on a phone, Copy anywhere else, and Shift saves it.
-   It lies on the arrows' own swipe of highlighter instead of in a box, since the three are one row of marks on the card. */
-const charmShareButton = () =>
-  pictureButton("charmShareBtn", canSharePictures() ? "Share" : "Copy", "picture", canSharePictures() ? SHARE_MARK : COPY_MARK)
-    .replace('class="bracelet-action"', 'class="bracelet-action ach-latest-share"')
-    .replace(" picture</span>", ' picture<span class="sr-only"> of this charm</span></span>');   // it stands between "previous charm" and "next charm"
+   A third mark in the arrows' pen on their swipe of highlighter, and no words on it: a tip has them on a computer, and a screen
+   reader always does. A press turns the mark to a tick, or a cross, and the tip says how it went (wireCharmShare). */
+const CHARM_COPY = `<path d="M8.9 7.6C12.6 7.3 16.3 7.3 19.9 7.6C20.2 11.9 20.1 16.3 19.8 20.6C16.2 20.9 12.6 20.9 9 20.6C8.7 16.3 8.7 11.9 8.9 7.6Z"/><path d="M6 16.5C5.4 16.5 4.8 16.5 4.2 16.4C3.9 12.1 3.9 7.7 4.2 3.4C7.8 3.1 11.5 3.1 15.1 3.4L15.2 4.5"/>`;
+const CHARM_SHARE = `<path d="M2.8 11.2C9 8.6 15.1 5.9 21.3 3.1C19.5 8.9 17.6 14.8 15.6 20.6C14 18.3 12.4 16.1 10.6 14C8 13.1 5.4 12.2 2.8 11.2Z"/><path d="M10.6 14C14.1 10.3 17.7 6.7 21.3 3.1"/>`;
+function charmShareButton() {
+  const verb = canSharePictures() ? "Share" : "Copy", ic = (kind, d) => `<svg viewBox="0 0 24 24" class="keepsake-ic keepsake-ic--${kind}" aria-hidden="true">${d}</svg>`;
+  return `<button type="button" id="charmShareBtn" class="bracelet-action ach-latest-share"${touchFirst() ? "" : ` data-tip="${verb} picture"`}>` +
+    ic("rest", verb === "Share" ? CHARM_SHARE : CHARM_COPY) + ic("kept", `<path d="M4.4 12.9C6.3 14.5 8 16.3 9.6 18.2C12.6 13.8 15.9 9.7 19.6 5.9"/>`) + ic("failed", `<path d="M6 5.8C9.9 9.9 13.9 14 18 18.2M18.2 5.9C14 9.8 9.9 13.9 5.9 18.1"/>`) +
+    `<span class="bg-keep-lab sr-only"><span data-keepsake-label>${verb}</span><span class="bg-keep-rest"> picture of this charm</span></span></button>`;
+}
+function wireCharmShare(take) {
+  const btn = $("charmShareBtn"), tip = btn.dataset.tip;
+  btn.wordKey = (text, state) => {
+    keepsakeLabel(btn).textContent = text;
+    if (state) btn.dataset.state = state;
+    else delete btn.dataset.state;
+    if (!tip || !btn.isConnected) return;
+    btn.dataset.tip = state ? text : tip;
+    if (state && state !== "busy") { showTip(btn); _tipPut = btn; }
+    else if (_tipTarget === btn) { if (btn.matches(":hover")) showTip(btn); else hideTip(); }
+  };
+  offerPicture("charmShareBtn", null, take);
+}
 
 // The theme colour an achievement's charm should render in (undefined for non-achievement icons).
 const achColor = (a) => ACH_GROUP_COLORS[achGroupOf(a.id)];
@@ -6073,8 +6091,8 @@ function watchTip() {
 // Something that is a Tab stop only for its tip (the time per page stamp) shows it when the keyboard
 // lands there. A button with a tip says what it does in its own label, so those stay on hover, bar
 // the prizes a run's ending lists: once their toasts have gone, what each was for is printed nowhere else.
-// A piece of the Songbook's bar has no words on it at all, only its color.
-const TIP_STOP = ":is([data-tip][tabindex], .cat-seg[data-tip], .ach-recap-name, .bg-charm-go, .found-recap-name)";
+// A piece of the Songbook's bar has no words on it at all, only its color, and the charm card's picture button only its mark.
+const TIP_STOP = ":is([data-tip][tabindex], .cat-seg[data-tip], .ach-latest-share[data-tip], .ach-recap-name, .bg-charm-go, .found-recap-name)";
 function tipHeldByFocus() {
   return !!_tipTarget && _tipTarget.matches(`${TIP_STOP}:focus-visible`);
 }
@@ -7726,7 +7744,7 @@ function renderAchievementsPage() {
     };
     previous.addEventListener("click", () => leaf(-1, previous, next));
     next.addEventListener("click", () => leaf(1, next, previous));
-    if ($("charmShareBtn")) offerPicture("charmShareBtn", null, ofNotebook(() => charmPicture(earnedAsc[latestIndex])));
+    if ($("charmShareBtn")) wireCharmShare(ofNotebook(() => charmPicture(earnedAsc[latestIndex])));
     showLatestCharm();
     holdNow(latestView, holdLatestHeight);
   }
