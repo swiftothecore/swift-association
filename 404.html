@@ -18,7 +18,7 @@
 // 404 page whole.
 (function () {
   var ROUTES = ['records', 'charms', 'stats', 'mastery', 'challenges', 'bonus', 'guests', 'songbook',
-                'album-focus', 'ruthless', 'how-to-play', 'glossary', 'graveyard', 'credits'];
+                'album-focus', 'ruthless', 'how-to-play', 'glossary', 'graveyard', 'credits', 'about'];
   var slug = location.pathname.replace(/^\/+|\/+$/g, '');
   var SENT_AS = { dare: 'challenge', play: 'bonus', word: 'sent', album: 'album', guest: 'guest' };
   var sent = /^(dare|play|word|album|guest)\/([a-z0-9-]+)$/.exec(slug);

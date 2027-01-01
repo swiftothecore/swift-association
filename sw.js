@@ -42,7 +42,7 @@
  * Paths are relative so the worker works at the site root (swiftassociation.com)
  * and under any project subpath, without hardcoding the origin.
  */
-const CACHE = "stta-v1130";
+const CACHE = "stta-v1131";
 const GUEST_CACHE = "stta-guests";
 // Filled by js/sound.js, and only for a player who turns the sound on. Named here so activate keeps it.
 const SOUND_CACHE = "stta-sounds";
@@ -58,7 +58,7 @@ const isGuest = (url) => url.origin === guestRoot.origin &&
 // (or an offline one) opens the notebook with no bounce at all. Same list as PANEL_ROUTES in
 // js/config.js and ROUTES in 404.html: a slug added to one must be added to all three.
 const ROUTES = ["records", "charms", "stats", "mastery", "challenges", "bonus", "guests", "songbook",
-                "album-focus", "ruthless", "how-to-play", "glossary", "graveyard", "credits"];
+                "album-focus", "ruthless", "how-to-play", "glossary", "graveyard", "credits", "about"];
 const routeSlug = (url) => url.pathname.replace(/^\/+|\/+$/g, "");
 const isRoute = (url) => ROUTES.includes(routeSlug(url));
 const isAppShellRoute = (url) => routeSlug(url) === "" || isRoute(url);
@@ -189,6 +189,7 @@ const ASSETS = [
   "js/quilt.js",
   "js/seticons.js",   // The drawings beside the settings.
   "js/pens.js",
+  "js/about.js",   // What the game is, in words.
   // Word Cloud's ink-mask packing (pure; see js/cloud.js). app.js imports it at load.
   "js/cloud.js",
   // The lineup's goal deck: what the cards say, what a hand of them costs, the line art on

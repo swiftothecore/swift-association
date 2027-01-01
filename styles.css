@@ -17275,6 +17275,7 @@
   /* Coral, a paper-star colour. The keepsakes button is plain ink and the phone's divider for
      the drawer is teal, which is the bonus shelf's mark already. Lighter and pinker than the
      Ruthless brick so the two never sit together as one hue. */
+  .page-mark.mark-about      { --mark-tint: #b0692f; }  /* kraft, what a swing tag is cut from */
   .page-mark.mark-keepsakes  { --mark-tint: #d0705a; }
   /* Khaki, a deeper cut of the Notebook divider's manila, which is the first tab settings
      opens on. Kept greener and lower than Records' gold so the two never read as one ink. */
@@ -19713,6 +19714,23 @@
     .credit-row { gap: 10px; padding: 11px 2px; }
     .credit-who { font-size: calc(24px + var(--text-size-adjust)); }
   }
+  /* ABOUT THE GAME (js/about.js): the credits' column, with its type a size up, since this one is read through. Each name stands
+     beside what it is, so the lists stay short. The heads are the front page's MODE and DIFFICULTY, which leaves the
+     handwriting to the names and the questions. */
+  #aboutBody { max-width: 560px; margin: 0 auto; font-family: var(--type); font-size: calc(13px + var(--text-size-adjust)); line-height: 1.6; color: var(--ink); }
+  #aboutBody :is(p, dl, dd) { margin: 0; text-wrap: pretty; }
+  .about-lead { padding-top: 4px; }
+  #aboutBody .fr-demo { margin: 14px 0 12px; }
+  .about-head { margin: 30px 0 4px; font-family: var(--type); font-weight: 400; font-size: calc(12px + var(--text-size-adjust)); letter-spacing: 1.7px; line-height: 1.4; text-transform: uppercase; color: var(--ink-soft); }
+  .about-row { display: grid; grid-template-columns: 150px 1fr; gap: 0 16px; align-items: baseline; padding: 6px 0; }   /* no rule between rows: the paper has its own, and two sets of lines argue */
+  :is(.about-row dt, .about-q) { font-family: var(--hand); font-weight: 700; font-size: calc(22px + var(--text-size-adjust)); line-height: 1.15; }
+  .about-q { margin: 14px 0 2px; }
+  .about-head + .about-q { margin-top: 6px; }   /* as far under its head as a row is */
+  #aboutBody .about-rule { margin-top: 8px; }
+  #aboutBody a { color: inherit; text-underline-offset: 3px; }
+  .about-play { margin-top: 10px; text-align: center; }
+  .about-play:last-child { margin-top: 24px; }
+  @media (max-width: 560px) { .about-row { display: block; } }
   /* The About tab's door to the page, and "Tell a friend" beside it. Buttons in the feedback link's clothes, so the
      postscripts under the pinned notes read as one set. */
   button.about-credits, .about-tell {
@@ -26028,6 +26046,25 @@ body:is([data-reduce-motion="on"], [data-anim-speed="instant"]) :is(.toast, .toa
 .di-floss { right: var(--tape-in); }
 .di-beads-r { right: calc(30px + var(--tape-in)); }
 }
+
+/* What the game is, folded into the bare lines under the front page's cards. Shut, it lies in room the page had already: the
+   negative margin takes back most of the sheet's 40px foot, so the notebook is no taller for it on a window that fits it. */
+.foot-about {
+  max-width: 500px; margin: 16px auto -22px; text-align: center; text-wrap: pretty; scroll-margin-bottom: 40px;
+  font-family: var(--type, "Courier Prime", "Courier New", monospace); font-size: calc(13px + var(--text-size-adjust, 0px)); line-height: 1.6;
+  color: var(--ink-soft);
+}
+.foot-about[open] { margin-bottom: -12px; }
+.foot-about p { margin: 0; }
+.foot-about a { display: inline-block; padding: 10px 8px; color: inherit; text-underline-offset: 3px; }
+.foot-about summary { display: table; margin: 0 auto; padding: 8px; list-style: none; cursor: pointer; }
+.foot-about summary::-webkit-details-marker { display: none; }
+.foot-about summary::after { content: " +"; }
+.foot-about[open] > summary::after { content: " \2212"; }
+@media (hover: hover) { .foot-about summary:hover { text-decoration: underline; text-underline-offset: 3px; } }
+@media (pointer: coarse) { .foot-about summary { padding-block: 12px; } }
+.is-booting > .foot-about { display: none; }
+@media (max-width: 560px) { .foot-about { margin-top: 6px; } }   /* under the three links, which seatCornerLinks puts above it */
 
 /* The lyric of the day on a phone, which has no desk beside the page: the same slip, lying on the wood under
    the front page and nowhere else. It turns the other way from the desk's, and stays left of the gear. */

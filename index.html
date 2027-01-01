@@ -45,8 +45,8 @@ if (location.pathname.endsWith('/index.html')) {
 })();
 </script>
 <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-<title>Swift to the Song Association</title>
-<meta name="description" content="A Taylor Swift lyric guessing game in a songwriter's notebook. Each page shows a word: name a song whose lyrics contain it. 13 pages to a game." />
+<title>Swift to the Song Association: Taylor Swift Lyric Game</title>
+<meta name="description" content="A free Taylor Swift song association game. Get a word, then name one of her songs that sings it. New Daily Challenge every day, no sign-up." />
 
 <!-- Search engines. The canonical folds www., ?word= links and the panel routes into one page.
      WebSite is the one structured-data type that earns this site anything (the name Google
@@ -478,6 +478,14 @@ if (location.pathname.endsWith('/index.html')) {
     <path d="M26.1 15.8 C26.9 14.3 28.2 13.2 29.7 12.8 C29.7 14.5 28.8 16 27.4 16.9"/>
     <path d="M3.4 21.4 C9.6 21 16.6 21 21 21.2"/>
     <path d="M22.6 21.3 C27 21 31.8 21 34.4 21.3"/>
+  </symbol>
+  <!-- a swing tag on its string, written on: what a thing for sale says about itself. The string is the second object. -->
+  <symbol id="mark-about" viewBox="0 0 36 24">
+    <path d="M13.2 5.2 C19.4 4.7 26 4.7 32.2 5 C32.6 9.6 32.6 14.6 32.1 19.2 C26 19.6 19.4 19.6 13.4 19.1 C11.4 17 9.6 14.8 8.2 12.3 C9.6 9.8 11.3 7.4 13.2 5.2 Z"/>
+    <path d="M13.3 11 C14.3 10.8 15 11.5 14.9 12.4 C14.8 13.3 13.8 13.7 13 13.3 C12.2 12.8 12.3 11.3 13.3 11 Z"/>
+    <path d="M12.4 12.1 C9.4 11.4 7.6 8.4 5.2 8 C3.2 7.7 2.2 9.4 3.1 10.9 C4.2 12.7 8.6 12.5 12.4 12.4"/>
+    <path d="M18.6 9.8 C21.8 9.5 25.4 9.5 28.8 9.7"/>
+    <path d="M18.8 14.3 C21 14.1 23.6 14.1 25.7 14.3"/>
   </symbol>
   <!-- a signature with the nib that wrote it lifted off the end: the page that signs the
        notebook. Two objects, the pair rule kept the plain way. The scrawl is loops and a
@@ -3022,6 +3030,15 @@ if (location.pathname.endsWith('/index.html')) {
         <button id="firstDeskOff" class="btn-link first-desk-off" type="button">show me everything</button>
       </div>
     </div>
+    <!-- What the game is, in words, for somebody who came from a search and for the search engine that sent them: nothing
+         else in this file says so outside the head. In the bare lines under the cards, and folded away, since a player has no
+         use for it. It has to stay in the markup: a search engine reads what is folded, but never what a press would have to
+         fetch. It is the foot of the page, so opening it brings the words up into view. -->
+    <details class="foot-about" ontoggle="if (this.open) this.scrollIntoView({ block: 'nearest' })">
+      <summary>about the game</summary>
+      <p>A free Taylor Swift song association game: get a word, then name one of her songs with that word in its lyrics. There’s a new Daily Challenge every day, and you don’t need to sign up.</p>
+      <p><a href="about">more about the game</a></p>
+    </details>
   </section>
 
   <!-- STATS SCREEN -->
@@ -3528,6 +3545,20 @@ if (location.pathname.endsWith('/index.html')) {
     <div id="graveyardBody"></div>
   </section>
 
+  <!-- ABOUT SCREEN: what the game is, for somebody who came from a search. Body by aboutHTML() in js/about.js, which the
+       publish prints into the page at /about as well (links.mjs looks for #aboutBody, empty). Reached from the fold at the foot of
+       the front page. Like the credits', its page mark kicks but is NOT in PAGE_MARK_KINDS. -->
+  <section id="screen-about" class="screen card" tabindex="-1" aria-label="About the game">
+    <div class="stats-nav">
+      <span class="title-group">
+        <span class="page-mark mark-about" aria-hidden="true"><svg viewBox="0 0 36 24"><use href="#mark-about"/></svg></span>
+        <span class="stats-title" role="heading" aria-level="2">About the game</span>
+      </span>
+      <button id="aboutBackBtn" class="btn-link"><svg class="back-arrow" viewBox="0 0 20 10" aria-hidden="true"><use href="#back-arrow"/></svg><span class="ctl-lab">back</span></button>
+    </div>
+    <div id="aboutBody"></div>
+  </section>
+
   <!-- CREDITS SCREEN: the notebook's liner notes. Body rendered by renderCredits() in app.js
        off the CREDITS array in config.js. Reached from the About tab in settings and /credits.
        Like the graveyard's, its page mark kicks but is NOT in PAGE_MARK_KINDS. -->
@@ -3799,7 +3830,7 @@ if (location.pathname.endsWith('/index.html')) {
   import "./js/offline.js"; import "./js/share.js"; import "./js/sentlinks.js"; import "./js/tradetag.js"; import "./js/cta.js"; import "./js/config.js"; import "./js/dailydays.js";
   import "./js/anniversarycta.js"; import "./js/dicetrinkets.js"; import "./js/season.js"; import "./js/seticons.js";
   import "./js/storage.js"; import "./js/lineupdeck.js"; import "./js/lineuphand.js";
-  import "./js/lineupcards.js"; import "./js/lineupgoals.js"; import "./js/pens.js";
+  import "./js/lineupcards.js"; import "./js/lineupgoals.js"; import "./js/pens.js"; import "./js/about.js";
   import "./js/tapeprints.js"; import "./js/random.js"; import "./js/polaroidlist.js";
   import "./js/deskprint.js"; import "./js/crumple.js"; import "./js/snowcap.js"; import "./js/snowlines.js";
   import "./js/deskmemory.js"; import "./js/snowfall.js"; import "./js/quilt.js";

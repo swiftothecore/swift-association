@@ -131,6 +131,7 @@ export const PANEL_ROUTES = {
   glossary: "glossary",
   graveyard: "graveyard",
   credits: "credits",
+  about: "about",
 };
 
 /* The lineup's door. While this is false the all-access laminate hangs on the guest shelf

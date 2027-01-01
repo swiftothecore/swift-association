@@ -1,4 +1,5 @@
 "use strict";
+import { aboutHTML, ABOUT_TITLE, exampleHTML } from "./about.js";
 import { $, escapeRegExp, escapeHtml, prefersReducedMotion, shuffle, chance, paperTextInk, normalizeTitle, titlePlainKeys, titleNumberKeys, titleAcronym, normalizeLyric, fuzzySubstringRatio, levenshtein, nearestLines, swappedNeighbours, typoDistance, mulberry32, fnv1a, charmBlob, dailySeed, censorText, anniversaryNote, thirteenNote, guestDayNote, versionFamilies, stripLyricBrackets, formerReading, wordTaken, answerHabit, habitRemarkDue, changeOfHeart } from "./util.js";
 import { guestStampHTML } from "./gueststamp.js";
 import "./credential-guard.js";
@@ -1827,6 +1828,7 @@ const screens = {
   glossary: $("screen-glossary"),
   graveyard: $("screen-graveyard"),
   credits: $("screen-credits"),
+  about: $("screen-about"),
 };
 /* ---------- Desk tail ----------
    How much bare desk sits under the notebook, decided by whether the page is long enough
@@ -1954,6 +1956,8 @@ function showScreen(name, options = {}) {
   // screen, so every screen animates normally on its next genuine show.
   Object.values(screens).forEach((s) => { s.classList.remove("active"); s.style.animation = ""; });
   screens[name].classList.add("active");
+  if (name !== from && (name === "about" || from === "about")) wearAboutHead(name === "about");
+  if (name !== from) arriveOffAbout(name);
   document.body.dataset.screen = name;   // what the stylesheet asks, in place of body:has(.active)
   noteTyping();   // a field torn down with the caret in it never says it lost it
   if (hadOwnLine || ownLine(name)) updateTagline();
@@ -2646,13 +2650,14 @@ const routeOpeners = {
   glossary: () => openGlossary("start"),
   graveyard: () => openGraveyardRoute() || openGraveyard("start"),
   credits: () => openCredits("start"),
+  about: () => openAbout("start"),
 };
 // True while a popstate (or the boot deep-link) is driving the screen change, so the opener
 // it calls doesn't push the very entry we're already sitting on back onto the stack.
 let routing = false;
 // The pages that are only for reading, and so open before the songs have landed. Everything else
 // either draws itself from the catalogue or can start a run on it.
-const SONGLESS_ROUTES = ["how-to-play", "glossary", "graveyard", "credits"];
+const SONGLESS_ROUTES = ["how-to-play", "glossary", "graveyard", "credits", "about"];
 // Whether the /slug entry in the bar is one this session created. A cold deep-link starts out
 // unowned, and openBootRoute immediately fixes that by synthesising a front-page entry beneath
 // it, so from then on there is always somewhere for back to land inside the notebook.
@@ -45457,7 +45462,7 @@ function backWithoutLoop(dest, from) {
     achievements: achievementsBackTarget, mastery: masteryBackTarget, challenges: challengesBackTarget,
     bonus: bonusBackTarget, albumfocus: albumFocusBackTarget, ruthless: ruthlessBackTarget,
     guests: guestBackTarget, howto: howToBackTarget, glossary: glossaryBackTarget, inktray: inkTrayOver || "albumfocus",
-    graveyard: graveyardBackTarget, credits: creditsBackTarget,
+    graveyard: graveyardBackTarget, credits: creditsBackTarget, about: aboutBackTarget,
   };
   const seen = new Set();
   for (let at = from; back[at] && !seen.has(at); at = back[at]) {
@@ -48765,6 +48770,49 @@ function openCredits(from) {
   flipAwayToScreen("credits");
 }
 
+/* ---------- About the game ----------
+   What the game is, for somebody who came from a search (js/about.js). Its door is the fold at the foot of the front page, and
+   /about, the one page of the game's with a listing of its own. */
+let aboutBackTarget = "start";
+function openAbout(from) {
+  aboutBackTarget = from;
+  noteDoor("about", from);
+  routeTo("about", from);
+  $("aboutBody").innerHTML = aboutHTML(playCTA("go and play"));
+  flipAwayToScreen("about");
+}
+// The page's own name in the tab, and its own address for Safari's Share button to send. Landed on from a search, the document
+// has both already (links.mjs). Every other way in, and a worker's copy of /about, comes as the front page. Off the page it is
+// the game again.
+function wearAboutHead(on) {
+  document.querySelector('link[rel="canonical"]')?.setAttribute("href", `${SITE_URL}/${on ? "about" : ""}`);
+  document.title = on ? ABOUT_TITLE : "Swift to the Song Association: Taylor Swift Lyric Game";
+}
+// Somebody from a search may never have seen the game, so the welcome is only put off while they read: it is laid on the front
+// page the first time they reach it, whichever way. A run begun before then is as good as an answer.
+let welcomeAfterAbout = false;
+// "go and play" means the top of the front page, where the play is. Back means the place it was left at.
+let homeAtTop = false;
+function arriveOffAbout(name) {
+  if (name === "start" && homeAtTop) {
+    activePageTurn?.goTop();
+    setTimeout(frontPageAtTop);   // after the turn has begun, which it waits out
+  }
+  if (name === "start" || name === "game" || name === "bonusplay") homeAtTop = false;
+  if (!welcomeAfterAbout) return;
+  if (name === "start") {
+    welcomeAfterAbout = false;
+    const greet = () => {
+      if (activePageTurn) activePageTurn.whenDone(greet);
+      else if (activeScreenName() === "start") maybeRunFirstRun();
+    };
+    setTimeout(greet);
+  } else if (name === "game" || name === "bonusplay") {
+    welcomeAfterAbout = false;
+    welcomeSkipped = true;
+  }
+}
+
 /* ---------- How to play ----------
    A short stack of cards, one idea each, leafed through with the same corner arrows the charm
    keepsake uses. Four cards where one page of prose would have fitted, on purpose: a reader who
@@ -48806,8 +48854,8 @@ const HOWTO_PAGES = [
     label: "when you're ready",
     title: "The desk has drawers",
     body: `Beyond the difficulties there's a daily page that everyone plays the same, a stack of ` +
-      `rule-bending challenges, quick games on the bonus shelf, single-album runs, other ` +
-      `artists' catalogues, and a mode where you write the rules yourself.`,
+      `rule-bending challenges, quick games on the bonus shelf, single-album runs, and ` +
+      `other artists' catalogues.`,
     note: `Nothing there needs learning first. If you'd rather not choose, the dice beside the ` +
       `start button will deal you something.`,
   },
@@ -49883,11 +49931,7 @@ const frThemeHTML = () => `<div class="fr-theme" role="group" aria-label="Theme"
 function firstRunWelcomeHTML() {
   return `<p class="fr-kicker">welcome to the notebook</p>` +
     `<h2 id="firstRunTitle" class="fr-title">Let's ease you in</h2>` +
-    `<div class="fr-demo" role="img" aria-label="You'll see a word, like golden. Name a Taylor Swift song that has it somewhere in the lyrics, like Daylight.">` +
-      `<div class="fr-demo-word" aria-hidden="true"><span class="word">golden</span></div>` +
-      `<p class="vw-say good fr-demo-say" aria-hidden="true">${verdictMark("good")}<span class="vw-title">Daylight</span> ` +
-        `<span class="vw-verb">sings</span> ${verdictWord("golden")}</p>` +
-    `</div>` +
+    exampleHTML() +
     `<ul class="fr-terms" aria-label="Relaxed">` +
       `<li>${FR_RULE("rule-clock", "rule-strike")}no clock</li>` +
       `<li>${FR_RULE("rule-suggest")}suggestions</li>` +
@@ -54913,6 +54957,7 @@ async function init() {
     if (!go) return;
     if (go.dataset.goType) setGameType(go.dataset.goType);
     if (go.dataset.goMode) setMode(go.dataset.goMode);
+    homeAtTop = true;
     backToScreen("start");
   });
   $("recordsBtn").addEventListener("click", () => openRecords("start"));
@@ -54932,7 +54977,7 @@ async function init() {
     const home = links.parentElement, after = links.nextSibling;
     const phone = window.matchMedia("(max-width: 560px)");
     const seatCornerLinks = () => {
-      if (phone.matches) $("screen-start").append(links);
+      if (phone.matches) document.querySelector("#screen-start > .foot-about").before(links);
       else if (links.parentElement !== home) home.insertBefore(links, after);
     };
     phone.addEventListener("change", seatCornerLinks);
@@ -54946,6 +54991,13 @@ async function init() {
   // Graveyard: back, the two paging arrows, and a tap on any plot row.
   // The last two delegated: the body re-renders whole on every view change.
   $("graveyardBackBtn").addEventListener("click", closeGraveyard);
+  $("aboutBackBtn").addEventListener("click", () => backToPlace(aboutBackTarget, doorScrollY.about));
+  // A real link, so a search engine can follow it and a new tab can open it. Pressed plainly, it turns the page.
+  document.querySelector("#screen-start > .foot-about a").addEventListener("click", (e) => {
+    if (e.ctrlKey || e.metaKey || e.shiftKey || e.altKey) return;
+    e.preventDefault();
+    openAbout("start");
+  });
   $("creditsBackBtn").addEventListener("click", () => backToPlace(creditsBackTarget, doorScrollY.credits));
   $("graveyardBody").addEventListener("click", (e) => {
     const plot = e.target.closest("[data-grave-open]");
@@ -55454,7 +55506,11 @@ async function init() {
       const offSheets = (most) => { if (most && history.state?.sheet) leaveSheetStep(() => offSheets(most - 1)); else giveRunStep(); };
       offSheets(3);
       setTimeout(sayIfNotKept);   // after whatever this opens: the welcome says it as it is put away
-      if (openBootRoute()) { welcomeSkipped = true; applyFirstDesk(); renderModePicker(); }
+      if (openBootRoute()) {
+        // About is the one address of these that a search engine hands to somebody new.
+        if (activeScreenName() === "about") welcomeAfterAbout = true;
+        else { welcomeSkipped = true; applyFirstDesk(); renderModePicker(); }
+      }
       else if (!openSentGame()) greetAtFrontPage();
       // Settings opened over the shut cover has no step of history yet.
       if ($("settingsModal").classList.contains("open")) stepOntoSheet($("settingsModal"), closeSettings);

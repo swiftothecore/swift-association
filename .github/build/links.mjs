@@ -7,6 +7,7 @@
 // everything. So each address gets its own title, line, and picture, and one script that sends a person on:
 //
 //   /records ... /credits    to /?/records, the hop 404.html has always made (it still does, for /records/)
+//   /about                   is the game itself, for search engines (aboutPage)
 //   /dare/<challenge>        to /?challenge=<challenge>
 //   /play/<bonus game>       to /?bonus=<game>
 //   /word/<word>             to /?sent=<word>, for every word the game deals
@@ -89,6 +90,7 @@ function panelWords(C) {
     "how-to-play": ["How to play", "How to play this Taylor Swift lyric game", "One word a page. Name a Taylor Swift song that sings it."],
     glossary: ["Glossary", "The words this Taylor Swift game made up", "And what they mean."],
     graveyard: ["Graveyard", "Things this Taylor Swift game used to have", "And why I took them out."],
+    about: ["About the game", "A free Taylor Swift song association game", "What it is, how many ways there are to play, and which songs count."],
     credits: ["Credits", "Who made this Taylor Swift game", "What it borrows, and who it’s for."],
     records: PRIVATE, charms: PRIVATE, stats: PRIVATE, mastery: PRIVATE, songbook: PRIVATE,
   };
@@ -175,7 +177,7 @@ export function linkPages(C, indexHTML, dealt) {
   return pages;
 }
 
-/* For search engines every one of these is the front page, which is what a visitor gets, so each says so and none
+/* For search engines every one of these but /about (aboutPage) is the front page, which is what a visitor gets, so each says so and none
    is listed twice. One whose link carries something says nothing at all about its own address: what matters in it
    comes after the ?, and an app that swaps a link for the address the page gives would lose the friend's strand or
    score. Those are kept out of the listings by name instead.
@@ -223,8 +225,33 @@ location.replace(${on});
 `;
 }
 
+/* /about is the one of these a search engine can list, so it is the game itself with the page's words already in it and its own
+   name on, and nobody is sent on from it. A browser that has been here before has a worker, and that one answers /about out of
+   its own copy of the game. If it lets this page through instead, it is a version from before the page was made, whose modules
+   would run under this markup: then it goes round by /?/about, where the worker has one version of everything. */
+export function aboutPage(indexHTML, card, { aboutHTML, ABOUT_TITLE, ABOUT_DESC }) {
+  let html = indexHTML;
+  const swap = (what, to) => {
+    if (!(what instanceof RegExp ? what.test(html) : html.split(what).length === 2)) throw new Error(`index.html has no ${what} for /about to change`);
+    html = html.replace(what, () => to);
+  };
+  swap(/<title>[^<]*<\/title>/, `<title>${esc(ABOUT_TITLE)}</title>`);
+  swap(/<link rel="canonical" href="[^"]*"/, `<link rel="canonical" href="${HOME}/about"`);
+  swap(/<meta property="og:url" content="[^"]*"/, `<meta property="og:url" content="${HOME}/about"`);
+  swap(/<meta name="description" content="[^"]*"/, `<meta name="description" content="${esc(ABOUT_DESC)}"`);
+  for (const [tag, says] of [["og:title", card.title], ["twitter:title", card.title], ["og:description", card.desc], ["twitter:description", card.desc]]) {
+    swap(new RegExp(`<meta (property|name)="${tag}" content="[^"]*"`), `<meta ${tag.startsWith("og:") ? "property" : "name"}="${tag}" content="${esc(says)}"`);
+  }
+  swap('<base href="/" />', '<base href="/" />\n<script>if (navigator.serviceWorker && navigator.serviceWorker.controller) location.replace("/?/about" + location.search.replace("?", "&") + location.hash);</script>');
+  // With no scripts the cover would stay shut over it.
+  swap("</head>", "<noscript><style>#screen-start{display:none}#screen-about{display:block}</style></noscript>\n</head>");
+  swap('<div id="aboutBody"></div>', `<div id="aboutBody">${aboutHTML('<a href="/">go and play</a>')}</div>`);
+  return html;
+}
+
 export async function build(site, now = Date.now()) {
   const C = await import(pathToFileURL(join(site, "js/config.js")));
+  const About = await import(pathToFileURL(join(site, "js/about.js")));
   const worn = ["index.html", "feedback/index.html"].map((name) => [join(site, name), wearWord(readFileSync(join(site, name), "utf8"), dayWord(now), name)]);
   const pages = linkPages(C, worn[0][1], JSON.parse(readFileSync(join(site, "data/words.json"), "utf8")));
   const wrong = [];
@@ -240,7 +267,7 @@ export async function build(site, now = Date.now()) {
   for (const p of pages) {
     const file = join(site, `${p.path}.html`);
     mkdirSync(dirname(file), { recursive: true });
-    writeFileSync(file, pageHTML(p));
+    writeFileSync(file, p.path === "about" ? aboutPage(worn[0][1], p, About) : pageHTML(p));
   }
   return pages;
 }

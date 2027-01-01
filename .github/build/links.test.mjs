@@ -78,7 +78,7 @@ test("a new page with no words, or a new challenge with no picture, stops the pu
   assert.throws(() => linkPages({ ...C, CHALLENGES: [...C.CHALLENGES, { id: "New One", name: "New" }], CHALLENGE_SAID: { ...C.CHALLENGE_SAID, "New One": "new" } }, HTML, WORDS), /isn't an address/);
   const site = mkdtempSync(join(tmpdir(), "links-"));
   try {
-    for (const part of ["js/config.js", "data/words.json", "index.html", "feedback/index.html", "icons", "links"]) { mkdirSync(join(site, part, ".."), { recursive: true }); cpSync(join(ROOT, part), join(site, part), { recursive: true }); }
+    for (const part of ["js/config.js", "js/about.js", "js/verdictmark.js", "data/words.json", "index.html", "feedback/index.html", "icons", "links"]) { mkdirSync(join(site, part, ".."), { recursive: true }); cpSync(join(ROOT, part), join(site, part), { recursive: true }); }
     rmSync(join(site, "links/dare/the-1.jpg"));
     rmSync(join(site, "links/play/redacted.jpg"));
     rmSync(join(site, "links/word/london.jpg"));
@@ -93,13 +93,18 @@ test("the front page's picture changes its word every morning, and its pages go 
   assert.equal(new Set(DAY_WORDS.map((_, i) => dayWord(at("2026-12-31T05:20Z") + i * 864e5))).size, DAY_WORDS.length, "every word gets a day");
   const site = mkdtempSync(join(tmpdir(), "links-"));
   try {
-    for (const part of ["js/config.js", "data/words.json", "index.html", "feedback/index.html", "icons", "links"]) { mkdirSync(join(site, part, ".."), { recursive: true }); cpSync(join(ROOT, part), join(site, part), { recursive: true }); }
+    for (const part of ["js/config.js", "js/about.js", "js/verdictmark.js", "data/words.json", "index.html", "feedback/index.html", "icons", "links"]) { mkdirSync(join(site, part, ".."), { recursive: true }); cpSync(join(ROOT, part), join(site, part), { recursive: true }); }
     await build(site, at("2026-12-31T05:20Z"));
     const front = readFileSync(join(site, "index.html"), "utf8"), url = `https://swiftassociation.com/links/word/${first}.jpg`;
     for (const tag of ['property="og:image"', 'name="twitter:image"']) assert.ok(front.includes(`<meta ${tag} content="${url}" />`), tag);
     assert.ok(front.includes(`song with ${first},`) && !front.includes("og-image-play"));
     const title = `Can you name a Taylor Swift song with “${first}” in it?`;
     for (const html of [front, readFileSync(join(site, "records.html"), "utf8")]) assert.equal(html.split(title).length, 3, "the title asks for the picture's word");
+    const about = readFileSync(join(site, "about.html"), "utf8");
+    assert.ok(about.includes('<link rel="canonical" href="https://swiftassociation.com/about" />') && !about.includes("noindex"), "/about is listed as itself");
+    assert.ok(/<div id="aboutBody"><p/.test(about) && front.includes('<div id="aboutBody"></div>'), "and only its own page has its words in it");
+    assert.ok(/<noscript><style>[^<]*#screen-about\{display:block\}/.test(about) && !front.includes("#screen-about{display:block}"), "which show with no scripts");
+    assert.ok(about.split(url).length === 3, "with the day's picture on its card");
     for (const page of ["records.html", "feedback/index.html"]) assert.ok(readFileSync(join(site, page), "utf8").includes(url), page);
     await assert.rejects(build(site), /can't go on its card/, "a front page with some other card on it stops the publish");
   } finally { rmSync(site, { recursive: true }); }

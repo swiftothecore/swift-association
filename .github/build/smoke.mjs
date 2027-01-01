@@ -65,6 +65,19 @@ visits.push(visit("a page of the game can be answered", async (page) => {
   await page.getByText(/\b1 correct so far/).waitFor({ state: "attached" });
 }));
 
+// Somebody from a search, who has never been here: the page is the About page, under its own name, until they leave it.
+visits.push(visit("the About page opens from a search, and leads to the game", async (page) => {
+  await page.goto(`${HOME}/about`);
+  await page.locator("#screen-about.active .about-play button").first().waitFor();
+  assert.match(await page.title(), /^About/);
+  assert.equal(new URL(page.url()).pathname, "/about");
+  assert.equal(await page.locator("#firstRun.open").count(), 0, "nothing stands over what they came to read");
+  await page.locator("#aboutBody button").first().click();
+  await page.waitForURL(`${HOME}/`);
+  assert.ok(!/^About/.test(await page.title()), "the game has its own name back");
+  await page.locator("#firstRun.open").waitFor();   // never been here, so the welcome was only put off
+}));
+
 visits.push(visit("a panel's address opens its panel", async (page) => {
   await page.goto(`${HOME}/glossary`);
   await page.waitForURL(`${HOME}/glossary`);
