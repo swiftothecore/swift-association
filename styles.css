@@ -18656,6 +18656,9 @@
      own fine lines (.fine in ACH_ICONS). :where, so nothing else that sets a charm's weight has more to beat. */
   .charm .ink:where(:not(.fine [stroke-width])) { stroke-width: 1.5; }
   .charm .ink-fill:where(:not(.fine [stroke-width])) { stroke-width: 1.7; }
+  /* A glint (.shine in ACH_ICONS) is painted in the paper's color, and it is light, so it stays cream when the paper goes dark.
+     A locked charm and the goal's ghost have no swipe for it to shine on, and there it keeps out of sight. */
+  :root[data-theme="dark"] :not(.locked, .ach-plate-ghost) > .charm .shine { fill: #f5efe1; }
   /* The earned highlighter swipe: a blobby marker smudge laid down slightly askew. Its
      shape, tilt and inset arrive per charm from charmBlob() in util.js, seeded off the
      achievement's id, so no two charms sit on quite the same blob (one shape repeated 200
