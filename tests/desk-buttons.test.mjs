@@ -74,11 +74,14 @@ test("five buttons stand clear of each other up the side of the page", () => {
   assert.ok(480 - (foot + 4 * step + 44) > 120, "the top one stays under the masthead");
 });
 
-test("five in a row wait until they clear the wordmark", () => {
-  const m = css.match(/@media \(min-width: 900px\) and \(max-width: (\d+)px\)[^{]*\{\s*:root:not\(\[data-theme-auto\]\) body\[data-weather\] \.settings-gear \{ top: auto;/);
+test("five in a row clear the wordmark and the page", () => {
+  const m = css.match(/@media \(min-width: (\d+)px\) and \(max-width: (\d+)px\) \{\s*body\[data-weather\] \.settings-gear \{ top: 20px; right: calc\(14px \+ var\(--seat, 0\) \* (\d+)px\); width: (\d+)px;/);
   assert.ok(m);
-  const w = Number(m[1]) + 1, word = 452;   // the wordmark's width on a computer
-  assert.ok(w - (14 + 4 * 50 + 42) > (w + word) / 2 + 12, "the jar clears the last letter");
+  const [from, to, step, size] = m.slice(1).map(Number), word = 452, page = 660;   // the wordmark's width on a computer, and the notebook's
+  const clear = (w, left) => left > (w + word) / 2 + 12 && left > (w + page) / 2;
+  assert.ok(clear(from, from - (14 + 4 * step + size)), "the small row, in the narrowest window that has one");
+  assert.ok(clear(to + 1, to + 1 - (22 + 4 * 50 + 42)), "and the full row, in the narrowest of its own");
+  assert.match(css, new RegExp(`max-width: ${from - 1}px\\) \\{\\s*body\\[data-weather\\] \\.settings-gear \\{ top: auto;`), "and under that they stand in a column");
 });
 
 test("the row reads the same seats, 50px apart", () => {

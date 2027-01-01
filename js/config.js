@@ -259,15 +259,18 @@ export const APP_PREFIX = "swiftSongAssociation.";
 // in index.html; the print stands for its ball and sheet too, since they are one object at
 // three ages. Quiet and Bare are named here as the hidden sets they amount to, so picking
 // Custom starts from whichever preset the desk was already wearing.
+// says: what the small desk in Settings says of a thing while it is pointed at. One line of the row, with Large text on
+// too, so 32 characters at most. ball: the same for the print while it is still crushed.
+// holiday: the same for the beads on the two days they spell a greeting (DESK_HOLIDAYS).
 export const DESK_PROPS = [
-  { id: "glasses", label: "Glasses" },
-  { id: "mug", label: "Mug" },
-  { id: "lyric", label: "Lyric slip" },
-  { id: "calendar", label: "Calendar" },
-  { id: "floss", label: "Floss" },
-  { id: "beads-r", label: "Beads" },
-  { id: "cassette", label: "Cassette" },
-  { id: "print", label: "Print" },
+  { id: "glasses", label: "Glasses", says: "the glasses are for small print" },
+  { id: "mug", label: "Mug", says: "press the mug and it ripples" },
+  { id: "lyric", label: "Lyric slip", says: "the slip has a new line daily" },
+  { id: "calendar", label: "Calendar", says: "the calendar marks album days" },
+  { id: "floss", label: "Floss", says: "the floss matches the beads" },
+  { id: "beads-r", label: "Beads", says: "the beads are a song, mixed up", holiday: "the beads spell out the day" },
+  { id: "cassette", label: "Cassette", says: "the cassette has today's song" },
+  { id: "print", label: "Print", says: "press the print to pick another", ball: "the ball opens at five polaroids" },
 ];
 export const DESK_PRESET_HIDDEN = {
   full: [],
@@ -3197,11 +3200,11 @@ export const MIDNIGHT_INK_NIGHT = "#677fdf";   // on the dark page, where the no
 
 export const TS_MILESTONES = [
   { md: "12-13", year: 1989, kind: "birthday", title: "Taylor Swift",                  album: null },
-  { md: "10-24", year: 2006, kind: "album",    title: "Taylor Swift", aka: "her debut", album: "Taylor Swift" },
+  { md: "10-24", year: 2006, kind: "album",    title: "Taylor Swift", aka: "her debut", album: "Taylor Swift", calShort: "Debut" },   // calShort: its name in the desk calendar's small print when the sheet is full
   { md: "11-11", year: 2008, kind: "album",    title: "Fearless",                      album: "Fearless" },
   { md: "10-25", year: 2010, kind: "album",    title: "Speak Now",                     album: "Speak Now" },
   { md: "10-22", year: 2012, kind: "album",    title: "Red",                           album: "Red" },
-  { md: "10-27", year: 2014, kind: "album",    title: "1989",                          album: "1989" },
+  { md: "10-27", year: 2014, kind: "album",    title: "1989",                          album: "1989", calShort: "1989" },
   { md: "11-10", year: 2017, kind: "album",    title: "reputation",                    album: "reputation" },
   { md: "08-23", year: 2019, kind: "album",    title: "Lover",                         album: "Lover" },
   { md: "07-24", year: 2020, kind: "album",    title: "folklore",                      album: "folklore" },
@@ -3211,8 +3214,8 @@ export const TS_MILESTONES = [
   { md: "10-21", year: 2022, kind: "album",    title: "Midnights",                     album: "Midnights" },
   { md: "07-07", year: 2023, kind: "tv",       title: "Speak Now (Taylor's Version)",  album: "Speak Now" },
   { md: "10-27", year: 2023, kind: "tv",       title: "1989 (Taylor's Version)",       album: "1989" },
-  { md: "04-19", year: 2024, kind: "album",    title: "The Tortured Poets Department", album: "The Tortured Poets Department" },
-  { md: "10-03", year: 2025, kind: "album",    title: "The Life of a Showgirl",        album: "The Life of a Showgirl" },
+  { md: "04-19", year: 2024, kind: "album",    title: "The Tortured Poets Department", album: "The Tortured Poets Department", calShort: "Tortured Poets" },
+  { md: "10-03", year: 2025, kind: "album",    title: "The Life of a Showgirl",        album: "The Life of a Showgirl", calShort: "Showgirl" },
   { md: "04-29", kind: "songday", title: "High Infidelity", album: "Midnights",  day: "High Infidelity Day",
     line: "the one date she names on Midnights", caption: "April 29th" },
   { md: "07-09", kind: "songday", title: "Last Kiss",       album: "Speak Now",  day: "Last Kiss Day",
@@ -3224,11 +3227,11 @@ export const TS_MILESTONES = [
   // calendar's small print, where `day` would only say the date back ("1 August 1st").
   { md: "08-01", kind: "songday", title: "August",          album: "folklore",   day: "August 1st",
     headline: "get in the car it's august", icon: "salt", mark: "salt", caption: "it's august",
-    calKey: "\u2018august\u2019" },
+    calKey: "\u2018august\u2019 Day" },
   // The song is named for the day rather than dated inside it, which is the one way this row
   // differs from the two above. Its line says where it sits: the last track on reputation.
   { md: "01-01", kind: "songday", title: "New Year's Day",  album: "reputation", day: "New Year's Day",
-    line: "the last song on reputation", caption: "happy new year",
+    line: "the last song on reputation", caption: "happy new year", mark: "polaroid",
     print: { art: "newyear", sub: "glitter on the floor" } },
   // Christmas is not a date a song names, so these two stretch the songday shape rather than
   // fit it: the headline is the fans' own word for the day and the line is the Taylor fact that
@@ -3242,7 +3245,7 @@ export const TS_MILESTONES = [
     line: "home for the holidays, 'tis the damn season", icon: "car", mark: "car", caption: "swiftmas eve",
     calKey: "Swiftmas Eve" },   // its whole name put December's small print on a fourth line, and squeezed the rows above it
   { md: "12-25", kind: "songday", title: "Merry Swiftmas", album: null, ink: SWIFTMAS_GREEN, day: "Merry Swiftmas",
-    line: "she grew up on a Christmas tree farm", icon: "tree", mark: "tree", caption: "merry swiftmas",
+    line: "she grew up on a Christmas tree farm", icon: "tree", mark: "tree", caption: "merry swiftmas", calShort: "Swiftmas",
     print: { art: "christmas", sub: "from the farm" } },
   // Nor does New Year's Eve have a song, only the night itself: she sang Welcome to New York and
   // Shake It Off in Times Square on 31 December 2014. Its mark is a toast, and its ink is the sky at
@@ -3264,7 +3267,7 @@ export const DESK_HOLIDAYS = {
     day: "Merry Swiftmas",
     song: { title: "Christmas Tree Farm", album: "Holiday Collection" }, note: "the 2019 single",
     card: { band: "#b23a3f", edge: "#8d2a30", ink: "#24513a" },
-    beads: ["SWIFTMAS"], inks: ["#a3262d", "#2b6040"], heart: "#b02a31",
+    beads: ["SWIFT", "MAS"], inks: ["#a3262d", "#2b6040"], heart: "#b02a31",
     dye: { front: "#b5383e", back: "#3f7550", bead1: "#c4474a", bead2: "#376b48", bead3: "#c4474a", starA: "#4f8a5f", starB: "#bd3f44" },
   },
   "01-01": {
@@ -3381,7 +3384,7 @@ export const GUEST_DAYS = [
   { md: "09-04", year: 1981, kind: "guest", guest: "beyonce",           name: "Beyoncé" },
   { md: "10-30", year: 2003, kind: "guest", guest: "wicked-soundtrack", name: "Wicked",
     headline: "Happy opening night, Wicked", arrived: "opened on Broadway",
-    calKey: "Wicked's opening night", caption: "happy opening night, Wicked" },
+    calKey: "Wicked's opening night", calShort: "Wicked", caption: "happy opening night, Wicked" },
   { md: "11-23", year: 1992, kind: "guest", guest: "miley-cyrus",       name: "Miley Cyrus" },
   { md: "12-18", year: 2001, kind: "guest", guest: "billie-eilish",     name: "Billie Eilish" },
 ];

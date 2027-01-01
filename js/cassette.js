@@ -10,7 +10,7 @@
 // The draw is weighted, not uniform. Clean comes up on roughly a third of days
 // and everything else shares the rest, because Clean is the tape this desk
 // actually owns and the others are what happens when she reaches for a blank.
-// That share is CLEAN_SHARE; the fallback pool is the twelve studio albums, so
+// It is dealt two days in six and never two days running (cleanDay); the fallback pool is the twelve studio albums, so
 // the "track 13" half of the line is a real position on a real record and the
 // pseudo-album groups (Holiday Collection, Songs From Movies, the features)
 // never claim a tracklisting they don't have.
@@ -66,8 +66,9 @@
 // Purely decorative, like every desk prop: if the markup isn't there, narrow
 // screens, quiet desk density, every entry point here does nothing.
 
-import { STUDIO_ALBUMS, ALBUM_TRACKS, NON_ALBUM_TRACKS, TS_MILESTONES, ALBUM_COLORS, deskHolidayFor } from "./config.js";
+import { STUDIO_ALBUMS, ALBUM_TRACKS, STANDARD_TRACKS, NON_ALBUM_TRACKS, TS_MILESTONES, ALBUM_COLORS, deskHolidayFor } from "./config.js";
 import { toLch, toHex } from "./floss.js";
+import { daySong } from "./beads.js";
 import { mulberry32, dailySeed, censorText } from "./util.js";
 import { deskDayKey, loadSettings } from "./storage.js";
 
@@ -80,7 +81,6 @@ const headEdgeEl = svg && svg.querySelector(".cs-head-edge");
 // The tape this desk owns. Roughly one day in three, and when it comes up it is
 // the re-recorded copy more often than not.
 const HOUSE_TAPE = { album: "1989", title: "Clean" };
-const CLEAN_SHARE = 0.34;
 const HOUSE_TV_SHARE = 0.6;
 
 const STUDIO = new Set(STUDIO_ALBUMS);
@@ -88,7 +88,6 @@ const STUDIO = new Set(STUDIO_ALBUMS);
 // The writable span between the card's printed rules (x 24 → 168 in the SVG's
 // own units), less a little air at each end so nothing runs to the edge.
 const RULE_SPAN = 140;
-const TITLE_X = 95, TITLE_Y = 32.7;   // where the title is written (see index.html)
 const EDGE_MARGIN = 18;               // px of screen kept clear of the viewport edge
 const TITLE_BASE = 13, SUB_BASE = 7.4, NOTE_BASE = 7.2;
 const MIN_SCALE = 0.55;     // past here a title is illegible; let it run off instead
@@ -104,6 +103,16 @@ let byAlbum = new Map();    // every studio song by album, in running order, for
 
 /* ---------- the draw ---------- */
 
+// Whether a day is one of Clean's. A fresh toss each day bunched them, up to nine in a row, and the
+// tape looked stuck. So the days are cut into sixes, each six is dealt one of these pairs, and no
+// pair touches itself or holds the sixth day, so Clean never falls on two days running.
+const CLEAN_PAIRS = [[0, 2], [0, 3], [0, 4], [1, 3], [1, 4], [2, 4]];
+function cleanDay(dateKey) {
+  const day = Math.floor(Date.parse(dateKey + "T00:00:00Z") / 864e5), six = Math.floor(day / 6);
+  if (!Number.isFinite(day)) return true;
+  return CLEAN_PAIRS[Math.floor(mulberry32(dailySeed("clean:" + six))() * CLEAN_PAIRS.length)].includes(day - six * 6);
+}
+
 // Which tape the desk is playing on a given "YYYY-MM-DD", and, for the house
 // tape only, which pressing of it. Stable for that date and unrelated to every
 // other seeded thing on the page, so the daily challenge and the cassette never
@@ -117,12 +126,21 @@ function drawFor(dateKey) {
   }
   const birthday = anniversaryTrack(dateKey);
   if (birthday) return birthday;
+  // A song's own day (Last Kiss on July 9th) is that song's, as it is for the beads and the slip.
+  const day = TS_MILESTONES.find((m) => m.kind === "songday" && m.md === String(dateKey).slice(5));
+  const sung = day && (byAlbum.get(day.album) || []).find((s) => s.title.toLowerCase() === day.title.toLowerCase());
+  if (sung) return { song: sung, tv: false };
   const rng = mulberry32(dailySeed("cassette:" + dateKey));
-  if (!pool.length || (house && rng() < CLEAN_SHARE))
+  if (!pool.length || (house && cleanDay(dateKey)))
     return { song: house, tv: !!house && rng() < HOUSE_TV_SHARE };
   // Only the house tape is ever labelled a re-recording, so every other draw is
   // written plain and the version coin is never tossed.
-  return { song: pool[Math.floor(rng() * pool.length)] || house, tv: false };
+  // It comes off the album the day's beads spell a song from, so the tape, the beads, and the floss
+  // are one color, and a day on this desk belongs to a record. Never that song itself: the tape
+  // would be the answer to the beads.
+  const beads = daySong(dateKey), hers = pool.filter((s) => s.album === beads?.album && s.title !== beads.title);
+  const from = hers.length ? hers : pool;
+  return { song: from[Math.floor(rng() * from.length)] || house, tv: false };
 }
 
 // The track an album's age names on its release day, or null on any other day.
@@ -150,7 +168,7 @@ export function pick(dateKey) { return drawFor(dateKey).song; }
 /* ---------- the era's colours ---------- */
 
 const clamp = (v, lo, hi) => Math.min(hi, Math.max(lo, v));
-const BAND_L = [0.55, 0.64], BAND_C = 0.13;   // a print the cream type still reads on
+const BAND_L = [0.5, 0.57], BAND_C = 0.13;   // a print the cream type still reads on
 const INK_L = [0.27, 0.39], INK_C = 0.11;     // a ballpoint the cream card still reads under
 
 // The band, its edge and the pen for an album, or null when it has no colour.
@@ -181,19 +199,21 @@ function tint(inks) {
 // what limits a title is the screen edge and not the card. Measured off the live
 // screen matrix rather than recomputed from the CSS, so the rotation, the
 // overhang and the breakpoint that loosens it are all accounted for by looking.
-function visibleSpan() {
+// Each line is measured where it lies: the tape is tilted, so the edge is nearer to the line at
+// the foot than to the title.
+function visibleSpan(el, margin = EDGE_MARGIN) {
   if (!svg || !svg.getScreenCTM) return RULE_SPAN;
   try {
     const m = svg.getScreenCTM();
     if (!m) return RULE_SPAN;
-    const pt = svg.createSVGPoint();
-    const at = (x) => { pt.x = x; pt.y = TITLE_Y; return pt.matrixTransform(m).x; };
-    const mid = at(TITLE_X);
-    const perUnit = (at(TITLE_X + 20) - mid) / 20;
+    const pt = svg.createSVGPoint(), x0 = +el.getAttribute("x"), y0 = +el.getAttribute("y");
+    const at = (x) => { pt.x = x; pt.y = y0; return pt.matrixTransform(m).x; };
+    const mid = at(x0);
+    const perUnit = (at(x0 + 20) - mid) / 20;
     if (!(perUnit > 0)) return RULE_SPAN;
     // The title is centred, so half of it has to clear the edge and the other
     // half follows it back across the card.
-    const half = (window.innerWidth - EDGE_MARGIN - mid) / perUnit;
+    const half = (svg.closest(".desk-items").getBoundingClientRect().right - margin - mid) / perUnit;
     return Math.max(0, Math.min(RULE_SPAN, half * 2));
   } catch { return RULE_SPAN; }
 }
@@ -218,6 +238,12 @@ function fitLine(el, prop, base, extra, span) {
   }
 }
 
+// The record a track number is counted on. Past the end of the first pressing the count is the
+// Taylor's Version's, the only record that has every one of those numbers, so the foot says so, in the calendar's own short form: "1989 (TV)".
+const RERECORDED = new Set(TS_MILESTONES.filter((m) => m.kind === "tv").map((m) => m.album));
+const recordOf = (song) =>
+  song.album + (RERECORDED.has(song.album) && song.track > STANDARD_TRACKS[song.album] ? " (TV)" : "");
+
 // Write one song onto the card: the title on the red rule, the version note
 // trailing it on the days the house tape is the re-recorded copy, the album and
 // track on the blue rule at the foot.
@@ -233,10 +259,9 @@ function write(song, tv, holiday = null) {
     sub.textContent = "(Taylor\u2019s Version)";
     titleEl.appendChild(sub);
   }
-  noteEl.textContent = holiday?.note ? holiday.note : song.release ? "out today" : `${song.album} \u00b7 track ${song.track}`;
-  const span = visibleSpan();
-  fitLine(titleEl, "--cs-title-size", TITLE_BASE, ["--cs-sub-size", SUB_BASE], span);
-  fitLine(noteEl, "--cs-note-size", NOTE_BASE, null, span);
+  noteEl.textContent = holiday?.note ? holiday.note : song.release ? "out today" : `${recordOf(song)} \u00b7 track ${song.track}`;
+  fitLine(titleEl, "--cs-title-size", TITLE_BASE, ["--cs-sub-size", SUB_BASE], visibleSpan(titleEl));
+  fitLine(noteEl, "--cs-note-size", NOTE_BASE, null, visibleSpan(noteEl, 10));   // the small line may come nearer the edge
   svg.classList.add("is-dubbed");
 }
 

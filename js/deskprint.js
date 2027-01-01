@@ -137,7 +137,7 @@ function printImage(art) {
   }));
   return images.get(art);
 }
-async function faceTexture({ art, name, sub, level }) {
+async function faceTexture({ art, name, sub, level, w = 214 }) {
   const m = sheet(), c = document.createElement("canvas");
   c.width = m.W * PX; c.height = m.H * PX;
   const x = c.getContext("2d"), B = m.B * PX, P = m.PH * PX;
@@ -158,11 +158,14 @@ async function faceTexture({ art, name, sub, level }) {
   x.strokeStyle = "#cfc6b0"; x.lineWidth = 1.5; x.strokeRect(B, B, P, P);
   if (art && level > 0) {
     const mid = c.width / 2, lip = (m.B + m.PH) * PX;
-    try { await document.fonts.load(`600 ${5.4 * PX}px Caveat`); } catch (e) { /* the fallback hand will do */ }
+    // The finished print's own two sizes (15px and 10.5px, .di-print in styles.css), its inks, and where its lip sets
+    // them, so the writing holds still when the real print takes over. `w` is how wide that print is.
+    const css = c.width / w, mark = lip + (w * 0.13635 - 1) * css;   // the middle of the lip's box, 2px over and 4px under
+    try { await document.fonts.load(`600 ${15 * css}px Caveat`); } catch (e) { /* the fallback hand will do */ }
     x.textAlign = "center"; x.globalAlpha = Math.min(1, level * 1.6);
-    x.fillStyle = "#403a2e"; x.font = `600 ${5.4 * PX}px Caveat, cursive`;
-    x.fillText(name, mid, lip + 10.5 * PX, c.width - 8 * PX);
-    if (sub) { x.fillStyle = "#8b8272"; x.font = `500 ${3.9 * PX}px Caveat, cursive`; x.fillText(sub, mid, lip + 16 * PX, c.width - 8 * PX); }
+    x.fillStyle = "#403a2e"; x.font = `600 ${15 * css}px Caveat, cursive`;
+    x.fillText(name, mid, mark + (sub ? -0.8 : 5) * css, c.width - 8 * PX);
+    if (sub) { x.fillStyle = "#5e5649"; x.font = `500 ${10.5 * css}px Caveat, cursive`; x.fillText(sub, mid, mark + 11.3 * css, c.width - 8 * PX); }
     x.globalAlpha = 1;
   }
   return c;
@@ -190,11 +193,21 @@ function paintFrame(g, m, tex, { t, spin, cx, cy, scale }) {
   let zmin = 1e9, zmax = -1e9;
   for (let v = 0; v < n; v++) { zmin = Math.min(zmin, P[v * 3 + 2]); zmax = Math.max(zmax, P[v * 3 + 2]); }
   const range = zmax - zmin, deep = clamp01((range - 3) / 14);
+  // The last of the opening goes over to the finished print's own light and creases (creaseSvg), so they are
+  // already there when it takes the sheet's place.
+  const land = smooth(clamp01((t - 0.84) / 0.16));
+  // The sheet is held by the middle of its corners' average, and the print by the middle of its paper: two pixels apart.
+  let offX = 0, offY = 0;
+  if (land) {
+    let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9;
+    for (let v = 0; v < n; v++) { x0 = Math.min(x0, P[v * 3]); x1 = Math.max(x1, P[v * 3]); y0 = Math.min(y0, P[v * 3 + 1]); y1 = Math.max(y1, P[v * 3 + 1]); }
+    offX = land * (x0 + x1) / 2; offY = land * (y0 + y1) / 2;
+  }
   const cs = Math.cos(spin), sn = Math.sin(spin);
   const X = new Float64Array(n), Y = new Float64Array(n);
   for (let v = 0; v < n; v++) {
-    X[v] = (P[v * 3] * cs - P[v * 3 + 1] * sn) * scale + cx;
-    Y[v] = (P[v * 3] * sn + P[v * 3 + 1] * cs) * scale + cy;
+    X[v] = ((P[v * 3] - offX) * cs - (P[v * 3 + 1] - offY) * sn) * scale + cx;
+    Y[v] = ((P[v * 3] - offX) * sn + (P[v * 3 + 1] - offY) * cs) * scale + cy;
   }
   const order = m.tris.map((tr, id) => ({ tr, id, z: (P[tr[0] * 3 + 2] + P[tr[1] * 3 + 2] + P[tr[2] * 3 + 2]) / 3 }));
   order.sort((a, b) => a.z - b.z);
@@ -209,7 +222,7 @@ function paintFrame(g, m, tex, { t, spin, cx, cy, scale }) {
     if (!front) { nx = -nx; ny = -ny; nz = -nz; }
     const diff = Math.max(0, nx * -0.46 + ny * -0.58 + nz * 0.67);
     const pit = 1 + deep * (0.72 + 0.3 * (z - zmin) / (range || 1) - 1);
-    const light = (0.6 + 0.56 * diff) * pit;
+    const lit = (0.6 + 0.56 * diff) * pit, light = lit + (1 - lit) * land;
     const x0 = X[a], y0 = Y[a], x1 = X[b], y1 = Y[b], x2 = X[c], y2 = Y[c];
     // Each facet is grown a hair so neighbours overlap: two clipped edges that only meet leave a
     // hairline of whatever is underneath.
@@ -248,19 +261,43 @@ function paintFrame(g, m, tex, { t, spin, cx, cy, scale }) {
       if (!painted[k.a === id ? k.b : k.a]) continue;
       g.strokeStyle = `rgba(243,238,226,${(0.42 + 0.5 * k.s).toFixed(2)})`;
       g.lineWidth = Math.max(0.5, fw * (0.3 + 0.5 * k.s));
+      g.globalAlpha = 1 - land;
       g.beginPath(); g.moveTo(X[k.u], Y[k.u]); g.lineTo(X[k.v], Y[k.v]); g.stroke();
+      g.globalAlpha = 1;
     }
   }
+  if (!land) return;
+  const { tints, folds } = smoothed();
+  g.save();
+  g.globalAlpha = land; g.lineCap = "round"; g.globalCompositeOperation = "source-atop";   // never past the paper
+  for (const [tri, white, a] of tints) {
+    g.fillStyle = `rgba(${white ? "255,255,255" : "44,36,26"},${a})`;
+    g.beginPath(); tri.forEach((v, i) => g[i ? "lineTo" : "moveTo"](X[v], Y[v])); g.fill();
+  }
+  for (const { u, v, s } of folds) {
+    g.strokeStyle = `rgba(251,247,236,${0.28 + 0.5 * s})`; g.lineWidth = (0.2 + 0.3 * s) * scale;
+    g.beginPath(); g.moveTo(X[u], Y[u]); g.lineTo(X[v], Y[v]); g.stroke();
+  }
+  g.restore();
 }
 
-// What a crush leaves on a print smoothed flat, in the print's own units, laid over the real
-// keepsake for the one day it is out with its creases still in it.
-export function creaseSvg() {
-  const m = sheet(), flat = (v) => `${m.pts[v][0].toFixed(1)} ${m.pts[v][1].toFixed(1)}`, rows = [];
+// What a crush leaves on a print smoothed flat: a tint on each facet, and the folds. Drawn by the sheet as it
+// finishes opening, and by creaseSvg on the print it opens into.
+let marks = null;
+function smoothed() {
+  if (marks) return marks;
+  const m = sheet(), tints = [];
   for (const t of m.tris) {
     const n = m.normal(t), lit = n[0] * -0.46 + n[1] * -0.58 + n[2] * 0.67, a = Math.min(0.13, Math.abs(lit) * 0.1);
-    if (a >= 0.02) rows.push(`<path d="M${t.map(flat).join("L")}Z" fill="${lit > 0 ? "#fff" : "#2c241a"}" fill-opacity="${a.toFixed(3)}"/>`);
+    if (a >= 0.02) tints.push([t, lit > 0, a.toFixed(3)]);
   }
+  return marks = { tints, folds: m.lines };
+}
+// The same marks in the print's own units, laid over the real keepsake for the one day it is out with
+// its creases still in it.
+export function creaseSvg() {
+  const m = sheet(), flat = (v) => `${m.pts[v][0].toFixed(1)} ${m.pts[v][1].toFixed(1)}`, rows = [];
+  for (const [t, white, a] of smoothed().tints) rows.push(`<path d="M${t.map(flat).join("L")}Z" fill="${white ? "#fff" : "#2c241a"}" fill-opacity="${a}"/>`);
   for (const { u, v, s } of m.lines) {
     rows.push(`<path d="M${flat(u)}L${flat(v)}" stroke="#fbf7ec" stroke-opacity="${(0.28 + 0.5 * s).toFixed(2)}" stroke-width="${(0.2 + 0.3 * s).toFixed(2)}" fill="none" stroke-linecap="round"/>`);
   }
@@ -272,7 +309,7 @@ export function creaseSvg() {
    print's own pixels and the handover at the end of the opening cannot jump. */
 export function sheetStage(canvas) {
   const g = canvas.getContext("2d"), m = sheet();
-  let tex = null, t = 0, from = null, to = null, run = 0;
+  let tex = null, t = 0, from = null, to = null, run = 0, asked = null, wide = 0;
   const paint = () => {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     if (!w || !h || !tex || !from) return;
@@ -288,11 +325,13 @@ export function sheetStage(canvas) {
   };
   return {
     get t() { return t; },
-    async face(print) { tex = await faceTexture(print); paint(); },
+    async face(print) { asked = print; tex = await faceTexture({ ...print, w: wide || undefined }); paint(); },
     place(ballRect, printRect, printWidth) {
       const c = canvas.getBoundingClientRect();
       from = { x: ballRect.left + ballRect.width / 2 - c.left, y: ballRect.top + ballRect.height / 2 - c.top, scale: 74 / m.ext };
       to = { x: printRect.left + printRect.width / 2 - c.left, y: printRect.top + printRect.height / 2 - c.top, scale: printWidth / m.W };
+      if (asked && wide !== printWidth) { wide = printWidth; this.face(asked); }   // the writing is sized by the print's width, which a resize changes
+      wide = printWidth;
       paint();
     },
     pose(v) { run++; t = v; paint(); },

@@ -417,12 +417,33 @@
      green black, and stopped being wood. The searcher and 404.html copy these numbers.
      The flat colour is the lamplit wood at the top of the page and not the unlit desk, because
      an iPhone fills the strips behind its clock and its toolbar with it. */
-  :root[data-theme="dark"] body { background-color: #1d150e; }
+  :root[data-theme="dark"] body { background-color: #241a10; }
   :root[data-theme="dark"] body::before, :root[data-theme="dark"] .set-desk-wood::before {   /* not :is(), whose weight would beat the iPhone's own rule further down */
     background:
       radial-gradient(ellipse 66% 52% at 50% 26%, rgba(255, 212, 148, 0.12), rgba(255, 212, 148, 0) 62%),
       linear-gradient(rgba(17, 8, 2, 0.89), rgba(13, 6, 2, 0.94));
   }
+  /* Where the desk has things on it, the lamp stands off its top left corner, over the glasses, and not behind the
+     notebook, which covered nearly all of its light. The wash comes down enough for the grain to show, and what lies
+     nearest the lamp is lit the most (--lit, below), each thing evenly across itself. High contrast keeps its dark desk. */
+  @media (min-width: 1120px) {
+    :root[data-theme="dark"] body::before, :root[data-theme="dark"] .set-desk-wood::before {
+      background:
+        radial-gradient(ellipse 64% 84% at 13% 0%, rgba(255, 204, 130, 0.23), rgba(255, 204, 130, 0.16) 26%, rgba(255, 204, 130, 0.08) 52%, rgba(255, 204, 130, 0.025) 78%, rgba(255, 204, 130, 0)),
+        linear-gradient(112deg, rgba(20, 10, 3, 0.76), rgba(16, 8, 2, 0.87) 55%, rgba(13, 6, 2, 0.9));
+    }
+    :root[data-theme="dark"] body:not([data-contrast="high"]) .desk-item { --lit: saturate(0.86) brightness(0.59) sepia(0.08); }
+    :root[data-theme="dark"] body:not([data-contrast="high"]) .di-glasses { --lit: saturate(0.95) brightness(0.8) sepia(0.12); }
+    :root[data-theme="dark"] body:not([data-contrast="high"]) .di-calendar { --lit: saturate(0.95) brightness(0.71) sepia(0.2); }
+    :root[data-theme="dark"] body:not([data-contrast="high"]) .di-mug { --lit: saturate(0.92) brightness(0.66) sepia(0.14); }
+    :root[data-theme="dark"] body:not([data-contrast="high"]) .di-lyric { --lit: saturate(0.92) brightness(0.61) sepia(0.2); }
+    :root[data-theme="dark"] body:not([data-contrast="high"]) header.title p { color: #cfc1a1; }   /* the line under the wordmark lies on lit wood now */
+    /* A page in play: the lit wood goes down as the things on it do (.desk-items, below), and comes back up with them. */
+    :root[data-theme="dark"] body:not([data-contrast="high"])::after { content: ""; position: fixed; inset: 0; z-index: 0; pointer-events: none; background: rgba(13, 6, 2, 0.45); opacity: 0; transition: opacity 0.6s ease; }
+    :root[data-theme="dark"] body.in-game:not([data-contrast="high"])::after { opacity: 1; }
+    :root[data-theme="dark"] body[data-reduce-motion="on"]:not([data-contrast="high"])::after { transition: none; }
+  }
+  @media (min-width: 1120px) and (prefers-reduced-motion: reduce) { :root[data-theme="dark"] body:not([data-reduce-motion="off"], [data-contrast="high"])::after { transition: none; } }
   /* The sheet lifts off the night desk on a warm hairline, not the light-mode
      white inset + brown drop shadow (both vanish on dark). The ring does the
      separating; a soft dark cast underneath gives it depth. */
@@ -492,7 +513,7 @@
      (.di-crumple is where it is clicked, .di-sheet the canvas it is drawn on) and the print it
      opens into take these numbers too. */
   :root[data-theme="dark"] .desk-item {
-    filter: drop-shadow(3px 8px 8px rgba(0, 0, 0, 0.55)) saturate(0.82) brightness(0.6);
+    filter: drop-shadow(3px 8px 8px rgba(0, 0, 0, 0.55)) var(--lit, saturate(0.82) brightness(0.6));
   }
   /* With a page in play at night the desk goes down one more step, and comes back up when the notebook
      closes: beside a dark page the calendar is still the brightest large thing on the screen, and there
@@ -693,7 +714,7 @@
   #snowfall { position: fixed; inset: 0; z-index: 50; pointer-events: none; display: none; }
   /* A page in play is being read against a clock, so there it falls behind the notebook: over the desk and its
      objects (z 0), under the page (.app, z 1 and later in the document). */
-  body[data-screen="game"] #snowfall { z-index: 1; }
+  body:is([data-screen="game"], [data-screen="bonusplay"]:not(.run-over)) :is(#snowfall, #autumnleaves) { z-index: 1; }
   /* Settled snow (js/snowcap.js): each item's own canvas, laid straight after it. The front
      page's top edge is laid only while that page is up, and put away the moment another is.
      Written as .snowcap, not canvas.snowcap: before the first paint the desk memory lays
@@ -754,18 +775,23 @@
      a paper's contact shadow rather than a prop's lift. Its top hangs a fixed distance below the
      mug's (39%), never a share of the window: the mug is a fixed size, so a percentage gap drifts
      the slip about the coaster as the window's height changes. Only where the desk has room:
-     below 1460 the gap between the coaster and the page is under a slip's width, and a slip with
-     its words under the page is clutter, not a lyric. At 1460 the widest slips (240px, the most
-     js/lyricday.js lets one grow) end at the page's edge. */
+     below 1440 a slip that cleared the page would lie on the cup, and a slip with
+     its words under the page is clutter, not a lyric. At 1440 the widest slips (240px or so, the most
+     js/lyricday.js lets one grow) reach just past the cup's rim. */
   /* It slides right as far as the page allows, up to 212px, where its words clear the coaster
-     entirely: the page's left edge is 50vw - 330px, and the slip stops 6px short of it. On the
+     entirely: the page's left edge is 50% - 330px (of the desk, not the window, which counts a
+     scrollbar), the tilt takes up to 7px, and the slip stops about 8px short of it.
+     Its top is as high as it can be with its corner under the mug's handle and never on it. On the
      narrowest desks it still lies over the rim, which is why it sits on top. */
-  .di-lyric { top: calc(39% + 224px); left: 0;
-    transform: translate(clamp(156px, 50vw - 336px - var(--slip-w, 240px), 212px), 0) rotate(7deg); transform-origin: 0 50%;
+  .di-lyric { top: calc(39% + 240px); left: 0; margin-left: clamp(130px, 50% - 344px - var(--slip-w, 240px), 212px);
+    transform: rotate(7deg); transform-origin: 0 50%;
     filter: drop-shadow(0.5px 1.2px 0.8px rgba(46,32,14,0.3)); }
-  @media (max-width: 1459px) { .di-lyric { display: none; } }
-  :root[data-theme="dark"] .di-lyric { filter: drop-shadow(0.5px 1.4px 1px rgba(0,0,0,0.5)) saturate(0.82) brightness(0.6); }
-  .di-floss   { width: 370px; top: 5%;   right: 0; transform: translateX(34%) rotate(8deg); }
+  @media (max-width: 1439px) { .di-lyric { display: none; } }
+  :root[data-theme="dark"] .di-lyric { filter: drop-shadow(0.5px 1.4px 1px rgba(0,0,0,0.5)) var(--lit, saturate(0.82) brightness(0.6)); }
+  /* The right side hangs from one line. The floss never rises under the settings button, whose foot is at 60px, and
+     the cassette keeps under the knot at the end of the thread where the window has the height for it. */
+  .desk-items { --floss-top: max(5%, 54px); --tape-top: max(45.5%, min(calc(var(--floss-top) + 290px), calc(100% - 386px))); }
+  .di-floss   { width: 370px; top: var(--floss-top);   right: 0; transform: translateX(34%) rotate(8deg); }
   /* Less overhang than the other edge props get. The insert is written on, and
      the title is centred on the card, and the title is now a different song
      every day (js/cassette.js), so "far enough on" is no longer a fixed answer.
@@ -775,7 +801,7 @@
      titles are written at full size, and it is as far onto the screen as the
      tape can come before the narrowest desk that shows props at all (1120px)
      starts tucking the shell under the notebook. */
-  .di-cassette{ width: 320px; top: 45.5%;  right: 0; transform: translateX(24%) rotate(-16deg); }
+  .di-cassette{ width: 320px; top: var(--tape-top);  right: var(--tape-in, 0px); transform: translateX(24%) rotate(-16deg); }
   /* on-desk props: anchored to the notebook column (the .app is a fixed 660px
      wide whenever props are visible, so calc(50% +/- 330px) is the paper edge)
      rather than the viewport, keeping their gap to the page constant */
@@ -838,15 +864,17 @@
      too small to carry a band and takes the pencil imprint's dark gold. */
   .di-calendar .cal-days text.foil { fill: url(#calFoil); font-weight: 700; }
   .di-calendar .cal-key .foil { fill: #9c7417; font-weight: 700; }
-  /* The small print at the foot of the sheet: printed, so the pad's Courier, at the size
-     fine print is on a real eight-centimetre pad. A grey line at 1x, readable up close. */
-  .di-calendar .cal-key text { font-size: calc(5.5px + var(--text-size-adjust)); letter-spacing: 0.1px; fill: #7d715a; }
+  /* The small print at the foot of the sheet: printed, so the pad's Courier, in the dates' own
+     ink. calendar.js sets it as large as the month leaves room for (--key). */
+  .di-calendar .cal-key text { font-size: calc(var(--key, 5.5px) + var(--text-size-adjust)); letter-spacing: 0.018em; fill: #564b3b; }
   /* the writer's marks: graphite strikes through the spent days and a red pen
      loop (main stroke + a lighter echo pass) around today */
   /* no stroke-width or opacity here on purpose: calendar.js varies the pressure of
      every strike per date, and a declaration in this file would win over the
      presentation attribute it sets, flattening twenty-five squares back to one weight */
   .di-calendar .cal-strikes path { fill: none; stroke: #6f675a; stroke-linecap: round; }
+  /* a day whose Daily was finished, crossed off in ballpoint */
+  .di-calendar .cal-strikes path.pen { stroke: #2f4684; }
   .di-calendar .cal-today path { fill: none; stroke: #b23a3f; stroke-linecap: round; stroke-width: 1.55; opacity: 0.8; }
   .di-calendar .cal-today path.echo { stroke-width: 1.05; opacity: 0.5; }
   /* The cassette insert. Same split of voices as the desk calendar: the card is
@@ -862,7 +890,7 @@
   }
   .di-cassette .cs-spec {
     font-family: var(--type); font-size: calc(3.8px + var(--text-size-adjust));
-    letter-spacing: 0.8px; fill: #fbf3e4; opacity: 0.72;
+    letter-spacing: 0.8px; fill: #fbf3e4;
   }
   .di-cassette .cs-title {
     font-family: var(--hand); font-weight: 700;
@@ -877,7 +905,7 @@
   }
   .di-cassette .cs-note {
     font-family: var(--hand); font-size: calc(var(--cs-note-size, 7.2px) + var(--text-size-adjust));
-    fill: #4a4632; opacity: 0.72;
+    fill: #4a4632; opacity: 0.9;
   }
   /* The label is date-seeded after the catalogue and handwriting font arrive.
      Keep its mutable ink out of the first paint, including the temporary titles
@@ -885,9 +913,10 @@
   .di-cassette :is(.cs-title, .cs-note) { visibility: hidden; }
   .di-cassette svg.is-dubbed :is(.cs-title, .cs-note) { visibility: visible; }
   /* spilled alphabet beads: 7mm beads at desk scale (21px), one loose spill
-     drifting down-left from the floss station */
+     under the skein. A fixed distance below the floss, never a share of the window: the
+     gap between the two changed with every window, and the beads slid onto the stars or the thread. */
   .di-beads-r {
-    width: 240px; top: 27%; right: 30px;
+    width: 240px; top: calc(var(--floss-top, 5%) + 120px); right: 30px;
     filter: drop-shadow(1.5px 3px 2px rgba(46,32,14,0.32)) saturate(0.92);
   }
   /* js/beads.js stamps the day's letters; until it has, the handful stays off the desk rather
@@ -907,13 +936,18 @@
      notebook on a narrow desk and to the screen edge on a wide one, so it stays near the tape.
      The print's proportions are the simulated sheet's exactly (88 by 107), which is what lets the
      canvas hand over to the real frame at the end of the opening without a jump. */
-  .di-print, .di-sheet, .di-crumple { --slot: max(calc(50% + 350px), calc(100% - 410px)); top: auto; }
-  .di-crumple { left: calc(var(--slot) + 14px); bottom: 16px; width: 158px; height: 158px; filter: none; }
-  .di-sheet { left: calc(var(--slot) - 240px); bottom: -40px; width: 680px; height: 680px;
+  .di-print, .di-note, .di-sheet, .di-crumple {
+    --w: clamp(150px, 23.5vh, 214px); top: auto;
+    --slot: max(calc(50% + 350px), calc(100% - 372px - var(--tape-in, 0px)));
+    /* The cassette's lower corner is 246px below its top, and lies over the print's top right corner by 60px of that. Where
+       the page keeps the print from moving left, less of it goes under. Never lower than 12px from the foot of the desk. */
+    --foot: max(12px, calc(100% - var(--tape-top, 45.5%) - 186px - var(--w) * 1.2159 - 0.35 * max(0px, 508px - 50vw + var(--w) + var(--tape-in, 0px))));
+  }
+  .di-crumple { left: calc(var(--slot) + 14px); bottom: max(16px, calc(var(--foot) - 30px)); width: 158px; height: 158px; filter: none; }
+  .di-sheet { left: calc(var(--slot) - 240px); bottom: calc(var(--foot) - 52px); width: 680px; height: 680px;
     filter: drop-shadow(3px 6px 5px rgba(46,32,14,0.3)) saturate(0.94); }
   .di-print {
-    --w: clamp(150px, 23.5vh, 214px);
-    left: var(--slot); bottom: 12px; width: var(--w); height: calc(var(--w) * 1.2159);
+    left: var(--slot); bottom: var(--foot); width: var(--w); height: calc(var(--w) * 1.2159);
     transform: rotate(5deg); filter: drop-shadow(3px 7px 6px rgba(46,32,14,0.32)) saturate(0.94);
   }
   :root[data-theme="dark"] .di-print .polaroid-keep { filter: none; box-shadow: none; }
@@ -921,13 +955,24 @@
   body[data-desk-print="out"] .di-sheet { visibility: hidden; }
   body[data-desk-print="ready"]:not(.in-game) .di-crumple,
   body[data-desk-print="out"]:not(.in-game) .di-print { pointer-events: auto; cursor: pointer; }
+  /* Tucked under the ball's right side, where there is always desk; on the narrowest desks it lies over it. */
+  .di-note { left: min(var(--slot) + 146px, 100% - 116px); bottom: calc(max(16px, var(--foot, 0px) - 30px) + 14px); width: 112px; transform: rotate(4deg);
+    visibility: hidden; filter: drop-shadow(0.5px 1.2px 0.8px rgba(46,32,14,0.3)); }
+  @media (max-width: 1259px) { .di-note { z-index: 1; } }
+  .di-note text { font: 700 23px var(--hand); fill: #3a3328; }
+  :root[data-theme="dark"] .di-note { filter: drop-shadow(0.5px 1.4px 1px rgba(0,0,0,0.5)) var(--lit, saturate(0.82) brightness(0.6)); }
+  body[data-desk-density="custom"][data-desk-hide~="print"] .di-note { display: none; }   /* put away with its ball */
+  body[data-desk-print="ready"]:not(.in-game) .di-note { visibility: visible; pointer-events: auto; cursor: pointer; }
   .di-print .polaroid-keep {
     position: relative; height: 100%; transform: none; box-shadow: none; border: 0; border-radius: 1.5px;
     padding: calc(var(--w) * 0.0568) calc(var(--w) * 0.0568) 0;
   }
   .di-print .pol-photo { border: 0; box-shadow: inset 0 0 0 0.75px #cfc6b0; }
   .di-print .pol-cap { min-height: 0; height: calc(var(--w) * 0.2727); padding: 2px 3px 4px; gap: 0; overflow: hidden; }
-  .di-print .pol-lip-main { font-size: calc(15px + var(--text-size-adjust)); }
+  /* One line, always, since the lip has room for one and the small line under it. A long name may write out to the
+     paper's own edges, past the picture's, and only then gets smaller. */
+  .di-print .pol-cap { margin-inline: calc(var(--w) * -0.045); }
+  .di-print .pol-lip-main { white-space: nowrap; font-size: min(calc(15px + var(--text-size-adjust)), calc((var(--w) * 0.95 - 6px) / var(--ems, 1))); }
   /* The clip box is for the ellipsis, but Caveat's y swings its tail past its advance, so the
      last letter was shorn flat ("37 today"). Padding moves the clip edge out without moving
      where the ellipsis falls, and it is even on both sides so the line stays centred. */
@@ -935,7 +980,7 @@
   /* A print still inside its thirteen minutes holds at the stage it had reached. Its develop is a
      cheap animation in the drawer, but here it sits under a filter, beside a timed round. */
   .di-print :is(.pol-develop, .pol-murk) { animation: none; }
-  .di-print .desk-creases { position: absolute; inset: 0; pointer-events: none; }
+  .di-print .desk-creases { position: absolute; inset: 0; overflow: hidden; border-radius: inherit; pointer-events: none; }   /* a crease ends where the paper does */
   .di-print .desk-creases svg { display: block; width: 100%; height: 100%; }
 
   /* A print on its way between its peg and the desk (flyPrint in app.js). Over the drawer, which
@@ -944,18 +989,18 @@
 
   /* The menu the print opens: a slip of paper above it, every print you own and the two modes. */
   .desk-menu {
-    position: fixed; z-index: 60; width: 252px; padding: 15px 13px 10px;
+    position: absolute; z-index: 60; width: 252px; padding: 15px 13px 10px;
     color: #3a3328; background: #f6efdf; border-radius: 2px; font-family: var(--type);
     box-shadow: 0 1px 0 rgba(255,255,255,0.6) inset, 2px 5px 14px rgba(46,32,14,0.32);
     transform: rotate(-1.2deg);
   }
-  .desk-menu.is-full { width: 292px; }
+  .desk-menu { width: 292px; }
   :root[data-theme="dark"] .desk-menu { color: #ece5d6; background: #3a3226; box-shadow: 0 6px 18px rgba(0,0,0,0.6); }
   .desk-menu > .pol-tape { position: absolute; left: 50%; top: -9px; width: 62px; height: 17px;
     transform: translateX(-50%) rotate(-2deg); --tape-color: rgba(224, 196, 120, 0.6); }
   .dm-head { font-family: var(--hand); font-weight: 700; font-size: calc(21px + var(--text-size-adjust)); line-height: 1; }
-  .dm-prints { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px 7px; margin: 11px 0 12px; padding-bottom: 3px; }
-  .desk-menu.is-full .dm-prints { grid-template-columns: repeat(6, 1fr); gap: 7px 5px; }
+  .dm-prints { display: grid; grid-template-columns: repeat(var(--dm-across, 5), 1fr); gap: 8px 7px; margin: 11px 0 12px; padding-bottom: 3px; }
+  .desk-menu.is-full .dm-prints { gap: 7px 5px; }
   /* Every print is a key like the two below it, and the one on the desk stays pressed down, so the
      slip has a single idea of "selected". */
   .dm-print {
@@ -1012,6 +1057,9 @@
   .dm-deck .tape-deck-bar { gap: 6px; padding: 7px 7px 6px; border-width: 1.5px; box-shadow: 2px 2px 0 rgba(43,39,34,0.14); }
   .dm-deck .deck-key { --lip: 4px; width: 100%; min-height: 38px; padding: 2px 4px; cursor: pointer; }
   .dm-deck .deck-lab { font-size: calc(11px + var(--text-size-adjust)); font-weight: 700; letter-spacing: 0.1px; line-height: 1.16; white-space: normal; text-align: center; }
+  /* A key with nothing to do: level with the housing, no side to press down on. */
+  .dm-deck .deck-key:disabled { cursor: default; }
+  .dm-deck .deck-key.is-blank, .dm-deck .deck-key.is-blank:is(:hover, :active) { transform: translateY(4px); box-shadow: none; background: none; border-color: color-mix(in srgb, var(--ink) 26%, transparent); color: var(--ink-soft); }
   .dm-deck .deck-key[aria-pressed="true"],
   .dm-deck .deck-key[aria-pressed="true"]:is(:hover, :focus-visible) { transform: translateY(4px); box-shadow: 0 0 0 0 var(--ink); }
 
@@ -1055,7 +1103,7 @@
   .mg-ripple .mg-ring, .mg-ripple .mg-dimple { transform-box: view-box; transform-origin: 0 0; }
   /* The press. Fast in, slower out, and gone well before the last wave front leaves: a finger
      lifts off coffee long before the coffee has finished answering. */
-  .di-mug svg.is-rippling .mg-dimple { animation: mugDimple 340ms cubic-bezier(0.3, 0, 0.2, 1) 1; }
+  .mg-ripple.is-going .mg-dimple { animation: mugDimple 340ms cubic-bezier(0.3, 0, 0.2, 1) 1; }
   @keyframes mugDimple {
     0%   { opacity: 0;    transform: scale(0.2); }
     22%  { opacity: 0.26; transform: scale(1); }
@@ -1065,10 +1113,10 @@
      whole trick: a wave front is quick out of the middle and then gives up, so the curve runs
      out of speed long before the animation runs out of time. The stroke thins as it goes,
      because the same water is being asked to cover a longer circle. */
-  .di-mug svg.is-rippling .mg-ring { animation: mugRingSpread 1080ms cubic-bezier(0.12, 0.62, 0.24, 1) 1 backwards; }
-  .di-mug svg.is-rippling .mg-ring circle { animation: mugRingFade 1080ms cubic-bezier(0.12, 0.62, 0.24, 1) 1 backwards; }
-  .di-mug svg.is-rippling .mg-ring-b, .di-mug svg.is-rippling .mg-ring-b circle { animation-delay: 130ms; }
-  .di-mug svg.is-rippling .mg-ring-c, .di-mug svg.is-rippling .mg-ring-c circle { animation-delay: 285ms; }
+  .mg-ripple.is-going .mg-ring { animation: mugRingSpread 1080ms cubic-bezier(0.12, 0.62, 0.24, 1) 1 backwards; }
+  .mg-ripple.is-going .mg-ring circle { animation: mugRingFade 1080ms cubic-bezier(0.12, 0.62, 0.24, 1) 1 backwards; }
+  .mg-ripple.is-going .mg-ring-b, .mg-ripple.is-going .mg-ring-b circle { animation-delay: 130ms; }
+  .mg-ripple.is-going .mg-ring-c, .mg-ripple.is-going .mg-ring-c circle { animation-delay: 285ms; }
   @keyframes mugRingSpread {
     0%   { transform: scale(calc(0.32 * var(--rx, 1)), calc(0.32 * var(--ry, 1))); }
     100% { transform: scale(calc(var(--spread, 4.6) * var(--rx, 1)), calc(var(--spread, 4.6) * var(--ry, 1))); }
@@ -1096,11 +1144,11 @@
      a ripple takes apart, the bubbles next because they ride waves rather than resist them,
      and the crema swirl less because it is half sunk in the brew. */
   .mg-window    { --amp: 1.45; }
-  .mg-bubbles   { --amp: 1; }
+  .mg-bubbles   { --amp: 0.5; }   /* they cling to the china, so a shove moves them half as far */
   .mg-crema     { --amp: 0.62; }
   .di-mug svg.is-rippling .mg-slosh { animation: mugSlosh 900ms cubic-bezier(0.24, 0.8, 0.3, 1) 1; }
   @keyframes mugSlosh {
-    0%   { transform: translate(0, 0); }
+    0%   { transform: translate(var(--from-x, 0), var(--from-y, 0)); }
     20%  { transform: translate(calc(var(--mg-push-x, 0) * var(--amp, 1) * 1px),
                                 calc(var(--mg-push-y, 0) * var(--amp, 1) * 1px)); }
     52%  { transform: translate(calc(var(--mg-push-x, 0) * var(--amp, 1) * -0.45px),
@@ -1109,21 +1157,21 @@
                                 calc(var(--mg-push-y, 0) * var(--amp, 1) * 0.16px)); }
     100% { transform: translate(0, 0); }
   }
-  body[data-reduce-motion="on"] .di-mug svg.is-rippling :is(.mg-dimple, .mg-ring, .mg-ring circle, .mg-slosh) { animation: none; }
+  body[data-reduce-motion="on"] .di-mug svg :is(.mg-dimple, .mg-ring, .mg-ring circle, .mg-slosh) { animation: none; }
   /* THE RAFT ITSELF (dealt by app.js seedMugRaft, reasoning there). Each bubble wanders a unit
      or so around the spot it surfaced at, on its own duration and started mid-wander by a
      negative delay, so no two are ever in step and the raft never travels as a sheet. Three
      transforms stack here and none of them fights another: the shove on .mg-bubbles, the
      wander on the bubble, the pop on the skin inside it. */
-  .mg-bubble { transform-box: view-box; transform-origin: 0 0;
+  .mg-bubble { transform-box: view-box; transform-origin: 70px 90px;   /* the middle of the brew: a gathering slides round the wall */
                animation: mugBubbleDrift var(--bd, 11s) ease-in-out var(--bdd, 0s) infinite; }
   /* Four stops rather than two: a bubble jostled by its neighbours does not travel out and
      back along one line, and a plain ping-pong is legible as one within a few seconds. */
   @keyframes mugBubbleDrift {
-    0%, 100% { transform: translate(0, 0); }
-    26%      { transform: translate(calc(var(--bx, 0) * 1px), calc(var(--by, 0) * 1px)); }
-    52%      { transform: translate(calc(var(--bx, 0) * -0.7px), calc(var(--by, 0) * 0.62px)); }
-    78%      { transform: translate(calc(var(--bx, 0) * 0.36px), calc(var(--by, 0) * -0.85px)); }
+    0%, 100% { transform: rotate(0deg); }
+    26%      { transform: rotate(var(--ba, 0deg)); }
+    52%      { transform: rotate(calc(var(--ba, 0deg) * -0.7)); }
+    78%      { transform: rotate(calc(var(--ba, 0deg) * 0.36)); }
   }
   /* Where a bubble sits is an attribute, and a tap rewrites it (app.js stirMugRaft), so the
      move is transitioned rather than animated: the raft slides to the arrangement the finger
@@ -1154,9 +1202,6 @@
   body[data-reduce-motion="on"] .mg-bubble .mg-bubble-skin { animation: none; }
   body[data-reduce-motion="on"] :is(.mg-bubble-body, .mg-bubble-lit) { transition: none; }
 
-  /* the loose beaded strand trailing off the floss skein sways gently */
-  .desk-sway { transform-box: fill-box; transform-origin: 50% 0%; animation: deskSway 5.2s ease-in-out infinite; }
-  @keyframes deskSway { 0%,100% { transform: rotate(-2.4deg); } 50% { transform: rotate(2.4deg); } }
 
   /* Props are life-size against the page, so they need real desk room:
      below 1120px the left cluster would pile onto the mug. */
@@ -21261,6 +21306,11 @@
      sticky writing line came to read through them. The pickers are not runs and keep them. */
   body.in-game .corner-links { display: none; }
   @media (min-width: 1040px) { .corner-links { left: 22px; bottom: 18px; } }
+  /* The row is 130px long, and until 980px the desk beside the page is not. So they stand up the side of it, as the
+     round buttons do in the other corner. A finger's row lies under the page instead (the end of this file). */
+  @media (min-width: 900px) and (max-width: 979px) and (pointer: fine) {
+    .corner-links { flex-flow: column nowrap; align-items: flex-start; }
+  }
   /* The desk buttons keep one warm gold across eras. Opaque fills keep the wood
      from showing through as the paper fades to gold, even on the dark desk. */
   .corner-link, .settings-gear {
@@ -21320,9 +21370,9 @@
   .corner-link:focus-visible .corner-link-label { max-width: 160px; opacity: 1; }
   :root[data-theme="dark"] .corner-link-ic { color: #df6b64; }
   /* Until a first game is finished, how to play stays open on a computer: it is the one of the
-     three a newcomer needs, and nothing else on the page says what you do on a page. Below 1160px
+     three a newcomer needs, and nothing else on the page says what you do on a page. Below 1200px
      the desk beside the page is too narrow to hold it open with the other two. */
-  @media (hover: hover) and (min-width: 1160px) {
+  @media (hover: hover) and (min-width: 1200px) {
     body.first-visit .howto-link { gap: 7px; padding: 8px 14px 8px 8px; }
     body.first-visit .howto-link .corner-link-label { max-width: 160px; opacity: 1; }
   }
@@ -22557,7 +22607,6 @@
   body[data-reduce-motion="on"] .star-shower,
   body[data-reduce-motion="on"] .twinkle-layer { display: none; }
   body[data-reduce-motion="on"] .desk-steam path,
-  body[data-reduce-motion="on"] .desk-sway { animation: none; }
   body[data-reduce-motion="on"] .desk-steam { opacity: 0.3; }
   /* vignette stays (it's a colour/state change, not motion) */
 
@@ -22780,7 +22829,7 @@
   .weather-gear, .keepsakes-gear { --seat: calc(2 + var(--day-switch, 1)); }
   body[data-weather] .keepsakes-gear { --seat: calc(3 + var(--day-switch, 1)); }
   /* The masthead has the top of the desk to itself until there is room for it and four icons side by
-     side (900px; a fifth, in weather, waits for 1000px). Short of that the icons cross
+     side and the page is clear of them (1100px, see the end of the weather icon). Short of that the icons cross
      to the bottom corner and stand one above the other up the side of the page (see the end of the
      weather icon), the links go under it, and the wordmark takes the width. A phone keeps the gear
      alone. */
@@ -22810,7 +22859,8 @@
      accents read as plain ink. The dark rules need :root to outrank the shared button colour. */
   .sound-gear[data-on="false"] .sg-on,
   .sound-gear[data-on="true"] .sg-off { display: none; }
-  .sound-gear[data-on="true"] { color: #a9791f; }
+  .sound-gear[data-on="true"] { color: #7a5300; }   /* as deep as the plain ink beside it: a lighter gold made "on" the faintest of the row */
+  .sound-gear[data-on="true"] svg > path { fill: currentColor; }
   :root[data-theme="dark"] .sound-gear[data-on="true"] { color: #e0a83a; }
   body[data-contrast="high"] .sound-gear[data-on="true"]:not([aria-disabled="true"]) { color: #7a5300; }
   :root[data-theme="dark"] body[data-contrast="high"] .sound-gear[data-on="true"]:not([aria-disabled="true"]) { color: #ffc94a; }
@@ -22961,11 +23011,20 @@
      and a mouse can hit something smaller, so in the narrowest of these windows the buttons
      shrink a few pixels to make room for it rather than lap over the paper. Below 764px the desk
      alone is narrower than a button, so there they stand half on the page, on its 30px right margin,
-     which never has writing on it. All five at once reach the wordmark from a little further out, so
-     with the switch and the weather both on the desk the column holds until 1000px. Not on a phone lying
+     which never has writing on it. Not on a phone lying
      on its side, which has only the gear. */
-  @media (min-width: 900px) and (max-width: 999px) and (min-height: 481px), (min-width: 900px) and (max-width: 999px) and (pointer: fine) {
-    :root:not([data-theme-auto]) body[data-weather] .settings-gear { top: auto; right: 14px; bottom: calc(14px + var(--seat, 0) * 56px); }
+  /* From 900px the wordmark leaves the row its room, but the page is 660px wide and the end of the row lay on
+     it once it was scrolled, until 1100px. So the column holds until then, and until 1120px with the weather
+     up. From there things lie on the desk where it would stand, so for the last 80px five buttons make a
+     tighter row instead, the size of the three links in the other corner. */
+  @media (min-width: 900px) and (max-width: 1099px) and (min-height: 481px), (min-width: 900px) and (max-width: 1099px) and (pointer: fine) {
+    .settings-gear { top: auto; right: 14px; bottom: calc(14px + var(--seat, 0) * 56px); }
+  }
+  @media (min-width: 1100px) and (max-width: 1119px) {
+    body[data-weather] .settings-gear { top: auto; right: 14px; bottom: calc(14px + var(--seat, 0) * 56px); }
+  }
+  @media (min-width: 1120px) and (max-width: 1199px) {
+    body[data-weather] .settings-gear { top: 20px; right: calc(14px + var(--seat, 0) * 43px); width: 38px; height: 38px; padding: 7px; }
   }
   @media (min-width: 561px) and (max-width: 899px) {
     .settings-gear {
@@ -23718,7 +23777,7 @@
   .set-row--desk > .set-label { align-self: end; }
   .set-row--desk > .set-choice { margin-top: 7px; }
   .set-row--desk > .set-away { grid-row: 3; align-self: start; }
-  .set-row--desk > .set-desk { grid-area: 1 / 2 / 4 / 3; }
+  .set-row--desk > .set-desk { grid-area: 1 / 2 / 4 / 3; align-self: start; }
   .set-desk { position: relative; padding: 6px; background: #fcf8ec; rotate: 0.8deg; box-shadow: 0 0 0 0.75px rgba(43, 39, 34, 0.3), 1px 3px 5px rgba(43, 30, 12, 0.25); }
   :root[data-theme="dark"] .set-desk { background: #b9b19c; box-shadow: 1px 3px 6px rgba(0, 0, 0, 0.5); }
   .set-desk > .stp-tape { left: 50%; top: -9px; width: 52px; margin-left: -26px; rotate: -3deg; --tape-color: var(--set-tab-4-deep); }
@@ -23732,7 +23791,7 @@
   .set-desk-page .m { stroke: var(--margin-line, rgba(200, 90, 84, 0.6)); stroke-width: 5; }
   .set-desk .desk-items { right: auto; bottom: auto; scale: var(--k); transform-origin: 0 0; }
   .set-desk .desk-item { translate: 0 0; transition: translate 0.14s ease; }
-  .set-desk .desk-item.is-near { translate: 0 -9px; }
+  .set-desk .desk-item.is-near { translate: 0 -28px; }
   .set-desk-thing { position: absolute; z-index: 2; margin: 0; padding: 0; background: none; border: 0; border-radius: 3px; cursor: pointer; }
   .set-desk-thing:focus-visible { outline: 2px solid #2b2722; outline-offset: -2px; box-shadow: inset 0 0 0 4px #fcf8ec; }
   .set-away { margin: 5px 0 0; }
@@ -25914,4 +25973,72 @@ body:is([data-reduce-motion="on"], [data-anim-speed="instant"]) :is(.toast, .toa
     top: auto; bottom: max(22px, env(safe-area-inset-bottom, 0px)); left: 12px; right: 12px; align-items: center;
   }
   body:not(.is-typing) .toast-layer:has(~ :is(#settingsModal, #keepsakesModal, #customModal, #songModal).open) .toast:not(.leaving, .is-again) { animation-name: toastInFoot; }
+}
+
+/* ---------- THE DESK, LAST ----------
+   Rules for the desk, its buttons, and the phone's slip that have to come after the ones above. */
+/* The day's color arrives once. Until js/floss.js has dyed the lay it is undyed cotton, not the rose and denim
+   it was drawn in, which are no day's colors, and the band across the tape's card is unprinted. */
+.di-floss svg:not(.is-dyed) { filter: grayscale(1) contrast(0.62) brightness(1.2) sepia(0.45); }
+.di-cassette svg:not(.is-dubbed) .cs-head { fill: #b3a88f; }
+.di-cassette svg:not(.is-dubbed) .cs-head-edge { stroke: #8d8268; }
+
+/* The gear off the edge of a phone while a page is read (seatGear in js/app.js). A keyboard's focus brings it back. */
+@media (max-width: 560px) {
+  .settings-gear.is-away:not(:focus-visible) { transform: translateX(calc(100% + 12px)); }
+  body[data-reduce-motion="on"] .settings-gear { transition: none; }
+}
+
+/* A round button goes down under the mouse as every other button does. It says so after every hover rule of theirs,
+   and the sound button with nothing to play stays still. */
+:is(.settings-gear, .corner-link):active:not([aria-disabled="true"]) { transform: translateY(1px) scale(0.99); box-shadow: 0 1px 2px rgba(60, 50, 35, 0.3); transition-duration: 0.06s; }
+:root[data-theme="dark"] :is(.settings-gear, .corner-link):active:not([aria-disabled="true"]) { box-shadow: 0 1px 2px rgba(0, 0, 0, 0.55); }
+
+/* A Windows contrast theme repaints the page, which is right, but it also strips the night off the wood and paints
+   the polaroid's frame black. The desk is a picture of a desk: it keeps its own colors. */
+@media (forced-colors: active) {
+  body::before, .set-desk-wood::before, .desk-items { forced-color-adjust: none; }
+}
+
+:root[data-theme="dark"] .desk-sway .has-night { stroke: var(--at-night); }
+
+/* By lamplight the desk behind the lens is nearly black, so what lies on the glass shows far stronger than by day. */
+  :root[data-theme="dark"] .gl-pane { opacity: 0.11; }
+  :root[data-theme="dark"] .gl-thumb { opacity: 0.055; }
+
+  /* the shade over a page in play now takes the things down with the wood, so they keep their own strength under it */
+  @media (min-width: 1120px) { :root[data-theme="dark"] body.in-game:not([data-contrast="high"]) .desk-items { opacity: 1; }
+    :root[data-theme="dark"] body.in-game:not([data-contrast="high"]) :is(#snowfall, #autumnleaves) { opacity: 0.6; } }
+
+/* How far in from the edge the right side lies. On a narrow laptop it goes a little further off, so the cassette
+   keeps off the print's picture. */
+.desk-items { --tape-in: clamp(-28px, calc((100% - 1400px) * 0.25), 0px); }
+.di-print, .di-sheet, .di-crumple { --w: clamp(150px, min(23.5vh, 50vw - 490px), 214px); }
+
+/* A wide screen has room for the whole of everything, so from 1740px both sides come in off the edge, and stop
+   before they reach the page. */
+@media (min-width: 1740px) {
+.desk-items {
+  --left-in: clamp(0px, min(calc((100% - 1740px) * 1.1), calc(50% - 780px)), max(430px, calc(50% - 850px)));   /* and always short of the widest slip */
+  --tape-in: clamp(0px, calc((100% - 1740px) * 0.83), max(322px, calc(50% - 958px)));
+}
+.di-mug { left: var(--left-in); }
+.di-lyric { left: min(var(--left-in), calc(50% - 558px - var(--slip-w, 240px))); }
+.di-glasses { left: clamp(0px, calc((100% - 1810px) * 2), max(410px, calc(50% - 870px))); }
+.di-floss { right: var(--tape-in); }
+.di-beads-r { right: calc(30px + var(--tape-in)); }
+}
+
+/* The lyric of the day on a phone, which has no desk beside the page: the same slip, lying on the wood under
+   the front page and nowhere else. It turns the other way from the desk's, and stays left of the gear. */
+.foot-lyric { display: none; }
+@media (max-width: 560px) {   /* a phone. On a tablet the three links stand here */
+  body[data-screen="start"]:not([data-desk-density="bare"], [data-desk-hide~="lyric"]) .foot-lyric:not(:empty) {
+    display: block; margin: 34px 0 0 22px; rotate: -2.5deg; pointer-events: none; -webkit-user-select: none; user-select: none;
+    filter: drop-shadow(0.5px 1.2px 0.8px rgba(46, 32, 14, 0.3));
+  }
+  .foot-lyric svg { display: block; overflow: visible; }
+  /* It takes the warm light the desk's papers have at night, or it is the one gray sheet on brown wood. */
+  :root[data-theme="dark"] body[data-screen="start"]:not([data-contrast="high"]) .foot-lyric { --lit: saturate(0.92) brightness(0.56) sepia(0.2); }
+  :root[data-theme="dark"] body[data-screen="start"]:not([data-desk-density="bare"], [data-desk-hide~="lyric"]) .foot-lyric:not(:empty) { filter: drop-shadow(0.5px 1.4px 1px rgba(0, 0, 0, 0.5)) var(--lit, saturate(0.82) brightness(0.6)); }
 }

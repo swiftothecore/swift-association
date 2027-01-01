@@ -5,20 +5,17 @@
 // the way a tipped-out handful scrambles it, and that is drawn here, seeded off the date, so the
 // desk spills a different song each day.
 //
-// THE POOL. On an ordinary day the spill is eight beads and the song is any studio-album title
-// that spells exactly eight: cardigan, Delicate, Long Live, Wi$h Li$t. Eight is what the spill
-// was laid out for, so eight is what it holds unless a date asks for something else. The
-// pseudo-album groups (Holiday Collection, Songs From Movies, the features) never deal. Every
-// title gets its day once before any comes back (dailyFor).
+// THE POOL. Any studio-album title that spells six to twelve: august, cardigan, Love Story, Midnight
+// Rain. That is 130 songs, where eight alone was 27 and a quarter of the year was Speak Now. The
+// pseudo-album groups (Holiday Collection, Songs From Movies, the features) never deal. Every title
+// gets its day once before any comes back (dailyFor). A longer one would fill the wood between the
+// stars and the cassette, and a shorter one is solved at a glance.
 //
 // ANNIVERSARY DAYS OVERRIDE THAT. On a studio album's release day, or one of its Taylor's
-// Versions', the song comes off that album. Eight beads still comes first, and only an album
-// with no eight-bead title flexes the spill to seven or nine, which is what lets her debut
-// (Our Song, Tim McGraw, Invisible...) and Red (Starlight, I Almost Do) spill a song of their
-// own. A Taylor's Version's day prefers its vault tracks within the same count, so Red
-// (Taylor's Version) spills Better Man and Speak Now's spills Timeless. A songday whose song
-// spells seven to nine (Last Kiss on July 9th) spills that song. Her birthday has
-// no song of its own, so it deals like any other day.
+// Versions', the song comes off that album: a vault track on a Taylor's Version's day, and never
+// one on the first pressing's. A songday whose song fits (Last Kiss on July 9th) spills that song,
+// and one whose song won't spills another off its album. Her birthday has no song of its own, so it
+// deals like any other day.
 //
 // CHRISTMAS AND NEW YEAR'S DAY ARE SPELLED OUT. They carry a greeting and not a song (SWIFTMAS and
 // NEW YEARS, DESK_HOLIDAYS in js/config.js), so nothing is scrambled: somebody has pushed the
@@ -66,8 +63,7 @@ const heart = svg && svg.querySelector(".bd-heart");
 const HEART_FALLBACK = "#9b9b9b";
 
 const STUDIO = new Set(STUDIO_ALBUMS);
-const DAILY_COUNT = 8;
-const FLEX = [7, 9];
+const FEWEST = 6, MOST = 12;   // a layout for every count between, in LAYOUTS
 
 const CAP_Y = 4.06;      // half the 8.11 cap height: the baseline that centres a capital
 const LIP_DY = 0.9;      // the deboss lip, written this far below the inked cut
@@ -82,48 +78,54 @@ const TURN_LIMIT = 40;
 // The slots, in the order the spill runs: from the top right, where the tub tipped, down to the
 // bottom left. `tint` is a bead gone a little yellow in the tub and `scuff` the mark one picked
 // up there; both belong to the bead, so they stay with the slot whatever letter it carries.
-// The eight are the spill as it was first laid out. Seven drops the straggler on the right,
-// which leaves the run from the tub to the heart unbroken; nine adds one in the open ground
-// between D, A and C, where a bigger handful would have landed.
+// Every slot is clear of the stars, the thread, and the cassette in the shortest window that shows a
+// whole desk. The handful grows from the middle: eight is the spill as it was laid out, fewer leave
+// off the stragglers, and each one over eight lands on wood that was open.
 const SCUFF_A = "M3.4 6.6 q3 -1.4 5.4 -3.6";
 const SCUFF_R = "M-7.2 -3.4 q2.6 -2.4 5.6 -3.4";
 const S = {
-  g: { x: 208, y: 26, s: 1, r: -18 },
-  i: { x: 172, y: 44, s: 1.04, r: 12, tint: ["#d3bf90", 0.16] },
-  a1: { x: 190, y: 78, s: 0.97, r: 40, scuff: [SCUFF_A, "#ffffff", 0.6, 0.4] },
-  d: { x: 148, y: 70, s: 1.02, r: -30 },
-  extra: { x: 168, y: 101, s: 0.98, r: -6, tint: ["#d3bf90", 0.08] },
-  a2: { x: 114, y: 94, s: 1.01, r: 64 },
-  c: { x: 134, y: 110, s: 0.99, r: 8 },
-  n: { x: 98, y: 130, s: 1, r: -52, tint: ["#cbb98e", 0.13] },
-  r: { x: 74, y: 126, s: 1.03, r: 22, scuff: [SCUFF_R, "#8b8168", 0.5, 0.35] },
+  g: { x: 186, y: 41, s: 1, r: -18 },
+  i: { x: 175, y: 71, s: 1.04, r: 12, tint: ["#d3bf90", 0.16] },
+  a1: { x: 248, y: 84, s: 0.97, r: 40, scuff: [SCUFF_A, "#ffffff", 0.6, 0.4] },
+  d: { x: 210, y: 83, s: 1.02, r: -30 },
+  e9: { x: 142, y: 123, s: 0.98, r: -6, tint: ["#d3bf90", 0.08] },
+  a2: { x: 193, y: 107, s: 1.01, r: 64 },
+  c: { x: 163, y: 102, s: 0.99, r: 8 },
+  n: { x: 120, y: 114, s: 1, r: -52, tint: ["#cbb98e", 0.13] },
+  r: { x: 143, y: 86, s: 1.03, r: 22, scuff: [SCUFF_R, "#8b8168", 0.5, 0.35] },
+  e10: { x: 229, y: 104, s: 1, r: 27 },
+  e11: { x: 165, y: 50, s: 1.01, r: 15, tint: ["#d3bf90", 0.12] },
+  e12: { x: 111, y: 136, s: 0.98, r: -33 },
 };
 const LAYOUTS = {
+  6: [S.g, S.i, S.d, S.c, S.n, S.r],
   7: [S.g, S.i, S.d, S.a2, S.c, S.n, S.r],
   8: [S.g, S.i, S.a1, S.d, S.a2, S.c, S.n, S.r],
-  9: [S.g, S.i, S.a1, S.d, S.extra, S.a2, S.c, S.n, S.r],
+  9: [S.g, S.i, S.a1, S.d, S.e9, S.a2, S.c, S.n, S.r],
+  10: [S.g, S.i, S.a1, S.d, S.e10, S.a2, S.c, S.e9, S.n, S.r],
+  11: [S.g, S.e11, S.i, S.a1, S.d, S.e10, S.a2, S.c, S.e9, S.n, S.r],
+  12: [S.g, S.e11, S.i, S.a1, S.d, S.e10, S.a2, S.c, S.e9, S.e12, S.n, S.r],
 };
 
-// The line a holiday's words are pushed into, across the bare wood between the paper stars and the
-// cassette. Up the spill's own diagonal it buried the small star and sat on the knot. `off` is how far each bead sits off the line
-// and `r` its turn: laid by hand, so nearly straight. The gap goes between words.
-const LINE = { x: 138, y: 125, angle: -23, step: 23.4, gap: 13 };
+// The rows a holiday's words are pushed into, one word to a row, between the paper stars and the cassette and
+// tilted as it is. One long line crossed the thread. LINE_OFF is how far each bead sits off its row and
+// LINE_TURN its turn: laid by hand, so nearly straight.
+const LINE = { x: 162, y: 89.4, angle: -16, step: 23.4, drop: 26 };
 const LINE_OFF = [0.8, -1.4, 0.6, 1.5, -0.9, 1.1, -1.5, 0.5];
 const LINE_TURN = [-27, -14, -24, -12, -29, -17, -25, -13];
 function lineSlots(words) {
   const at = [];
-  let run = 0;
-  words.forEach((word, w) => { if (w) run += LINE.gap; for (const _ of word) { at.push(run); run += LINE.step; } });
-  const mid = at[at.length - 1] / 2, a = (LINE.angle * Math.PI) / 180;
-  return at.map((d, i) => ({
-    x: +n(LINE.x + (d - mid) * Math.cos(a) - LINE_OFF[i] * Math.sin(a)),
-    y: +n(LINE.y + (d - mid) * Math.sin(a) + LINE_OFF[i] * Math.cos(a)),
+  words.forEach((word, row) => { for (let i = 0; i < word.length; i++) at.push([(i - (word.length - 1) / 2) * LINE.step, row * LINE.drop]); });
+  const a = (LINE.angle * Math.PI) / 180;
+  return at.map(([d, down], i) => ({
+    x: +n(LINE.x + d * Math.cos(a) - LINE_OFF[i] * Math.sin(a)),
+    y: +n(LINE.y + down + d * Math.sin(a) + LINE_OFF[i] * Math.cos(a)),
     s: 1, r: LINE_TURN[i],
   }));
 }
 
-let daily = [];             // every eight-bead studio title, one entry per spelling
-let byAlbum = new Map();    // album -> [{ title, beads, vault }], every 7-9 bead title on it
+let daily = [];             // every studio title that fits, one entry per spelling
+let byAlbum = new Map();    // album -> [{ title, beads, vault }], every title on it that fits
 let shown = null;           // what the spill is showing, for the dev panel
 
 /* ---------- the draw ---------- */
@@ -151,25 +153,24 @@ function songFor(dateKey) {
   const rng = mulberry32(dailySeed("beads:" + dateKey));
   const hit = dateKey && dateKey.length >= 10 ? releaseFor(dateKey) : null;
   if (hit) {
-    const list = byAlbum.get(hit.album) || [];
-    const tv = hit.kind === "tv";
-    // Eight first, then seven or nine; on a Taylor's Version's day, its vault first within each.
-    const tiers = [(e) => e.beads.length === DAILY_COUNT, (e) => FLEX.includes(e.beads.length)];
-    for (const fits of tiers) {
-      const here = list.filter(fits);
-      const vault = tv ? here.filter((e) => e.vault) : [];
-      const song = pickFrom(vault.length ? vault : here, rng);
-      if (song) return { ...song, album: hit.album, why: hit.title };
-    }
+    const list = byAlbum.get(hit.album) || [], vault = list.filter((e) => e.vault), first = list.filter((e) => !e.vault);
+    const song = pickFrom(hit.kind === "tv" && vault.length ? vault : first, rng);   // a vault song was not on the first pressing
+    if (song) return { ...song, album: hit.album, why: hit.title };
   }
   const md = dateKey ? dateKey.slice(5) : "";
   const sung = TS_MILESTONES.find((m) => m.kind === "songday" && m.md === md);
   const sungBeads = sung && beadsFor(sung.title);
-  if (sungBeads && sungBeads.length >= FLEX[0] && sungBeads.length <= FLEX[1])
+  if (sungBeads && LAYOUTS[sungBeads.length])
     return { title: sung.title, beads: sungBeads, album: sung.album, why: sung.day || sung.title };
+  // A song that won't go on the beads still names its record, so the spill and the floss stay on it.
+  const near = pickFrom(sung ? byAlbum.get(sung.album) || [] : [], rng);
+  if (near) return { ...near, album: sung.album, why: sung.day || sung.title };
   const song = dailyFor(dateKey);
   return song ? { ...song, why: "" } : null;
 }
+
+// The day's song, for the tape beside it (js/cassette.js).
+export const daySong = (dateKey) => songFor(dateKey);
 
 // An ordinary day's song. Not a fresh roll each day, which with a pool of a couple of dozen put
 // marjorie on the desk three days in four, and not a fresh shuffle per lap either, which let the
@@ -187,6 +188,19 @@ function dailyFor(dateKey) {
     for (let i = order.length - 1; i > 0; i--) {
       const j = Math.floor(rng() * (i + 1));
       [order[i], order[j]] = [order[j], order[i]];
+    }
+    // Then no two songs off one album side by side, or the floss is yesterday's color again. A song
+    // that follows its own album changes places with the next one along that mends it.
+    const len = order.length, twins = () => order.filter((e, i) => e.album === order[(i + 1) % len].album).length;
+    for (let i = 0, left = twins(); i < len && left; i++) {
+      const at = (i + 1) % len;
+      for (let k = 1; k < len && order[i].album === order[at].album; k++) {
+        const to = (at + k) % len;
+        [order[at], order[to]] = [order[to], order[at]];
+        const now = twins();
+        if (now < left) left = now;
+        else [order[at], order[to]] = [order[to], order[at]];
+      }
     }
   }
   return order[((day % order.length) + order.length) % order.length];
@@ -251,7 +265,7 @@ function spill(song, rng) {
   const deal = scramble(song.beads, slots, rng);
   layer.replaceChildren(...slots.map((slot, i) => stampBead(slot, deal[i])));
   if (heart) heart.setAttribute("fill", ALBUM_COLORS[song.album] || HEART_FALLBACK);
-  dyeFloss(song.album);   // the floss, beads and stars beside it, in its shades
+  dyeFloss(song.album, undefined, null, rng() < 0.5);   // the floss, beads and stars beside it, in its shades
   shown = { ...song, deal: deal.join("") };
   svg.classList.add("is-spilled");
 }
@@ -290,12 +304,12 @@ export function install(songs) {
   for (const s of songs) {
     if (!STUDIO.has(s.album)) continue;
     const beads = beadsFor(s.title);
-    if (beads.length < FLEX[0] || beads.length > FLEX[1]) continue;
+    if (beads.length < FEWEST || beads.length > MOST) continue;
     const entry = { title: s.title.replace(/\s*\(.*?\)/g, ""), beads, album: s.album, vault: !!s.vault };
     if (!byAlbum.has(s.album)) byAlbum.set(s.album, []);
     const list = byAlbum.get(s.album);
     if (!list.some((e) => e.beads === beads)) list.push(entry);
-    if (beads.length === DAILY_COUNT && !seen.has(beads)) { seen.add(beads); daily.push(entry); }
+    if (!seen.has(beads)) { seen.add(beads); daily.push(entry); }
   }
   refresh();
   // Dev hook in the spirit of deskCassette: `refresh` is what the date override calls, `render`

@@ -19,7 +19,8 @@
 //                  The squares a month leaves empty carry the dates either
 //                  side of it, small and pale (see drawNeighbours)
 //   .cal-key:      the small print at the foot: each marked day and what it is
-//   .cal-strikes:  a graphite stroke across each plain day already crossed off
+//   .cal-strikes:  a stroke across each plain day already past: in navy ballpoint when that day's
+//                  Daily was finished, in graphite when it wasn't
 //   .cal-today:    the red pen loop around today, main stroke plus a lighter
 //                  echo pass, like a pen that went around twice. On a marked
 //                  day the pen traces the occasion's own outline instead
@@ -44,7 +45,7 @@
 // nothing.
 
 import { TS_MILESTONES, TS_LORE_DAYS, GUEST_DAYS, guestInk, guestShelfState, ALBUM_COLORS, CB_ALBUM_COLORS } from "./config.js";
-import { loadSettings, deskDayKey } from "./storage.js";
+import { loadSettings, deskDayKey, loadDailyResult } from "./storage.js";
 import { MONTH_SEASON, southernSeasons, seasonMonth } from "./season.js";
 import { rng } from "./zine.js";
 
@@ -138,15 +139,17 @@ const mdKey = (m, d) => `${String(m + 1).padStart(2, "0")}-${String(d).padStart(
 // repeated, which is the opposite of the "crossed off on different mornings" the rest
 // of the geometry is trying to say. Weight and opacity are set here rather than in the
 // stylesheet, since a CSS declaration would win over a presentation attribute.
-const strike = (cx, cy, s) => {
+const strike = (cx, cy, s, pen) => {
   const a = (-38 - jit(s) * 15).toFixed(1);
   const L = 18 + jit(s + 7) * 5;
   const bow = 0.5 + jit(s + 13) * 0.9;
   const dx = (jit(s + 3) - 0.5) * 2, dy = (jit(s + 5) - 0.5) * 1.8;
   return el("path", {
     d: `M${(-L / 2).toFixed(1)} ${(bow * 0.7).toFixed(1)} Q0 ${(-bow * 0.5).toFixed(1)} ${(L / 2).toFixed(1)} ${(-bow).toFixed(1)}`,
-    "stroke-width": (0.9 + jit(s + 17) * 0.6).toFixed(2),
-    opacity: (0.34 + jit(s + 23) * 0.22).toFixed(2),
+    // a ballpoint has one width and one ink, whatever the hand does, where a pencil has neither
+    class: pen ? "pen" : null,
+    "stroke-width": (pen ? 1.15 + jit(s + 17) * 0.2 : 0.9 + jit(s + 17) * 0.6).toFixed(2),
+    opacity: (pen ? 0.74 + jit(s + 23) * 0.1 : 0.34 + jit(s + 23) * 0.22).toFixed(2),
     transform: `translate(${(cx + dx).toFixed(1)} ${(cy + NUM_CY + dy).toFixed(1)}) rotate(${a})`
   });
 };
@@ -227,10 +230,11 @@ const MONTH_MARKS = [
     "M12 6.6 L9.6 4.5", "M12 6.9 L14.6 4.9", "M12 17.2 L14.3 19.4",
     "M7.9 9.4 L7.3 6.6", "M16.6 14.6 L17.4 17.4", "M16.4 9.6 L17.2 6.9"] },
   { name: "mitten", ink: [
-    "M8.6 20.4 C7.2 16.2 7.4 11.4 8.9 8.2 C9.9 6 12.4 5.3 14.2 6.5 C16 7.7 16.4 10.2 15.7 12.6 C15.1 14.8 15.5 17.6 16.4 20.2 Z",
-    "M8.5 13.4 C6.5 12.2 4.9 12.8 4.7 14.4 C4.5 16 5.9 17.1 8.2 17.2",
-    "M8.2 17.9 C10.9 18.9 13.9 18.9 16.1 17.7",
-    "M10.6 9.6 L11.6 11.4", "M13.2 9.2 L14 11"] },
+    // the thumb stands up and out and the cuff is ribbed: a thumb curled back into the hand was a mug's
+    // handle, and two strokes on the hand were a pair of eyes
+    "M9 17 C7.9 15.4 5.3 13.9 4.2 11.8 C3.4 10.2 5.2 8.9 6.6 10.1 L8.7 12.1 C8.2 8.9 8.5 5.2 11.7 4 C14.9 2.9 17 5.4 16.9 8.9 C16.8 11.8 16.2 14.2 16.4 16.8",
+    "M8.3 17.2 Q12.5 16.4 17 16.9 L17.4 20.6 Q12.8 20.4 8.4 21.1 Z",
+    "M10.6 17.1 L10.7 20.5", "M12.8 17 L13 20.3", "M15 17 L15.2 20.2"] },
   { name: "sprig", ink: [
     "M12.4 21.2 C11.6 16.4 11.5 11.6 12.9 6.2",
     "M12.1 15.6 C8.4 15.7 6.1 13.4 6.4 10.3 C9.7 10.2 11.9 12.4 12.1 15.6 Z",
@@ -382,9 +386,9 @@ function markInk(mark, colors) {
 
 // A mark's colour as TYPE. Era inks were picked to fill a heart, and a few of them (Billie's
 // lime, TTPD's sand, the snow blue) are too pale to read as an eleven-pixel figure on cream.
-// So the colour is pulled toward the pad's own ink, a step at a time, until it holds 3.2:1
-// against the stock; a dark era passes the first test and barely moves. Contrast is measured
-// against #f4ecd8, the finished sheet.
+// So the colour is taken down its own hue, a step at a time, until it holds 4.5:1 against the
+// finished sheet with the mark's smudge on it; a dark era passes the first test and barely moves.
+// The outline round the figure asks for 3:1, so it stays nearer the era's own colour.
 const hexRgb = (hex) => {
   const c = hex.replace("#", "");
   const n = c.length === 3 ? [...c].map((h) => h + h).join("") : c;
@@ -394,14 +398,15 @@ const luminance = (rgb) => {
   const [r, g, b] = rgb.map((v) => { v /= 255; return v <= 0.03928 ? v / 12.92 : ((v + 0.055) / 1.055) ** 2.4; });
   return 0.2126 * r + 0.7152 * g + 0.0722 * b;
 };
-const STOCK_L = luminance(hexRgb("#f4ecd8"));
-const PAD_INK = [0x2e, 0x26, 0x1c];
-function typeInk(hex) {
+const PAPER = hexRgb("#f4ecd8");
+function typeInk(hex, want = 4.5) {
   const rgb = hexRgb(hex);
+  // the paper the figure really stands on: the sheet with this colour's own smudge over it (drawFrame)
+  const ground = luminance(PAPER.map((v, i) => v * 0.74 + rgb[i] * 0.26));
   let out = rgb;
   for (let k = 0.12; k <= 0.9; k += 0.04) {
-    out = rgb.map((v, i) => Math.round(v * (1 - k) + PAD_INK[i] * k));
-    if ((STOCK_L + 0.05) / (luminance(out) + 0.05) >= 3.2) break;
+    out = rgb.map((v) => Math.round(v * (1 - k)));
+    if ((ground + 0.05) / (luminance(out) + 0.05) >= want) break;
   }
   return "#" + out.map((v) => v.toString(16).padStart(2, "0")).join("");
 }
@@ -441,10 +446,22 @@ const FRAMES = {
     seams: "M-10.7 -4.1 Q0 -3.5 10.6 -4.4",
     beads: [[-11.1, -11.6, 0.85], [0.2, -13.8, 1], [10.9, -11.1, 0.8]],
   },
+  // the 1 of January in a polaroid, champagne in the picture and glitter on the floor round it
+  polaroid: {
+    d: "M-9 -11.2 L8.8 -11.5 L9.1 11.4 L-8.8 11.6 Z",
+    seams: "M-6.6 -8.8 L6.5 -9 L6.7 5.2 L-6.5 5.3 Z",
+    wash: ["M-6.6 -8.8 L6.5 -9 L6.7 5.2 L-6.5 5.3 Z", "#e6b84f"],
+    glitter: [[-13, -6.5, 1.5], [13.2, -9.2, 1.2], [12.9, 4.6, 1.7], [-12.4, 7.6, 1.2]],
+    lean: -7,
+  },
   // the date in the bottom tier, which is drawn wide enough to hold it
   tree: {
     d: "M0.3 -13 L4.6 -8.2 L3 -8 L9.2 -2.6 L7.2 -2.4 L12 5 L-11.8 5.2 L-7 -2.3 L-9 -2.5 L-3.2 -8 L-4.8 -8.2 Z",
     seams: "M-1.6 5.3 L-1.7 8.3 L1.8 8.2 L1.6 5.2",
+    // what the red pen does on the day itself: a star on the tip and garlands hung over the date. Gone
+    // right round in red, the tree was a warning sign
+    today: "M-3.3 -9.4 Q0 -7.2 3.5 -9.6 M-6.6 -5.3 Q-3.4 -3.6 0.2 -4.7 Q3.6 -3.7 6.9 -5.5",
+    star: "M0.5 -17.8 L1.6 -15.3 L4.2 -15 L2.2 -13.2 L2.8 -10.6 L0.4 -12 L-1.8 -10.5 L-1.3 -13.1 L-3.3 -14.7 L-0.7 -15.2 Z",
   },
   // the 24th in the side of the car, the tree lying on its roof. The wheels sit low and wide so
   // neither one touches the date's feet
@@ -466,7 +483,8 @@ const FRAMES = {
   // SALT_SHAKER_D is why (a jar and a padlock are what this turns into otherwise)
   salt: {
     d: "M-5.2 5.8 Q-5.8 5.8 -5.8 5 L-5.6 -2.4 Q-5.4 -4.2 -3.2 -4.8 L-3 -5.6 L-4.4 -6.2 Q-4.6 -6.9 -3.8 -7 Q-3.6 -9.8 0 -10 Q3.6 -9.8 3.8 -7 Q4.6 -6.9 4.4 -6.2 L3 -5.6 L3.2 -4.8 Q5.4 -4.2 5.6 -2.4 L5.8 5 Q5.8 5.8 5.2 5.8 Z",
-    holes: [[-1.5, -8.2], [0.3, -8.8], [1.9, -8]],
+    cap: "M-3 -5.5 L-4.4 -6.2 Q-4.6 -6.9 -3.8 -7 Q-3.6 -9.8 0 -10 Q3.6 -9.8 3.8 -7 Q4.6 -6.9 4.4 -6.2 L3 -5.5 Z",   // metal, so it is solid in the pen's ink
+    holes: [[-1.9, -7.9], [0, -8.7], [1.9, -7.8]],
   },
 };
 
@@ -514,18 +532,30 @@ const frameShape = (mark) => (mark.kind === "birthday" ? "cake" : mark.kind === 
   : FRAMES[mark.mark] ? mark.mark : "heart");
 // A sheet whose rows are pitched close draws them a little smaller, or a heart's point runs into the
 // crown below it (December, whose last row holds the 31st's glass).
-const frameScale = (shape, narrow) => (shape === "salt" ? 1 : narrow ? 0.8 : RH < 24 ? 0.86 : 0.93);
+const frameScale = (shape, narrow) => (shape === "salt" ? 1.16 : narrow ? 0.8 : RH < 24 ? 0.86 : 0.93);
+
+// evermore's heart always hangs straight over Billie Eilish's crown, and on a sheet with close rows its
+// point ran into the crown's top bead. There the crown's middle point is cut down to clear it.
+const LOW_CROWN = {
+  ...FRAMES.crown,
+  d: FRAMES.crown.d.replace("0.2 -12.6", "0.2 -10.4"),
+  beads: FRAMES.crown.beads.map(([x, y, r], i) => (i === 1 ? [x, -11.6, r] : [x, y, r])),
+};
+const underHeart = ({ md }) => {
+  const up = DAY_MARK.get(md.slice(0, 3) + String(md.slice(3) - 7).padStart(2, "0"));
+  return !!up && frameShape(up) === "heart";
+};
 
 // Draws the occasion and hands back its outline and placement, so a today that falls on it
 // can be traced over in red (drawTodayTrace) rather than looped round.
 function drawFrame(g, mark, cx, cy, colors, s, narrow) {
   const { color, hollow } = markInk(mark, colors);
   const shape = frameShape(mark);
-  const F = FRAMES[shape] || {};
+  const F = (shape === "crown" && RH < 24 && underHeart(mark) ? LOW_CROWN : FRAMES[shape]) || {};
   const k = frameScale(shape, narrow);
   // a heart can lean; a cake, a shaker, a car and a tree leaning that far are falling over
   const upright = shape === "heart" || shape === "crown" ? 1 : 0.4;
-  const rot = (-5 + jit(s) * 10) * upright;
+  const rot = (-5 + jit(s) * 10) * upright + (F.lean || 0);
   const at = `translate(${(cx + (jit(s + 3) - 0.5) * 0.8).toFixed(2)} ${(cy + NUM_CY + (jit(s + 5) - 0.5) * 0.6).toFixed(2)}) ` +
     `rotate(${rot.toFixed(1)}) scale(${k})`;
   const d = shape === "heart" ? heartPath(s) : F.d;
@@ -535,7 +565,7 @@ function drawFrame(g, mark, cx, cy, colors, s, narrow) {
   if (!hollow) g.appendChild(el("path", { d: washD, fill: wash, opacity: F.wash ? 0.5 : 0.26, transform: `${at} translate(0.7 0.6) scale(0.95)` }));
   // pen weights are quoted on paper and divided by the frame's scale, so a small heart is
   // drawn with the same pen as a big one
-  const pen = hollow ? GRAPHITE : typeInk(color);
+  const pen = hollow ? GRAPHITE : typeInk(color, 3);
   const w = (v) => (v / k).toFixed(2);
   const frame = el("g", {
     transform: at, fill: "none", stroke: pen, "stroke-width": w(hollow ? 0.8 : 0.92),
@@ -549,7 +579,9 @@ function drawFrame(g, mark, cx, cy, colors, s, narrow) {
     frame.appendChild(el("circle", { cx: x, cy: y, r: 0.6, fill: pen, stroke: "none" }));
   }
   for (const [x, y, r] of F.beads || []) frame.appendChild(el("circle", { cx: x, cy: y, r, fill: pen, stroke: "none" }));
-  for (const [x, y] of F.holes || []) frame.appendChild(el("circle", { cx: x, cy: y, r: 0.5, fill: pen, stroke: "none" }));
+  for (const [x, y, r] of F.glitter || []) frame.appendChild(el("path", { d: `M${x} ${y - r}L${x + r * 0.7} ${y}L${x} ${y + r}L${x - r * 0.7} ${y}Z`, fill: "#c8952a", stroke: "none" }));
+  if (F.cap) frame.appendChild(el("path", { d: F.cap, fill: pen }));
+  for (const [x, y] of F.holes || []) frame.appendChild(el("circle", { cx: x, cy: y, r: 0.65, fill: "#f4ecd8", stroke: "none" }));
   for (const [x, y0, y1] of F.candles || []) {
     frame.appendChild(el("path", { d: `M${x} ${y0} L${x - 0.1} ${y1}`, "stroke-width": w(0.8) }));
     frame.appendChild(el("path", {
@@ -557,7 +589,7 @@ function drawFrame(g, mark, cx, cy, colors, s, narrow) {
     }));
   }
   g.appendChild(frame);
-  return { d, at, k };
+  return { d: F.today || d, at, k };
 }
 
 // The red pen loop around today: a fast ellipse that overshoots past a full turn, plus
@@ -587,10 +619,25 @@ function drawToday(g, cx, cy, s) {
 // the era line each time, the way you would trace again a heart you had already drawn: one
 // shape, and still the red pen that says "today". The pen weights are the loop's, divided by
 // the frame's scale like drawFrame's own, so the trace is the same pen at every frame size.
-function drawTodayTrace(g, { d, at, k }) {
+// A mark already in the pen's red (Red's own two days) hides a red pen gone over it, so there the pen
+// draws the heart again outside the first, with a strip of paper between them. It asks the two inks and
+// not the album, because the colour-blind palette prints Red orange, which needs no help.
+const PEN_RED = [0xb2, 0x3a, 0x3f];
+const nearPen = (hex) => hexRgb(hex).reduce((s, v, i) => s + Math.abs(v - PEN_RED[i]), 0) < 70;
+function drawTodayTrace(g, { d, at, k }, red) {
+  if (red) {
+    const pass = (extra, w, cls) => g.appendChild(el("path", { d, class: cls, transform: `${at} ${extra}`, "stroke-linejoin": "round", style: `stroke-width:${(w / k / 1.28).toFixed(2)}px` }));
+    pass("translate(-0.1 -0.2) scale(1.28)", 1.3);
+    pass("translate(0.3 0.2) rotate(-2.5) scale(1.31)", 0.8, "echo");
+    return;
+  }
   const pass = (extra, w, cls) => el("path", {
     d, class: cls, transform: `${at} ${extra}`, "stroke-linejoin": "round", style: `stroke-width:${(w / k).toFixed(2)}px`,
   });
+  if (d === FRAMES.tree.today) {
+    g.append(pass("", 1.35), el("path", { d: FRAMES.tree.star, transform: at, "stroke-linejoin": "round", style: `fill:#b23a3f;opacity:0.9;stroke-width:${(0.5 / k).toFixed(2)}px` }));
+    return;
+  }
   g.appendChild(pass("translate(0.45 0.35) rotate(1.5)", 1.15));
   g.appendChild(pass("translate(-0.35 0.5) rotate(-2.5) scale(1.03)", 0.8, "echo"));
 }
@@ -607,17 +654,45 @@ function drawTodayTrace(g, { d, at, k }) {
 // blank squares after the last day and the gap above them. A sheet with room in neither
 // prints no key rather than a squeezed one. Every right edge stops short of the curled
 // corner, whose fold runs from (211, 288) to (229, 270).
-const KEY_LH = 6.9, KEY_CAP = 3.2, CURL_X = 207;
+const CURL_X = 207;
+// The small print is set as large as the sheet has room for, from the size of the pale dates in the
+// empty squares down to the finest a pad prints. Its leading and cap height follow the type.
+const KEY_SIZES = [7.6, 7.2, 6.8, 6.4, 6, 5.5];
+let KEY_LH = 0, KEY_CAP = 0;
+function setKey(g, entries, size, short) {
+  g.style.setProperty("--key", size + "px");
+  KEY_LH = size * 1.25;
+  KEY_CAP = size * 0.583;
+  for (const e of entries) e.label = short ? e.short : e.full;
+}
+// Every setting to try, best first: one or two lines at a size read at a glance, then as many lines
+// as it takes. At each size a day's whole name comes before the name fans use.
+const KEY_TRIES = [...KEY_SIZES.slice(0, 2).map((s) => [s, 2]), ...KEY_SIZES.map((s) => [s, 9])]
+  .flatMap(([size, most]) => [[size, false, most], [size, true, most]]);
+// The largest setting that goes under the grid and leaves the rows room: 22.6 is where a full
+// December has always stood, and a six-week sheet stands at the floor anyway.
+function fitKey(g, entries, rows, lastRowMarked) {
+  const lay = ([size, short]) => { setKey(g, entries, size, short); const n = wrapKey(g, entries, KEY_W).length; fitRows(rows, n, lastRowMarked); return n; };
+  const pitch = rows > 5 ? RH_MIN : 22.6;
+  for (const t of KEY_TRIES) {
+    const n = lay(t), ink = rowY(rows - 1) + (lastRowMarked ? FRAME_FOOT : NUM_DY + 1);
+    if (n > t[2] || RH < pitch || ink + 5 > KEY_FOOT - (n - 1) * KEY_LH - KEY_CAP) continue;
+    // where the short names left room on a line, a day has its whole name back
+    if (t[1]) for (const e of entries.toReversed()) { e.label = e.full; if (wrapKey(g, entries, KEY_W - 8).length > n) e.label = e.short; }
+    return;
+  }
+}
 const KEY_FOOT = 282.5;                 // the foot line's baseline
-const KEY_GAP = 9;                      // paper kept between the grid's ink and the small print
+const KEY_GAP = 6.5;                    // paper kept between the grid's ink and the small print
 const KEY_W = 2 * (CURL_X - 125);       // wide enough, centred on the sheet, to stop short of the curl
 const tvShort = (t) => t.replace(" (Taylor's Version)", " (TV)");
 // What the key calls a day. A record says its title (both, on a day two share); a songday its
 // fan name (`day`), unless that would only say the date back, in which case the row carries a
 // `calKey` (August 1st is the song, not "August 1st"); a guest her birthday, or the arrival the
 // row names in `calKey` (Wicked and Hannah Montana are not people).
-function keyLabel(rows) {
+function keyLabel(rows, short) {
   const top = rows.reduce((a, b) => (RANK[b.kind] < RANK[a.kind] ? b : a));
+  if (short && (top.calShort || top.guest)) return top.calShort || `${top.name.split(" ")[0]}'s birthday`;   // for a sheet too full for whole names
   if (top.kind === "birthday") return "Taylor's birthday";
   if (top.kind === "album" || top.kind === "tv") {
     return rows.filter((r) => r.kind === "album" || r.kind === "tv").sort((a, b) => a.year - b.year)
@@ -669,7 +744,9 @@ function fitRows(rows, keyLines, lastRowMarked) {
 function drawKey(g, entries, regions) {
   for (const R of regions) {
     if (!R) continue;
-    const lines = wrapKey(g, entries, R.maxW);
+    let lines = wrapKey(g, entries, R.maxW);
+    // drawn in to the narrowest measure that keeps the same number of lines, so no day is left alone on the last
+    for (let w = R.maxW - 6, t; w > 60 && (t = wrapKey(g, entries, w)).length === lines.length; w -= 6) lines = t;
     const need = KEY_CAP + (lines.length - 1) * KEY_LH;
     if (need > R.bottom - R.top) continue;
     const first = R.foot ? R.bottom - (lines.length - 1) * KEY_LH
@@ -808,10 +885,11 @@ export function render(now) {
   for (let d = 1; d <= daysIn; d++) {
     const mark = DAY_MARK.get(mdKey(m, d));
     if (!mark) continue;
-    keyed.push({ d, ink: typeInk(markInk(mark, colors).color), foil: d === 13, label: keyLabel(DAY_ROWS.get(mdKey(m, d))) });
+    keyed.push({ d, ink: typeInk(markInk(mark, colors).color), foil: d === 13, full: keyLabel(DAY_ROWS.get(mdKey(m, d))), short: keyLabel(DAY_ROWS.get(mdKey(m, d)), true) });
     if (firstDay + d - 1 >= (rows - 1) * 7) lastRowMarked = true;
   }
-  fitRows(rows, measured && keyed.length ? wrapKey(key, keyed, KEY_W).length : 0, lastRowMarked);
+  if (measured && keyed.length) fitKey(key, keyed, rows, lastRowMarked);
+  else fitRows(rows, 0, lastRowMarked);
   // How far down each row's ink reaches, numerals or a hung mark, for the small print.
   const inkFoot = Array.from({ length: rows }, (_, r) => rowY(r) + NUM_DY + 1);
   for (let d = 1; d <= daysIn; d++) {
@@ -832,7 +910,7 @@ export function render(now) {
     if (d === 13) num.classList.add("foil");
     if (mark) {
       const drawn = drawFrame(marks, mark, cx, cy, colors, seed + d * 7, d < 10);
-      if (d === D) drawTodayTrace(today, drawn);
+      if (d === D) drawTodayTrace(today, drawn, nearPen(markInk(mark, colors).color));
       inkFoot[r] = Math.max(inkFoot[r], cy + FRAME_FOOT);
       // A red-letter day. Printers have marked the days that matter in a second ink since
       // the first almanacs, which is where the phrase comes from; on this pad the days that
@@ -848,14 +926,14 @@ export function render(now) {
     days.appendChild(num);
     // After the append, so the figure has a computed style to read its tracking from.
     num.setAttribute("x", (cx + tracking(num) / 2).toFixed(2));
-    if (d < D && !mark) strikes.appendChild(strike(cx, cy, seed + d));
+    if (d < D && !mark) strikes.appendChild(strike(cx, cy, seed + d, loadDailyResult(`${y}-${mdKey(m, d)}`)));
     if (d === D && !mark) drawToday(today, cx, cy + NUM_CY, seed + 200 + d);
   }
 
   let keyRegion = null;
   if (measured && keyed.length) {
     const lastCol = (firstDay + daysIn - 1) % 7, last = rows - 1;
-    keyRegion = drawKey(key, keyed, [
+    const regions = [
       // under the grid, centred on the sheet like the title and the rule, and wrapped narrow
       // enough that a centred line stays clear of the curl
       { cx: 125, maxW: KEY_W, top: inkFoot[last] + 5, bottom: KEY_FOOT, foot: true },
@@ -864,9 +942,15 @@ export function render(now) {
       6 - lastCol >= 2 && {
         cx: (colX(lastCol) + 13 + Math.min(colX(6) + 12, CURL_X)) / 2,
         maxW: Math.min(colX(6) + 12, CURL_X) - colX(lastCol) - 17,
-        top: inkFoot[last - 1] + 3.5, bottom: 285,
+        top: inkFoot[last - 1] + 3.5, bottom: KEY_FOOT,
       },
-    ]);
+    ];
+    // On a full six-week sheet it moves to the blank squares, again at the largest size that fits.
+    keyRegion = drawKey(key, keyed, [regions[0]]);
+    for (const [size, short] of keyRegion ? [] : KEY_TRIES) {
+      setKey(key, keyed, size, short);
+      if ((keyRegion = drawKey(key, keyed, [regions[1]]))) break;
+    }
   }
   drawNeighbours(days, y, m, firstDay, daysIn, rows, !keyRegion || keyRegion.foot);
 

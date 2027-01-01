@@ -80,7 +80,7 @@ import {
   STREAK_FLOOR, STREAK_CAP, STREAK_SALT, STREAK_TIERS,
   STREAK_THROW, STREAK_DROP, STREAK_SPIN, STREAK_MS, STREAK_SIZE, STREAK_CONE,
   ACH_KEY, FOUND_KEY, OWN_LINKS_KEY, SETTINGS_KEY, RECORDS_KEY, HISTORY_KEY, TAKES_KEY, METRICS_KEY, CHALLENGES_KEY, BONUS_KEY, RUTHLESS_KEY, TRACKS_KEY, CUSTOM_KEY, KEEPSAKES_KEY, STICKERS_KEY, KEEPSAKES_SEEN_KEY, DAILY_KEY, DAILY_OWNER_KEY, DAILY_FRIEND_KEY, DAILY_OWNER_BEAT_MS,
-  DESK_PROPS, DESK_PRESET_HIDDEN, WORD_SONGS_KEY, WORD_RECENT_KEY, WORD_CAUGHT_KEY, GUEST_SONGS_KEY,
+  DESK_PROPS, deskHolidayFor, DESK_PRESET_HIDDEN, WORD_SONGS_KEY, WORD_RECENT_KEY, WORD_CAUGHT_KEY, GUEST_SONGS_KEY,
   FINISH_WORD_SONGS, FINISH_WORDS_STITCHES, CHANGE_OF_HEART_RUN,
 } from "./config.js";
 import { SONG_PENS } from "./pens.js";
@@ -1267,6 +1267,20 @@ function noteTyping(e) {
   document.body.classList.toggle("is-typing", !!to?.matches?.("input, textarea"));
 }
 
+/* On a phone the gear lies over the page, and on the pages made for reading it lay on the ends of the words. So it
+   steps off the edge while a page is read down, and is back at the first scroll up, at the top, and at the foot, where
+   a strip of desk is kept for it (.settings-gear.is-away in styles.css). The front page, a run, and an ending keep it
+   where it is. A thumb at rest rocks the page by a pixel or two, so it leaves after 24px and returns after 6. */
+const GEAR_STAYS = ["start", "game", "bonusplay", "results"];
+let gearFrom = 0, gearPage = "";   // where the page last turned back, and which page that was
+function seatGear() {
+  const y = Math.max(0, window.scrollY), on = document.body.dataset.screen, gear = $("settingsGear"), away = gear.classList.contains("is-away");
+  const foot = document.documentElement.scrollHeight - window.innerHeight - 40;
+  if (on !== gearPage || GEAR_STAYS.includes(on) || y < 24 || y > foot) { gearPage = on; gearFrom = y; gear.classList.remove("is-away"); return; }
+  gearFrom = away ? Math.max(gearFrom, y) : Math.min(gearFrom, y);
+  if (away ? gearFrom - y > 6 : y - gearFrom > 24) { gear.classList.toggle("is-away"); gearFrom = y; }
+}
+
 // How much of the screen the keyboard leaves. A pinched page counts as whole, for the reason below.
 function seenHeight() {
   const view = window.visualViewport;
@@ -1630,15 +1644,15 @@ function makeLeaf(w, h) {
   const d = Math.random();   // 0 = far/small/slow, 1 = near/big/fast (faked depth)
   return {
     x: Math.random() * w, y: Math.random() * h,
-    size: 6 + d * 10,                    // half-length in px → ~12–32px tall
+    size: 10 + d * 9,                    // half-length in px, so 20 to 38px long and a stem
+    cut: (Math.random() * 2) | 0,        // oak or beech (LEAF_CUTS)
     sp: 20 + d * 42,                     // fall speed (px/s)
     sway: 16 + d * 30,                   // lateral flutter amplitude (px)
     swayFq: 0.5 + Math.random() * 0.8,   // flutter frequency
     swayPh: Math.random() * 6.2832,
     rot: Math.random() * 6.2832, rotSp: (Math.random() - 0.5) * 1.6,   // spin, either way
     flip: Math.random() * 6.2832, flipSp: 0.6 + d * 1.3,               // edge-on tumble rate
-    hue: LEAF_HUES[(Math.random() * LEAF_HUES.length) | 0],
-    o: 0.5 + d * 0.4 };
+    hue: LEAF_HUES[(Math.random() * LEAF_HUES.length) | 0] };
 }
 let leafViewW = 0, leafViewH = 0;   // asked once per size, not once per frame (see js/snowfall.js)
 function sizeLeafCanvas() {
@@ -1656,29 +1670,42 @@ function sizeLeafCanvas() {
   leafCtx.setTransform(dpr, 0, 0, dpr, 0, 0);
   // Leaf count scales with viewport area, capped for performance. Leaves are large,
   // so this runs sparser than snow. Depth is faked per leaf (size/speed/spin/opacity).
-  const target = Math.min(70, Math.round((w * h) / 26000));
+  const target = Math.min(36, Math.round((w * h) / 50000));
   if (leaves.length > target) leaves.length = target;
   while (leaves.length < target) leaves.push(makeLeaf(w, h));
 }
-// A single leaf silhouette at the origin, pointing up: two quad curves for the ovate
-// blade, a thin darker midrib, and a short stem past the base. Caller sets the transform.
-function drawLeaf(ctx, lf) {
-  const s = lf.size;
-  ctx.beginPath();
-  ctx.moveTo(0, -s);                                   // tip
-  ctx.quadraticCurveTo(s * 0.62, -s * 0.05, 0, s);     // right edge down to base
-  ctx.quadraticCurveTo(-s * 0.62, -s * 0.05, 0, -s);   // left edge back to tip
-  ctx.closePath();
-  ctx.fillStyle = lf.hue;
-  ctx.fill();
-  if (s > 8) {   // skip veins on the tiniest far leaves; they'd just read as noise
-    ctx.strokeStyle = "rgba(58,36,16,0.4)";
-    ctx.lineWidth = Math.max(0.5, s * 0.05);
-    ctx.beginPath();
-    ctx.moveTo(0, -s * 0.85);
-    ctx.lineTo(0, s * 1.22);   // vein runs a little past the base to hint the stem
-    ctx.stroke();
-  }
+// Two leaves, as an oak desk by an open window would have them: a lobed oak leaf, and a broad beech one
+// with a toothed edge. Each is cut once, from points a half-length of 1 long with the stem down, and
+// neither side is the mirror of the other. [points round the edge, side veins]
+const LEAF_CUTS = [
+  [[0.01,-1, 0.16,-0.97, 0.25,-0.84, 0.21,-0.7, 0.15,-0.6, 0.27,-0.58, 0.43,-0.62, 0.53,-0.5, 0.47,-0.36, 0.3,-0.29, 0.2,-0.2, 0.32,-0.13, 0.52,-0.17, 0.64,-0.03, 0.56,0.12, 0.36,0.16, 0.2,0.2, 0.27,0.3, 0.43,0.31, 0.47,0.44, 0.36,0.54, 0.19,0.54, 0.08,0.62, 0.03,0.78,
+    -0.03,0.78, -0.09,0.64, -0.22,0.6, -0.38,0.57, -0.44,0.45, -0.35,0.35, -0.21,0.32, -0.18,0.22, -0.34,0.2, -0.55,0.2, -0.65,0.06, -0.57,-0.09, -0.38,-0.12, -0.19,-0.16, -0.2,-0.26, -0.33,-0.29, -0.49,-0.36, -0.52,-0.5, -0.4,-0.59, -0.24,-0.55, -0.16,-0.62, -0.23,-0.75, -0.2,-0.9, -0.1,-0.98],
+   [0,-0.42, 0.36,-0.5, 0,-0.02, 0.46,-0.05, 0,0.36, 0.33,0.41, 0,-0.36, -0.4,-0.46, 0,0.06, -0.47,0.05, 0,0.4, -0.31,0.46]],
+  [[0,-1, 0.07,-0.84, 0.15,-0.82, 0.21,-0.69, 0.31,-0.66, 0.36,-0.52, 0.46,-0.47, 0.48,-0.32, 0.57,-0.25, 0.56,-0.1, 0.62,0, 0.57,0.13, 0.59,0.24, 0.5,0.34, 0.48,0.45, 0.37,0.52, 0.3,0.62, 0.17,0.66, 0.03,0.75,
+    -0.04,0.75, -0.19,0.69, -0.3,0.63, -0.41,0.56, -0.47,0.44, -0.57,0.36, -0.57,0.22, -0.65,0.12, -0.59,-0.02, -0.62,-0.13, -0.52,-0.25, -0.51,-0.37, -0.4,-0.48, -0.36,-0.6, -0.24,-0.69, -0.2,-0.8, -0.08,-0.87],
+   [0,-0.5, 0.3,-0.66, 0,-0.22, 0.45,-0.42, 0,0.07, 0.53,-0.13, 0,0.35, 0.49,0.17, 0,-0.44, -0.31,-0.59, 0,-0.14, -0.48,-0.33, 0,0.14, -0.56,-0.04, 0,0.41, -0.48,0.26]],
+].map(([edge, veins], i) => {
+  const blade = new Path2D(), half = new Path2D(), rib = new Path2D(), side = new Path2D(), n = edge.length / 2, at = (k) => [edge[(k % n) * 2], edge[(k % n) * 2 + 1]];
+  const run = (p, a, b) => { for (let k = a; k < b; k++) { const [x, y] = at(k), [u, v] = at(k + 1); i ? p.lineTo(x, y) : p.quadraticCurveTo(x, y, (x + u) / 2, (y + v) / 2); } };
+  const start = i ? at(0) : [(at(n - 1)[0] + at(0)[0]) / 2, (at(n - 1)[1] + at(0)[1]) / 2];
+  blade.moveTo(...start); run(blade, 0, n); blade.closePath();
+  half.moveTo(...start); run(half, 0, n / 2 | 0); half.lineTo(0, 0.78); half.quadraticCurveTo(0.03, -0.2, ...start); half.closePath();
+  rib.moveTo(0, -0.86); rib.quadraticCurveTo(0.03, -0.1, 0, 0.76);
+  for (let k = 0; k < veins.length; k += 4) { const [a, b, c, d] = veins.slice(k, k + 4); side.moveTo(a + 0.015, b); side.quadraticCurveTo(c * 0.6, b + (d - b) * 0.35, c * 0.93, d * 0.97); }
+  const stem = new Path2D(); stem.moveTo(0, 0.7); stem.quadraticCurveTo(-0.01, 0.95, i ? 0.07 : -0.09, 1.2);
+  return { blade, half, rib, side, stem };
+});
+// One leaf at the origin, stem down. Solid, because everything else on this desk is: the half that turns from
+// the light is a flat step darker, and its back, when it has turned over, a flat step paler.
+function drawLeaf(ctx, lf, back, night) {
+  const { blade, half, rib, side, stem } = LEAF_CUTS[lf.cut];
+  ctx.scale(lf.size, lf.size);
+  ctx.strokeStyle = "#5c3a1c"; ctx.lineWidth = 0.08; ctx.lineCap = "round"; ctx.stroke(stem); ctx.lineCap = "butt";
+  ctx.fillStyle = lf.hue; ctx.fill(blade);
+  if (back) { ctx.fillStyle = "rgba(240,222,184,0.3)"; ctx.fill(blade); }
+  ctx.fillStyle = "rgba(58,30,12,0.17)"; ctx.fill(half);
+  ctx.strokeStyle = "rgba(58,30,12,0.5)"; ctx.lineWidth = 0.05; ctx.stroke(rib); ctx.lineWidth = 0.032; ctx.stroke(side);
+  if (night) { ctx.fillStyle = "rgba(13,6,2,0.38)"; ctx.fill(blade); }   // down with the lamp, like the rest of the desk
 }
 let leafAskedAt = 0;   // the season is asked once a second, as the snow's is: it reads the date
 const LEAF_FRAME_MS = window.matchMedia("(pointer: coarse)").matches ? 30 : 0;   // see js/snowfall.js
@@ -1694,6 +1721,7 @@ function leafFrame(ts) {
   leafLast = ts;
   if (dt > 0.05) dt = 0.05;   // clamp big jumps from a throttled/backgrounded tab
   leafCtx.clearRect(0, 0, w, h);
+  const night = document.documentElement.getAttribute("data-theme") === "dark";
   for (const lf of leaves) {
     lf.y += lf.sp * dt;
     lf.rot += lf.rotSp * dt;
@@ -1703,12 +1731,12 @@ function leafFrame(ts) {
     leafCtx.save();
     leafCtx.translate(drawX, lf.y);
     leafCtx.rotate(lf.rot);
-    leafCtx.scale(Math.cos(lf.flip), 1);   // edge-on flip: width collapses then mirrors
-    leafCtx.globalAlpha = lf.o;
-    drawLeaf(leafCtx, lf);
+    // It turns over on the way down, but a dry leaf is curled and is never seen as a hair: a quarter of its width at least.
+    const turn = Math.cos(lf.flip);
+    leafCtx.scale((turn < 0 ? -1 : 1) * (0.25 + 0.75 * Math.abs(turn)), 1);
+    drawLeaf(leafCtx, lf, turn < 0, night);
     leafCtx.restore();
   }
-  leafCtx.globalAlpha = 1;
   leafRaf = requestAnimationFrame(leafFrame);
 }
 function startLeaves() {
@@ -1763,7 +1791,7 @@ function paintWeatherGear() {
   // The strike is cut out of the flake rather than drawn over it, so it reads on any disc.
   const flake = b.querySelector(".wg-flake");
   if (on) flake.removeAttribute("mask"); else flake.setAttribute("mask", "url(#weatherStrikeCut)");
-  const [what, it] = season === "snow" ? ["Snow", "it"] : ["Falling leaves", "them"];
+  const [what, it] = season === "snow" ? ["Falling snow", "it"] : ["Falling leaves", "them"];
   b.title = on ? `${what} on. Tap to stop ${it}.` : `${what} off. Tap to bring ${it} back.`;
 }
 // Remember the last type clicked so defaultGameType:"last" can restore it next launch.
@@ -10857,9 +10885,14 @@ async function renderDeskPrint(force = false) {
     print.innerHTML = !p ? "" : now.dated
       ? polaroidHTML(null, p.name, { keepsake: true, state: "developed", art: p.art, sub: p.sub, tilt: 0, tape: false })
       : keepsakePolaroidHTML(p, { tilt: 0 });
+    // A long caption ("happy premiere day, hannah") is written smaller to stay on one line: its length in ems, for the
+    // lip to divide its own width by. The widest of them runs 0.37 of an em a letter.
+    if (p) print.firstElementChild?.style.setProperty("--ems", (p.name.length * 0.375).toFixed(2));
     if (p && now.creased) print.firstElementChild.insertAdjacentHTML("beforeend", `<span class="desk-creases">${creaseSvg()}</span>`);
     if (stage === "developing") writePrintWaits();   // only now is its line there to be written
     if ($("deskMenu")) renderDeskMenu();
+    // On a slow load the print's picture comes after the snow was laid, and nothing else asks again.
+    if (snowCapDay() && !document.querySelector('canvas.snowcap[data-snow-for="print"]')) refreshSnowCaps();
     return;
   }
   print.innerHTML = "";
@@ -10923,6 +10956,7 @@ async function openDeskBall() {
   closeDeskMenu();
   if (!motionReduced() && deskStage) {
     playSound("unfold");
+    $("deskNote").animate([{ opacity: 1 }, { opacity: 0, translate: "26px 8px" }], { duration: 320, easing: "ease-in", fill: "forwards" });
     await deskStage.glide(1, DESK_OPEN_MS * (1 - deskStage.t * 0.5), smooth);
   }
   saveDeskPrint({ ...loadDeskPrint(), eased: true, opened: todayKey(), ball: now.face });
@@ -10949,42 +10983,55 @@ function deskMenuHTML() {
   }).join("");
   const key = (value, a, b, on) => `<div class="deck-slot"><button type="button" class="deck-key${on ? " is-again" : ""}" data-keep="${value}" aria-pressed="${on}"><span class="deck-lab">${a}<br>${b}</span></button></div>`;
   return `<span class="pol-tape" aria-hidden="true"></span><div class="dm-head">on the desk</div><div class="dm-prints">${prints}</div>` +
-    `<div class="tape-deck dm-deck" data-family="notebook"><div class="tape-deck-bar">${key(0, "a new one", "each day", !now.kept)}${key(1, "keep", "this one", !!now.kept)}</div></div>`;
+    `<div class="tape-deck dm-deck" data-family="notebook"><div class="tape-deck-bar">${key(0, "a new one", "each day", !now.kept)}${now.dated ? todayKeyHTML(!!now.kept) : key(1, "keep", "this one", !!now.kept)}</div></div>`;
+}
+// The day's own print cannot be kept, so while it is the one out there is nothing for "keep this one" to do, and
+// its key says so. A print already kept is only stood aside, and this says when it comes back.
+function todayKeyHTML(kept) {
+  return `<div class="deck-slot"><button type="button" class="deck-key${kept ? " is-again" : " is-blank"}" disabled aria-pressed="${kept}">` +
+    `<span class="deck-lab">${kept ? "yours again<br>tomorrow" : "this one is<br>for today"}</span></button></div>`;
 }
 function renderDeskMenu() {
   const m = $("deskMenu");
   if (!m) return;
+  // Drawing it again takes every button away, and a keyboard's place with them: the new one gets it back.
+  const at = m.contains(document.activeElement) ? document.activeElement.dataset : null;
   m.innerHTML = deskMenuHTML();
+  if (at) m.querySelector(at.day ? "[data-day]" : at.keep ? `[data-keep="${at.keep}"]` : `[data-print="${CSS.escape(at.print || "")}"]`)?.focus({ preventScroll: true });
   const now = deskNow();
-  m.classList.toggle("is-full", now.owned.length + (now.todays ? 1 : 0) > 12);
+  // Five across, or six on a big set, whichever does not leave one print alone on the last row.
+  const n = now.owned.length + (now.todays ? 1 : 0), six = n === 6 || (n > 10 && n % 6 !== 1);
+  m.classList.toggle("is-full", n > 10);
+  m.style.setProperty("--dm-across", six ? 6 : 5);
+  if (m.style.top) return;   // laid down where it opened, on the desk: a press draws it again and never moves it
   const r = $("deskPrint").getBoundingClientRect(), box = m.getBoundingClientRect();
   const page = document.querySelector(".app").getBoundingClientRect().right + 12;
   const right = window.innerWidth - box.width - 8;
   m.style.left = `${Math.max(Math.min(page, right), Math.min(right, r.left + r.width / 2 - box.width / 2))}px`;
-  m.style.top = `${Math.max(8, r.top - box.height - 12)}px`;
+  m.style.top = `${Math.max(8, r.top - box.height - 12) + window.scrollY}px`;
 }
 function openDeskMenu() {
   if ($("deskMenu")) return;
   const m = document.createElement("div");
   m.id = "deskMenu"; m.className = "desk-menu";
+  m.setAttribute("role", "group"); m.setAttribute("aria-label", "The print on the desk");
   document.body.append(m);
   renderDeskMenu();
   m.addEventListener("click", (e) => {
     e.stopPropagation();
-    const b = e.target.closest("button");
+    const b = e.target.closest("button:enabled");
     if (!b) return;
     landDeskFlights();
     const ds = loadDeskPrint(), now = deskNow();
     if (b.dataset.day) ds.skipDay = null;
     else if (b.dataset.keep === "0") ds.kept = null;
     else {
-      // A print chosen, or "keep this one", on a birthday sets its print aside until tomorrow;
-      // a birthday print cannot be kept, so "this one" is the print under it.
+      // A print chosen on a birthday sets the day's own print aside until tomorrow.
       if (now.dated) ds.skipDay = todayKey();
       ds.kept = b.dataset.print || now.under;
     }
     saveDeskPrint(ds);
-    const next = deskNow(), moves = next.id !== now.id && deskSwapMoves(), old = moves && deskPrintCopy();
+    const next = deskNow(), moves = next.id !== now.id && deskSwapMoves(), old = moves && deskPrintCopy(), rest = moves && $("deskPrint").cloneNode(true);
     renderDeskPrint();
     renderDeskMenu();
     if (!moves) return;
@@ -10994,13 +11041,20 @@ function openDeskMenu() {
     playSound("cardslide", { level: 0.63 });
     deskSnowLifts();
     flyPrint(old, desk, { ...pic(now), off: true }, { over: -1 });
-    flyPrint(deskPrintCopy(), { ...pic(next), off: true }, desk, { real: $("deskPrint").firstElementChild });
+    flyPrint(deskPrintCopy(), { ...pic(next), off: true }, desk, { real: $("deskPrint").firstElementChild, fade: 180 });
+    // Both ends of the trip lie under the cassette and the flight is over it. The one arriving fades as it lands, and
+    // the one leaving fades in over a copy that stays under the tape until it is up.
+    rest.removeAttribute("id");
+    $("deskPrint").before(rest);
+    old.animate([{ opacity: 0 }, { opacity: 1 }], { duration: 90 * animScale(), fill: "backwards" });
+    rest.animate([{ opacity: 1 }, { opacity: 1, offset: 0.75 }, { opacity: 0 }], { duration: 120 * animScale(), fill: "forwards" }).onfinish = () => rest.remove();
   });
 }
 function closeDeskMenu() { $("deskMenu")?.remove(); }
 
 function wireDeskPrint() {
   $("deskBall").addEventListener("click", openDeskBall);
+  $("deskNote").addEventListener("click", openDeskBall);
   $("deskPrint").addEventListener("click", (e) => {
     e.stopPropagation();
     if ($("deskMenu")) closeDeskMenu(); else openDeskMenu();
@@ -24712,15 +24766,15 @@ async function loadData() {
   // None of it is laid on a screen too narrow for the desk, so a phone neither fetches the props
   // nor keeps the notebook shut for them. A window widened later has them laid then.
   if (DESK_WIDE.matches) await layDeskProps();
-  else DESK_WIDE.addEventListener("change", layDeskProps, { once: true });
+  else { DESK_WIDE.addEventListener("change", layDeskProps, { once: true }); loadDeskLyric(); }   // its slip lies under the page there
 }
 const DESK_WIDE = window.matchMedia("(min-width: 1120px)");   // where styles.css shows .desk-items
 async function layDeskProps() {
-  try { (await import("./cassette.js")).install(taylorCorpus.allSongs); }
-  catch (e) { console.warn("desk cassette failed to load", e); }
-  // Spill the desk beads, the same way and for the same reason.
+  // The beads first: the tape takes its album from the song they spell.
   try { (await import("./beads.js")).install(taylorCorpus.allSongs); }
   catch (e) { console.warn("desk beads failed to load", e); }
+  try { (await import("./cassette.js")).install(taylorCorpus.allSongs); }
+  catch (e) { console.warn("desk cassette failed to load", e); }
   refreshSnowCaps();   // the beads hold snow once they are on the desk, and they arrive after the first lay
   loadDeskLyric();     // not awaited: nothing waits on the slip, and a failure only leaves it off
 }
@@ -26610,7 +26664,10 @@ function renderDeskLyric(key = todayKey(), forced = null) {
   host.style.width = W + "px";
   host.style.setProperty("--slip-w", W + "px");   // styles.css slides it right by this
   host.innerHTML = svg;
+  const foot = document.querySelector(".foot-lyric");   // the same slip, where there is no desk beside the page
+  foot.style.width = W + "px"; foot.innerHTML = svg;
   deskLyric.shown = { ...dealt, key, index: deskLyric.days.indexOf(dealt.pick) };
+  if (!snowCapPending && snowCapsStale()) refreshSnowCaps();   // it is typed after the snow is laid, and to a new width each day
   rememberDeskSoon();
 }
 function refreshDateSurfaces() {
@@ -43469,6 +43526,7 @@ function endGame() {
     });
     clearDailyProgress(dateStr);   // run finished: drop the resumable in-progress record
     endDailyOwnership();           // ...and the day itself: there is nothing left to hold
+    if (dateStr !== todayKey()) window.deskCalendar?.refresh();   // finished past midnight: its day is already crossed off, in the wrong pen
     const streak = bumpDailyStreak(dateStr);   // extend (or reset) the consecutive-days streak
     unlock("first-daily-finished");   // finished a Daily Challenge
     checkSentCharm();
@@ -43939,7 +43997,15 @@ function rippleMug(svg, local) {
   if (motionReduced()) return;
   const ripple = svg.querySelector(".mg-ripple");
   if (!ripple) return;
-  ripple.setAttribute("transform", `translate(${local.x.toFixed(2)} ${local.y.toFixed(2)})`);
+  // Every press gets a set of rings of its own, copied off the one in the markup and taken away when it
+  // has run, so a second press crosses the first instead of wiping it. Four at once is plenty.
+  const set = ripple.cloneNode(true);
+  set.classList.add("is-going");
+  set.setAttribute("transform", `translate(${local.x.toFixed(2)} ${local.y.toFixed(2)})`);
+  ripple.parentNode.append(set);
+  const going = svg.querySelectorAll(".mg-ripple.is-going");
+  if (going.length > 4) going[0].remove();
+  setTimeout(() => set.remove(), MUG_RIPPLE_MS);
   // Away from the middle of the brew. A tap dead in the centre has no direction to give, so
   // it borrows one rather than freezing the surface: the coffee still answers.
   let dx = local.x - MUG_BREW.x, dy = local.y - MUG_BREW.y;
@@ -43948,6 +44014,12 @@ function rippleMug(svg, local) {
   else { dx /= reach; dy /= reach; }
   svg.style.setProperty("--mg-push-x", (dx * MUG_PUSH).toFixed(3));
   svg.style.setProperty("--mg-push-y", (dy * MUG_PUSH).toFixed(3));
+  // The new shove starts from where the last one has got the surface to, or the reflection jumps.
+  svg.querySelectorAll(".mg-slosh").forEach((layer) => {
+    const at = new DOMMatrixReadOnly(getComputedStyle(layer).transform);
+    layer.style.setProperty("--from-x", `${at.e.toFixed(3)}px`);
+    layer.style.setProperty("--from-y", `${at.f.toFixed(3)}px`);
+  });
   svg.classList.remove("is-rippling");
   svg.getBoundingClientRect();   // reflow (an SVG element, so not offsetWidth)
   svg.classList.add("is-rippling");
@@ -43969,13 +44041,14 @@ function rippleMug(svg, local) {
 
    A tap's slosh still lives on the parent .mg-bubbles group, so the shove and the wander are
    two transforms on two elements and neither overwrites the other. */
-const MUG_RAFT_SIZE = 21;      // bubbles on the surface at once
+const MUG_RAFT_SIZE = 30;      // bubbles on the surface at once
 const MUG_RAFT_CLUMPS = 3;     // gatherings they are dealt around
-const MUG_RAFT_RING = { near: 19, far: 30 };    // how far off the brew's centre a clump sits (the brew's own radius is 33.6)
 const MUG_RAFT_ARC = { from: 0.14, to: 2.05 };  // radians, clockwise from due right: the drinking edge round to the near-left,
                                                 // which is the half of this cup that is ever actually on screen
-const MUG_RAFT_EDGE = 30.5;    // no bubble past here, so a wandering one still dies short of the china
-const MUG_BUBBLE_TONES = ["#8a5c33", "#9a6a3c", "#b0855a"];
+const MUG_RAFT_EDGE = 33.2;    // no bubble's rim past here, which is against the china (the brew's own radius is 33.6)
+const MUG_RAFT_GAP = { own: 0.2, other: 1.4 };   // clear coffee between two bubbles: a hair inside one gathering,
+                                                 // and between two of them room for each to sway without meeting
+const MUG_BUBBLE_TONES = ["#b98a58", "#c89c6a", "#d4ad7f"];
 const MUG_POP_MS = 300, MUG_SURFACE_MS = 460;   // both must match the keyframes in styles.css
 const MUG_POP_GAP = { min: 4200, spread: 6800 };
 let mugRaftClumps = [];
@@ -43984,43 +44057,78 @@ let mugPopTimer = null;
 const mugRand = (lo, hi) => lo + Math.random() * (hi - lo);
 const mugPick = (list) => list[Math.floor(Math.random() * list.length)];
 
-// One place on the surface: a clump picked at random, a spread around it, then pulled back
-// inside the brew if that spread wandered out over the china.
-function mugRaftSpot() {
+// One place for a bubble of this size: somewhere along a clump's stretch of the china, as far out as
+// the bubbles already there let it come. The furthest out of a few tries wins, which is what packs a
+// gathering against the wall. No two bubbles ever overlap: they touch, and share a rim.
+const readMugBubble = (bubble) => {
+  const body = bubble.querySelector(".mg-bubble-body"), n = (k) => parseFloat(body.getAttribute(k));
+  return { bubble, x: n("cx"), y: n("cy"), r: n("r"), clump: bubble.dataset.clump };
+};
+const mugRaftOf = (layer) => Array.from(layer.querySelectorAll(".mg-bubble:not(.is-popping)"), readMugBubble).filter((b) => Number.isFinite(b.x));
+const mugShort = (a, b) => a.r + b.r + (a.clump === b.clump ? MUG_RAFT_GAP.own : MUG_RAFT_GAP.other) - Math.hypot(a.x - b.x, a.y - b.y);
+function mugRaftSpot(r, bubble) {
   // Weighted, not even: a raft is one main gathering with a couple of outriders, and three
   // equal huddles read as three deliberate marks rather than as coffee.
   let roll = Math.random() * mugRaftClumps.reduce((sum, c) => sum + c.share, 0);
   const clump = mugRaftClumps.find((c) => (roll -= c.share) <= 0)
-             || mugRaftClumps[0] || { x: MUG_BREW.x, y: MUG_BREW.y, spread: 6 };
-  return mugInBrew(clump.x + mugRand(-clump.spread, clump.spread),
-                   clump.y + mugRand(-clump.spread, clump.spread));
+             || mugRaftClumps[0];
+  const others = bubble.parentNode ? mugRaftOf(bubble.parentNode).filter((b) => b.bubble !== bubble) : [];
+  const middle = Math.atan2(clump.y - MUG_BREW.y, clump.x - MUG_BREW.x);
+  const spot = { r, clump: String(mugRaftClumps.indexOf(clump)), out: 0 };
+  for (let t = 0; t < 14; t++) {
+    const angle = middle + mugRand(-1, 1) * mugRand(0.35, 1) * clump.spread / MUG_RAFT_EDGE;
+    for (let out = MUG_RAFT_EDGE - r; out > spot.out;) {
+      const at = { ...spot, x: MUG_BREW.x + Math.cos(angle) * out, y: MUG_BREW.y + Math.sin(angle) * out };
+      const short = Math.max(0, ...others.map((b) => mugShort(at, b)));   // never past the first free place
+      if (!short) { Object.assign(spot, at, { out }); break; }
+      out -= short + 0.01;
+    }
+  }
+  return { ...spot, sway: clump };
 }
 
 // Anywhere a bubble is put has to be pulled back inside the brew if it landed out over the
 // china, whether it was dealt there or shoved there by a tap.
-function mugInBrew(x, y) {
+function mugInBrew(x, y, r) {
   const dx = x - MUG_BREW.x, dy = y - MUG_BREW.y;
   const out = Math.hypot(dx, dy);
-  if (out <= MUG_RAFT_EDGE) return { x, y };
-  return { x: MUG_BREW.x + (dx / out) * MUG_RAFT_EDGE, y: MUG_BREW.y + (dy / out) * MUG_RAFT_EDGE };
+  const edge = MUG_RAFT_EDGE - r;
+  if (out <= edge) return { x, y };
+  return { x: MUG_BREW.x + (dx / out) * edge, y: MUG_BREW.y + (dy / out) * edge };
+}
+// Shoved bubbles come apart until none lies on another, each giving half, and none leaves the brew.
+function partMugRaft(raft) {
+  for (let turn = 0; turn < 40; turn++) {
+    let moved = false;
+    raft.forEach((a, i) => raft.slice(i + 1).forEach((b) => {
+      const short = mugShort(a, b);
+      if (short <= 0.01) return;
+      const gap = Math.hypot(b.x - a.x, b.y - a.y) || 1, ux = (b.x - a.x) / gap * short / 2, uy = (b.y - a.y) / gap * short / 2;
+      a.x -= ux; a.y -= uy; b.x += ux; b.y += uy; moved = true;
+    }));
+    raft.forEach((b) => Object.assign(b, mugInBrew(b.x, b.y, b.r)));
+    if (!moved) break;
+  }
 }
 
-// The catchlight sits up and left, where the window is, and only on a bubble with a face big
-// enough to hold one. A dot on a half-unit bubble is a speck of dirt, not a highlight.
+// The catchlight is two curves on a ring inside the bubble's own: a glint up and left, where the window
+// is, and the light coming out again on the far side. Both rings share a centre (fillMugRaft cuts the curves).
 function placeMugBubble(body, lit, x, y, r) {
   body.setAttribute("cx", x.toFixed(2));
   body.setAttribute("cy", y.toFixed(2));
-  lit.setAttribute("cx", (x - r * 0.34).toFixed(2));
-  lit.setAttribute("cy", (y - r * 0.36).toFixed(2));
+  lit.setAttribute("cx", x.toFixed(2));
+  lit.setAttribute("cy", y.toFixed(2));
 }
 
+const mugBubbleSize = () => 0.36 + Math.pow(Math.random(), 2.6) * 1.75;
 // Deal one bubble: a size, a place, a tone and a clock of its own. Every call is a NEW bubble,
 // so this both seeds the raft and refills the gap a pop just left.
-function drawMugBubble(bubble) {
-  const spot = mugRaftSpot();
+function drawMugBubble(bubble, size) {
   // Small ones far outnumber big ones on real crema, so the roll is bent toward the bottom of
   // the range rather than spread flat across it.
-  const r = 0.52 + Math.pow(Math.random(), 1.75) * 2.15;
+  const r = size || mugBubbleSize();
+  const spot = mugRaftSpot(r, bubble);
+  bubble.dataset.clump = spot.clump;
   const body = bubble.querySelector(".mg-bubble-body");
   const lit = bubble.querySelector(".mg-bubble-lit");
   // This bubble is not travelling: it is either being dealt for the first time or surfacing
@@ -44030,27 +44138,29 @@ function drawMugBubble(bubble) {
   bubble.classList.add("is-placing");
   placeMugBubble(body, lit, spot.x, spot.y, r);
   body.setAttribute("r", r.toFixed(2));
-  body.setAttribute("fill", mugPick(MUG_BUBBLE_TONES));
-  body.setAttribute("opacity", mugRand(0.6, 0.94).toFixed(2));
-  lit.setAttribute("r", (r * 0.31).toFixed(2));
-  lit.setAttribute("opacity", r > 0.85 ? mugRand(0.3, 0.6).toFixed(2) : "0");
+  body.setAttribute("stroke", mugPick(MUG_BUBBLE_TONES));
+  body.setAttribute("stroke-width", (0.15 + r * 0.06).toFixed(2));
+  body.setAttribute("stroke-opacity", mugRand(0.5, 0.85).toFixed(2));
+  lit.setAttribute("r", (r * 0.68).toFixed(2));
+  lit.setAttribute("stroke-width", (r * 0.17).toFixed(2));
+  lit.setAttribute("opacity", r > 0.7 ? mugRand(0.5, 0.8).toFixed(2) : "0");
   bubble.getBoundingClientRect();   // reflow (SVG, so not offsetWidth)
   bubble.classList.remove("is-placing");
-  bubble.style.setProperty("--bx", mugRand(-1.15, 1.15).toFixed(2));
-  bubble.style.setProperty("--by", mugRand(-0.95, 0.95).toFixed(2));
-  const dur = mugRand(7, 15);
-  bubble.style.setProperty("--bd", `${dur.toFixed(1)}s`);
-  // Negative, so the bubble is already part-way through its wander on the first frame. Without
-  // it the whole raft starts from dead still on the same tick, which reads as a held breath.
-  bubble.style.setProperty("--bdd", `${(-mugRand(0, dur)).toFixed(1)}s`);
+  // Bubbles that touch move together, so the wander is the gathering's: a little way along the china
+  // and back. It is dealt with the clump, and timed from the page's start, so a bubble that surfaces
+  // late falls straight in with the ones beside it.
+  bubble.style.setProperty("--ba", `${spot.sway.arc}deg`);
+  bubble.style.setProperty("--bd", `${spot.sway.dur}s`);
+  bubble.style.setProperty("--bdd", `${spot.sway.delay}s`);
 }
 
 function dealMugClumps() {
   return Array.from({ length: MUG_RAFT_CLUMPS }, (unused, i) => {
     const angle = MUG_RAFT_ARC.from + (MUG_RAFT_ARC.to - MUG_RAFT_ARC.from) * ((i + mugRand(0.12, 0.88)) / MUG_RAFT_CLUMPS);
-    const reach = mugRand(MUG_RAFT_RING.near, MUG_RAFT_RING.far);
-    return { x: MUG_BREW.x + Math.cos(angle) * reach, y: MUG_BREW.y + Math.sin(angle) * reach,
-             spread: mugRand(3.4, 7), share: mugRand(0.35, 1) ** 2 };
+    const dur = mugRand(9, 16);
+    return { x: MUG_BREW.x + Math.cos(angle) * MUG_RAFT_EDGE, y: MUG_BREW.y + Math.sin(angle) * MUG_RAFT_EDGE,
+             spread: mugRand(5, 13), share: mugRand(0.35, 1) ** 2,
+             arc: +mugRand(0.8, 1.4).toFixed(2), dur: +dur.toFixed(1), delay: -mugRand(0, dur).toFixed(1) };
   });
 }
 // Fill a layer with a new raft round the current clumps. The skin inside the group is what a pop
@@ -44058,8 +44168,10 @@ function dealMugClumps() {
 // by the drift on the very next frame.
 function fillMugRaft(layer) {
   layer.innerHTML = Array.from({ length: MUG_RAFT_SIZE }, () => `
-        <g class="mg-bubble"><g class="mg-bubble-skin"><circle class="mg-bubble-body"/><circle class="mg-bubble-lit" fill="#ffffff"/></g></g>`).join("");
-  layer.querySelectorAll(".mg-bubble").forEach(drawMugBubble);
+        <g class="mg-bubble"><g class="mg-bubble-skin"><circle class="mg-bubble-body" fill="#8f633b" fill-opacity="0.42"/><circle class="mg-bubble-lit" pathLength="100" stroke-dasharray="13 41 10 36" stroke-dashoffset="-9" stroke-linecap="round" fill="none" stroke="#fff3dc"/></g></g>`).join("");
+  // the big ones first, so the small ones are left to fill the gaps
+  const sizes = Array.from({ length: MUG_RAFT_SIZE }, mugBubbleSize).sort((a, b) => b - a);
+  layer.querySelectorAll(".mg-bubble").forEach((bubble, i) => drawMugBubble(bubble, sizes[i]));
 }
 
 // Lay a fresh raft. The clumps are redrawn too, so it is the SHAPE of the gathering that
@@ -44138,13 +44250,9 @@ const MUG_STIR = { push: 3.2, reach: 20, jitter: 0.85 };
 
 function stirMugRaft(svg, local) {
   if (motionReduced()) return;
-  svg.querySelectorAll(".mg-bubble:not(.is-popping)").forEach((bubble) => {
-    const body = bubble.querySelector(".mg-bubble-body");
-    const lit = bubble.querySelector(".mg-bubble-lit");
-    if (!body || !lit) return;
-    const r = parseFloat(body.getAttribute("r")) || 1;
-    const x = parseFloat(body.getAttribute("cx")), y = parseFloat(body.getAttribute("cy"));
-    if (!Number.isFinite(x) || !Number.isFinite(y)) return;
+  const raft = mugRaftOf(svg);
+  raft.forEach((bubble) => {
+    const { x, y, r } = bubble;
     let dx = x - local.x, dy = y - local.y;
     const gap = Math.hypot(dx, dy);
     // Dead under the finger there is no direction to be pushed in, so it borrows one, exactly
@@ -44156,9 +44264,11 @@ function stirMugRaft(svg, local) {
     const fade = Math.max(0, 1 - gap / MUG_STIR.reach) ** 2;
     const shove = MUG_STIR.push * fade * (1.25 - r * 0.2);
     const spot = mugInBrew(x + (dx / away) * shove + mugRand(-1, 1) * MUG_STIR.jitter * fade,
-                           y + (dy / away) * shove + mugRand(-1, 1) * MUG_STIR.jitter * fade);
-    placeMugBubble(body, lit, spot.x, spot.y, r);
+                           y + (dy / away) * shove + mugRand(-1, 1) * MUG_STIR.jitter * fade, r);
+    Object.assign(bubble, spot);
   });
+  partMugRaft(raft);
+  raft.forEach((b) => placeMugBubble(b.bubble.querySelector(".mg-bubble-body"), b.bubble.querySelector(".mg-bubble-lit"), b.x, b.y, b.r));
 }
 
 /* THE BIRTHDAY GLAZE. The mug is oatmeal stoneware, and on an album's birthday it is glazed
@@ -44860,6 +44970,7 @@ function wireInput() {
   }).observe(screens.game, { childList: true });
   document.addEventListener("focusin", noteTyping);
   document.addEventListener("focusout", noteTyping);
+  window.addEventListener("scroll", seatGear, { passive: true });
   const input = $("songInput");
   // A page becoming visible or changing width needs a new wrap measurement even without typing.
   let answerWidth = 0;
@@ -45488,7 +45599,7 @@ function setCheckHTML(key, name, desc, under = "") {
 const SMALL_DESK_W = 216;
 // The lyric slip is only laid in a window this wide (.di-lyric in styles.css). In a narrower one it is not
 // named among what is away, and what was chosen for it is kept.
-const DESK_HAS_LYRIC = window.matchMedia("(min-width: 1460px)");
+const DESK_HAS_LYRIC = window.matchMedia("(min-width: 1440px)");
 let smallDesk = { from: "", el: null }, smallDesks = 0;
 function mountSmallDesk() {
   if (settingsPanel !== "display" || !DESK_WIDE.matches) return;
@@ -45516,7 +45627,9 @@ function mountSmallDesk() {
   row.classList.add("set-row--stack", "set-row--desk");
   row.append(el);
   const frame = view.getBoundingClientRect(), away = deskAwayIds();
-  for (const { id, label } of DESK_PROPS) {
+  const line = row.querySelector(".set-desc");
+  let rest = "";   // what the line says when nothing is pointed at
+  for (const { id, label, says, ball: balled, holiday } of DESK_PROPS) {
     // the print is one object at three ages, and the ball is drawn on a canvas far wider than itself
     const thing = [...copy.querySelectorAll(id === "print" ? ".di-print, .di-crumple" : `.di-${id}`)].find((e) => e.getClientRects().length && getComputedStyle(e).visibility !== "hidden");
     if (!thing) continue;
@@ -45530,16 +45643,18 @@ function mountSmallDesk() {
       return [from - lo, to - from];
     };
     const [x, w] = span(r.left, r.right, frame.left, frame.right), [y, h] = span(r.top, r.bottom, frame.top, frame.bottom);
-    b.type = "button"; b.className = "set-desk-thing"; b.dataset.deskThing = id; b.title = label;
+    b.type = "button"; b.className = "set-desk-thing"; b.dataset.deskThing = id; b.title = `Put the ${label.toLowerCase()} away`;
     b.setAttribute("aria-label", `Put the ${label.toLowerCase()} away`);
     b.style.cssText = `left:${x}px;top:${y}px;width:${w}px;height:${h}px`;
-    const lift = (on) => { thing.classList.toggle("is-near", on); if (id === "print") copy.querySelector(".di-sheet")?.classList.toggle("is-near", on); };
+    const words = thing.matches(".di-crumple") ? balled : (deskHolidayFor(todayKey()) && holiday) || says;
+    b.setAttribute("aria-description", words);
+    const lift = (on) => { line.textContent = on ? words : rest; thing.classList.toggle("is-near", on); if (id === "print") copy.querySelector(".di-sheet")?.classList.toggle("is-near", on); };
     lift(false);
     for (const [on, off] of [["pointerenter", "pointerleave"], ["focus", "blur"]]) { b.addEventListener(on, () => lift(true)); b.addEventListener(off, () => lift(false)); }
     view.append(b);
   }
   const gone = DESK_PROPS.filter((p) => away.includes(p.id) && (p.id !== "lyric" || DESK_HAS_LYRIC.matches));
-  row.querySelector(".set-desc").textContent = view.querySelector("button") ? "tap a thing to put it away" : "tap a name to bring it back";
+  line.textContent = rest = view.querySelector("button") ? "tap a thing to put it away" : "tap a name to bring it back";
   if (gone.length) el.insertAdjacentHTML("beforebegin", `<p class="set-control set-away"><span>put away: ` +
     gone.map((p) => `<button type="button" data-desk-thing="${p.id}" aria-label="Bring back the ${p.label.toLowerCase()}">${p.label.toLowerCase()}</button>`).join(", ") + `</span></p>`);
   row.addEventListener("click", (e) => { const b = e.target.closest("[data-desk-thing]"); if (b) moveDeskThing(b.dataset.deskThing); });
@@ -46568,6 +46683,7 @@ function performDanger(which, putBack = null) {
     applySettings();
     if (sealWasOn && !settings.hideDailyScore) releaseDailySeal(revealHeld);
   }
+  if (which === "daily") globalThis.deskCalendar?.refresh();   // its days are crossed off in the Daily's pen
   // The Daily ticket on the front page prints the day's result, its streak, its seal and the best
   // Daily the run log holds, and refreshStartBoard below only redraws the best line beside it.
   if (which === "daily" || which === "hof") renderDailyButtonState();

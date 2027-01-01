@@ -60,7 +60,7 @@ function frame(ts) {
   last = ts;
   if (dt > 0.05) dt = 0.05;   // clamp big jumps from a throttled/backgrounded tab
   ctx.clearRect(0, 0, w, h);
-  ctx.fillStyle = "#ffffff";
+  ctx.fillStyle = document.documentElement.getAttribute("data-theme") === "dark" ? "#b0b9c5" : "#ffffff";   // the settled snow's own color (js/snowcap.js)
   for (const f of flakes) {
     f.y += f.sp * dt;
     f.x += Math.sin(ts / 1000 + f.ph) * 13 * f.dr * dt;   // gentle lateral sway

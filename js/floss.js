@@ -45,8 +45,19 @@ const PARTS = {
   bead3: { from: "#cf7f95", shade: [0.04, 1.1, 24] },
   starA: { from: "#d3a64a", shade: [0.14, 0.78, 8] },
   starB: { from: "#d795a1", shade: [-0.04, 0.95, -24] },
+  print: { from: "#7c3049", shade: [0, 1, 0] },   // the words on the paper band: always this dark, whatever the thread
 };
+// What the band prints. A name too long for it goes by the short one, and two words take two lines.
+const BAND_NAMES = { "The Tortured Poets Department": "TTPD", "The Life of a Showgirl": "Showgirl" };
+function printBand(at, album) {
+  const lines = ALBUM_COLORS[album] ? (BAND_NAMES[album] || album).toUpperCase().split(" ") : [];
+  const size = Math.min(lines[1] ? 5.3 : 5.8, 22.4 / (0.6 * Math.max(...lines.map((s) => s.length), 1)));
+  at.setAttribute("font-size", size.toFixed(2));
+  at.setAttribute("transform", `scale(1 ${Math.min(1.35, Math.max(1, 5.3 / size)).toFixed(2)})`);   // a long name is set narrow, not small
+  at.innerHTML = lines.map((s, i) => `<text x="-10" y="${(((i - (lines.length - 1) / 2) * 1.08 + 0.29) * size).toFixed(2)}">${s}</text>`).join("");
+}
 const L_BAND = [0.52, 0.72];
+const NIGHT_CORD = 0.57;
 
 // Albums the general spread doesn't suit, each fixed by eye on scripts/ui/floss-dye/board.html.
 // `base` replaces the banded lightness, `lift` nudges it, `step` and `turn` scale the parts'
@@ -56,16 +67,22 @@ const L_BAND = [0.52, 0.72];
 //   pink, so its shades stay close to crimson and wine, and its lightest two are pinned to a
 //   clear red rather than a dusty rose.
 // - reputation: the band lifted its charcoal to a mid grey; it is let down nearly to its own value.
+// - Fearless: gold turned one way along the hue is lime, so the light bead, the last bead, and the big star keep to gold.
 // - Lover: its era colour sits on the purple side of pink, so the set is warmed off it and
 //   barely turns, and the back skein, a bead and the small star are the pale blue that is the
 //   other half of that record's palette.
+// - The Tortured Poets Department: two sets, and a coin for which. One is its own beige, which is the
+//   oak's color too, so the lay sits quiet on the wood. `other` is the record's black and white, bone
+//   thread in front of typewriter ink. js/beads.js tosses it off the date, so a day keeps its set.
 // - evermore and Midnights: a touch lighter and a touch darker than the band leaves them.
 const TUNE = {
+  "Fearless": { parts: { bead1: [0.813, 0.092, 88], bead3: [0.75, 0.13, 84], starA: [0.823, 0.09, 88] } },
   "Red": { turn: 0.2, step: 0.5, parts: { bead1: [0.6, 0.15, 26], starA: [0.6, 0.16, 27] } },
   "reputation": { base: 0.4 },
   "Lover": { hue: 10, turn: 0.15, parts: { back: [0.8, 0.06, 240], bead2: [0.74, 0.075, 238], starB: [0.82, 0.055, 232] } },
   "evermore": { lift: 0.05 },
   "Midnights": { lift: -0.05 },
+  "The Tortured Poets Department": { other: { parts: { front: [0.932, 0.021, 86], back: [0.438, 0.014, 72], bead1: [0.953, 0.016, 86], bead2: [0.397, 0.012, 72], bead3: [0.817, 0.025, 83], starA: [0.941, 0.017, 88], starB: [0.567, 0.017, 71] } } },
 };
 
 /* ---------- OKLCH ---------- */
@@ -114,6 +131,7 @@ export function shadesFor(eraHex, tune = {}) {
   const out = {};
   for (const [part, { shade: [dl, cs, dh] }] of Object.entries(PARTS))
     out[part] = tune.parts?.[part] || [base + dl * step, C * cs, hue + dh * turn];
+  out.print[0] = 0.4;
   return out;
 }
 
@@ -126,11 +144,14 @@ function moved(hex, from, to) {
 
 // Dye the lay for an album, or put it back as drawn when there is none. `root` is for a board
 // that dyes copies of the lay side by side, and `own` a hex for each part, in place of the album's.
-export function dye(album, root = svg, own = null) {
+export function dye(album, root = svg, own = null, other = false) {
   if (!root) return;
+  root.classList.add("is-dyed");   // until then styles.css shows the lay as plain cotton
   const eraHex = ALBUM_COLORS[album];
-  const shades = own ? Object.fromEntries(Object.entries(own).map(([part, hex]) => [part, toLch(hex)]))
-    : eraHex && HEX.test(eraHex) ? shadesFor(eraHex, TUNE[album]) : null;
+  const shades = own ? Object.fromEntries(Object.entries({ print: own.front, ...own }).map(([part, hex]) => [part, toLch(hex)]))
+    : eraHex && HEX.test(eraHex) ? shadesFor(eraHex, (other && TUNE[album]?.other) || TUNE[album]) : null;
+  const band = root.querySelector(".fl-name");
+  if (band) printBand(band, own ? "" : album);   // a holiday's floss is nobody's color, so its band is plain
   for (const part of root.querySelectorAll("[data-dye]")) {
     const spec = PARTS[part.dataset.dye];
     if (!spec) continue;
@@ -141,6 +162,8 @@ export function dye(album, root = svg, own = null) {
         if (!drawn || !HEX.test(drawn)) continue;
         node.dataset[key] = drawn;
         node.setAttribute(attr, shades ? moved(drawn, spec.from, shades[part.dataset.dye]) : drawn);
+        // At night the cord sinks into the wood in the dark dyes, so it carries a second shade, never darker than NIGHT_CORD
+        if (attr === "stroke" && part.closest(".desk-sway")) { const [L, C, h] = shades ? shades.front : toLch(spec.from); node.classList.add("has-night"); node.style.setProperty("--at-night", moved(drawn, spec.from, [Math.max(L, NIGHT_CORD), C, h])); }
       }
     }
   }

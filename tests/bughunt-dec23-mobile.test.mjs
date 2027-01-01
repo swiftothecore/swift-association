@@ -68,7 +68,7 @@ test("the snow's canvas is drawn at the window's size and outlives a folding too
 
 test("a phone neither fetches the desk's props nor waits for them", () => {
   assert.match(index, /wide \? \["cassette", "floss", "beads", "lyricday"\] : \[\]/);
-  assert.match(fn("loadData"), /if \(DESK_WIDE\.matches\) await layDeskProps\(\);\s*else DESK_WIDE\.addEventListener\("change", layDeskProps, \{ once: true \}\);/);
+  assert.match(fn("loadData"), /if \(DESK_WIDE\.matches\) await layDeskProps\(\);\s*else \{ DESK_WIDE\.addEventListener\("change", layDeskProps, \{ once: true \}\); loadDeskLyric\(\); \}/);
   assert.match(read("js/calendar.js"), /refresh = \(\) => \{ if \(wide\.matches\) render/);
 });
 

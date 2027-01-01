@@ -216,43 +216,43 @@ function cutRect(w, h, r) {
     `L${f(w + j(0.5))} ${h} L${f(w * 0.6)} ${f(h + j())} L${f(w * 0.25)} ${f(h + j())} L1.4 ${h} Z`;
 }
 
-// 10.8px type at 33 characters a row keeps every slip to 240px, so laid
-// across the coaster's rim it ends short of the page on a 1460 desk.
+// 12px type at 30 characters a row keeps every slip to 242px, so laid
+// across the coaster's rim it ends short of the page on a 1440 desk.
 export function slipSVG(pick, dateKey) {
   const r = mulberry32(dailySeed("slip:" + pick.lines.join("/")));
-  const S = 10.8, ROW = 15.5, PX = 13, ADV = S * 0.6, FOOT = 7, FLS = 1.3;
-  // The heading sits on its own band at the top, typed bigger and spaced out, with a
+  const S = 12, ROW = 17, PX = 13, ADV = S * 0.6, FOOT = 8.6, FLS = 1;
+  // The heading sits on its own band at the top, typed small and spaced out, with a
   // hairline under it; the line itself starts below. styles.css raises the slip by
   // the band's height, so the paper grew upwards and the line stayed where it was.
-  const HEAD = "LYRIC OF THE DAY", HS = 13, HLS = 2, HY = 20, RULE = 27, TOP = 44;
-  // 33 characters a row, sung lines of two included: a 36-character pair would
-  // reach under the page on a 1460 desk, so its longer line turns instead
-  const rows = sungRows(pick, (l) => wrapLine(l, monoW(S), 33 * ADV, 2 * ADV));
+  const HEAD = "LYRIC OF THE DAY", HS = 8.6, HLS = 1.8, HY = 17, RULE = 23.5, TOP = 42;
+  // 30 characters a row, sung lines of two included: a 36-character pair would
+  // reach under the page on a 1440 desk, so its longer line turns instead
+  const rows = sungRows(pick, (l) => wrapLine(l, monoW(S), 30 * ADV, 2 * ADV));
   const air = rows.some((row) => row.turn) ? 4 : 0;
   const laid = rows.map((row, i) => ({ t: row.t, x: PX + (row.turn ? 2 * ADV : 0), y: TOP + i * ROW + row.gap * air }));
   const widest = Math.max(...laid.map((l) => l.x + monoW(S)(l.t)));
-  const footY = laid[laid.length - 1].y + 17;
+  const footY = laid[laid.length - 1].y + 19;
   const { day, mon } = dateParts(dateKey);
   const date = `${day} ${mon}`, credit = pick.title.toUpperCase();
   const footW = monoW(FOOT, FLS), dateW = footW(date);
-  // The title never widens the slip past 240: a long one (We Are Never Ever
+  // The title never widens the slip past 242: a long one (We Are Never Ever
   // Getting Back Together) turns onto a second row instead, or the slip would
   // reach under the page on the narrowest desk that shows it.
-  const room = Math.max(widest + PX, 240);
+  const room = Math.max(widest + PX, 242);
   const oneRow = PX + dateW + 18 + footW(credit) + PX <= room;
   const credits = oneRow ? [{ t: credit }] : wrapLine(credit, footW, room - 2 * PX - dateW - 18);
   const W = Math.ceil(Math.max(widest + PX, PX + dateW + 18 + Math.max(...credits.map((c) => footW(c.t))) + PX,
     PX + monoW(HS, HLS)(HEAD) + PX));
-  const H = Math.ceil(footY + (credits.length - 1) * 9.5 + 9);
+  const H = Math.ceil(footY + (credits.length - 1) * 11 + 10);
   const foot = `font-family="${TYPE}" font-size="${FOOT}" font-weight="700" letter-spacing="${FLS}"`;
   const svg = svgOpen(W, H) +
     `<path d="${cutRect(W, H, r)}" fill="#f8f4e8" stroke="#d9cfb4" stroke-width="0.7"/>` +
     `<text x="${PX}" y="${HY}" font-family="${TYPE}" font-size="${HS}" font-weight="700" letter-spacing="${HLS}" fill="${TONER}" fill-opacity="0.88">${HEAD}</text>` +
     `<path d="M${PX} ${RULE} L${f(W - PX)} ${f(RULE + (r() - 0.5) * 0.8)}" stroke="#cbbf9f" stroke-width="0.7" fill="none"/>` +
     typedRows(laid, S, pick.word, r) +
-    `<text x="${PX}" y="${footY}" ${foot} fill="#7a705f">${date}</text>` +
+    `<text x="${PX}" y="${footY}" ${foot} fill="#5f5647">${date}</text>` +
     credits.map((c, i) =>
-      `<text x="${W - PX}" y="${f(footY + i * 9.5)}" text-anchor="end" ${foot} fill="${eraInk(pick.album)}">${escapeHtml(c.t)}</text>`).join("") +
+      `<text x="${W - PX}" y="${f(footY + i * 11)}" text-anchor="end" ${foot} fill="${eraInk(pick.album)}">${escapeHtml(c.t)}</text>`).join("") +
     `</svg>`;
   return { svg, W, H };
 }

@@ -229,6 +229,9 @@ function holders(doc) {
   if (doc.querySelector(".di-beads-r svg.is-spilled")) {
     doc.querySelectorAll('.di-beads-r use[href="#bdDisc"]').forEach((u, i) => add("bead" + i, u, "bead"));
   }
+  // The lyric of the day's slip: one sheet of paper, so half the drift the print holds.
+  const slip = doc.querySelector(".di-lyric");
+  if (slip?.firstElementChild) add("slip", slip, "print", { depth: 5.5, k: 1.3 });
   // the print, once the ball has opened
   const print = doc.getElementById("deskPrint");
   if (doc.body.dataset.deskPrint === "out" && print?.firstElementChild && print.offsetWidth) add("print", print, "print");
@@ -274,10 +277,8 @@ function outlines(hs, lines, doc) {
       return pts?.length > 2 ? { name, el, r, depth: h.depth, k: h.k ?? 2, step: h.step ?? STEP, pts } : null;
     }
     if (h.kind === "baked") {
-      const ys = lines[name];
-      if (!ys) return null;
-      const m = ys.length - 1;
-      return { name, el, r, depth: h.depth ?? DEPTH[name], k: h.k ?? SCALE[name] ?? 2, step: r.width / m, pts: ys.map((fy, i) => [r.left + (i / m) * r.width, fy < 0 ? null : r.top + (fy / 10000) * r.height]) };
+      // A thing that lies over itself has two edges in the same columns: "name+" is the lower one's.
+      return [lines[name], lines[name + "+"]].filter(Boolean).map((ys) => { const m = ys.length - 1; return { name, el, r, depth: h.depth ?? DEPTH[name], k: h.k ?? SCALE[name] ?? 2, step: r.width / m, pts: ys.map((fy, i) => [r.left + (i / m) * r.width, fy < 0 ? null : r.top + (fy / 10000) * r.height]) }; });
     }
     if (h.kind === "letters") {   // in the element's own pixels: its snow is laid inside it
       const pts = letterTops(el, LETTER_STEP, h.skip ?? ".mast-swash", h.bare ?? ".mast-star, .mast-gild, .mast-hat");
@@ -300,7 +301,7 @@ function outlines(hs, lines, doc) {
       for (let x = cx - rad; x <= cx + rad; x += STEP) pts.push([x, cy - Math.sqrt(Math.max(0, rad * rad - (x - cx) ** 2))]);
       return { name, el, r, round: true, depth: DEPTH.bead, k: SCALE.bead, step: STEP, pts };
     }
-    if (h.kind === "print") return { name, el, r, depth: DEPTH.print, k: SCALE.print, step: STEP, pts: turnedTop(el, getComputedStyle(el), STEP) };
+    if (h.kind === "print") return { name, el, r, depth: h.depth ?? DEPTH.print, k: h.k ?? SCALE.print, step: STEP, pts: turnedTop(el, getComputedStyle(el), STEP) };
     const card = name === "card" || h.room, grows = h.grows;
     const ceil = card ? Math.max(0, h.room ? h.room(doc, r) : cardRoom(doc, r)) : Infinity;
     const depth = card ? Math.min(h.depth ?? DEPTH.card, ceil / 1.4) : (h.depth ?? DEPTH.button);
@@ -309,7 +310,7 @@ function outlines(hs, lines, doc) {
     const box = h.inside ? { left: 0, top: 0, right: w, width: w, height: ht } : r;
     const rad = Math.min(parseFloat(getComputedStyle(el).borderTopLeftRadius) || 0, w / 2, ht / 2);
     return { name, el, r, depth, ceil, grows, inside: h.inside, size: [w, ht], first: h.first, round: rad > ht / 2 - 1, k: h.k ?? (card ? SCALE.card : SCALE.button), step: STEP, pts: roundedTop(box, rad, STEP) };
-  }).filter(Boolean);
+  }).flat().filter(Boolean);
 }
 
 /* ---------- the caps ----------
@@ -588,6 +589,9 @@ export function laySnowCaps(day, { settle = [], lines = SNOW_LINES, doc = docume
   const night = doc.documentElement.getAttribute("data-theme") === "dark";
   // at night it is moonlit snow, not paper-white: a step down and a shade cooler
   const SNOW = night ? "#d6dde6" : "#f8fafc", SHADE = night ? "rgba(110,124,145," : "rgba(150,168,192,";
+  // Snow is lit by the lamp that lights what it lies on. The wordmark is printed bright at night, so its snow stays
+  // bright too: any darker and it is a gray smudge along the tops of the letters.
+  const DIM = night ? { snow: "#b0b9c5", shade: "rgba(78,91,111," } : null;
   // Painted at the screen's real density and never under two. A zoomed page reports a pixel
   // ratio of four or five, and that is exactly when the snow is being looked at hardest: capped
   // at two it went soft and stair-stepped on top of drawings that stay sharp at any zoom.
@@ -625,12 +629,13 @@ export function laySnowCaps(day, { settle = [], lines = SNOW_LINES, doc = docume
       ctx.save(); ctx.translate(0.3, 1.1); lunePath(ctx, seg);
       ctx.fillStyle = "rgba(40,52,70,0.22)"; ctx.fill(); ctx.restore();
       lunePath(ctx, seg);
-      ctx.fillStyle = SNOW; ctx.fill();
+      const dim = j.members[0].lettering ? null : DIM;
+      ctx.fillStyle = dim ? dim.snow : SNOW; ctx.fill();
       // the underside in cool shade, the crown edged
       ctx.save(); lunePath(ctx, seg); ctx.clip();
       const deep = seg.reduce((m, s) => Math.max(m, s.d), 0);
       for (const [wd, a] of [[Math.min(6, deep * 0.8), 0.22], [Math.min(3, deep * 0.4), 0.3]]) {
-        ctx.strokeStyle = SHADE + a + ")"; ctx.lineWidth = Math.max(1, wd);
+        ctx.strokeStyle = (dim ? dim.shade : SHADE) + a + ")"; ctx.lineWidth = Math.max(1, wd);
         ctx.beginPath(); seg.forEach((s, i) => (i ? ctx.lineTo(s.x, s.y + 1) : ctx.moveTo(s.x, s.y + 1))); ctx.stroke();
       }
       ctx.restore();

@@ -291,11 +291,18 @@
     --ink-accent: #e6ad3d; --highlighter: rgba(240, 196, 90, 0.32); --bead: #e6ad3d;
     color-scheme: dark;
   }
-  :root[data-theme="dark"] body { background-color: #1d150e; }
+  :root[data-theme="dark"] body { background-color: #241a10; }
   :root[data-theme="dark"] body::before {
     background:
       radial-gradient(ellipse 66% 52% at 50% 26%, rgba(255, 212, 148, 0.12), rgba(255, 212, 148, 0) 62%),
       linear-gradient(rgba(17, 8, 2, 0.89), rgba(13, 6, 2, 0.94));
+  }
+  @media (min-width: 1120px) {
+    :root[data-theme="dark"]:not([data-contrast="high"]) body::before {
+      background:
+        radial-gradient(ellipse 64% 84% at 13% 0%, rgba(255, 204, 130, 0.23), rgba(255, 204, 130, 0.16) 26%, rgba(255, 204, 130, 0.08) 52%, rgba(255, 204, 130, 0.025) 78%, rgba(255, 204, 130, 0)),
+        linear-gradient(112deg, rgba(20, 10, 3, 0.76), rgba(16, 8, 2, 0.87) 55%, rgba(13, 6, 2, 0.9));
+    }
   }
   /* An iPhone cuts the fixed layer off above its toolbar: the night goes in with the wood there (styles.css). */
   @supports (-webkit-touch-callout: none) {
