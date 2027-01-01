@@ -7129,21 +7129,6 @@ function achCountHTML(got, tot) {
     : `<b>${got}</b> of ${tot}`;
 }
 
-/* Panel order within a family: nearest to finished first, and anything already finished
-   pushed to the back. The panel is the "what could I go and do" readout, so it earns the
-   right to move about; the sections further down keep their authored order instead, because
-   that is the browsing surface and a shelf that reshuffles itself is not one you can learn. */
-function achThemesByProximity(themeIds) {
-  const rank = (id) => {
-    const { got, tot } = achThemeTally(id);
-    if (!tot) return -1;                 // an empty theme has nothing to be near
-    return got === tot ? -2 : got / tot; // done is done: behind even the untouched ones
-  };
-  return themeIds.map((id, i) => ({ id, i, r: rank(id) }))
-    .sort((a, b) => (b.r - a.r) || (a.i - b.i))
-    .map((x) => x.id);
-}
-
 // The foot of each family: a way back to the panel, which a jump leaves up to ten phone screens
 // behind. The back arrow, turned to point up the page.
 const ACH_RETURN = `<p class="ach-return"><button type="button" class="gloss-jump" data-ach-return>` +
@@ -7532,7 +7517,7 @@ function renderAchievementsPage() {
       `<span class="ach-fam-rule"></span>` +
       `<span class="ach-fam-count">${got} / ${tot}</span>` +
       `</div>` +
-      `<div class="ach-fam-themes">${achThemesByProximity(f.themes).map(themeRowHTML).join("")}</div>` +
+      `<div class="ach-fam-themes">${f.themes.map(themeRowHTML).join("")}</div>` +
       `</div>`;
   }).join("");
   // The panel's own label wears a rule out to the edge, the same gesture the four family
@@ -7581,8 +7566,9 @@ function renderAchievementsPage() {
 
   /* Themed sections, now behind index tabs: the four families in order, each opening with a
      divider that names the family and can fold every theme under it at once. Themes keep
-     their AUTHORED order here rather than the panel's proximity order, so the scroll stays
-     somewhere a returning player can learn. Within a theme: earned (revealed, newest first)
+     their AUTHORED order, here and in the panel both, so a row stands where its section does
+     and stays somewhere a returning player can learn. The panel used to sort by how full each
+     theme was, which moved the rows about and disagreed with this list. Within a theme: earned (revealed, newest first)
      then visible locked targets, each ladder climbing from its first rung (ACH_THEME_ORDER). Still-masked secrets are held back for the Secret section,
      which sits outside the families because it is drawn from all of them. */
   const folded = loadCharmFolds();
@@ -53279,7 +53265,7 @@ function buildDevApi() {
           family: f.label,
           themes: f.themes.length,
           charms: `${t.reduce((n, x) => n + x.got, 0)} / ${t.reduce((n, x) => n + x.tot, 0)}`,
-          order: achThemesByProximity(f.themes).join(", "),
+          order: f.themes.join(", "),
         };
       }),
       check: () => {
